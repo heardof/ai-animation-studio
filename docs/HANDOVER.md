@@ -387,3 +387,10 @@
 - [x] `retry_failed` 在修改 FAILED 检查点前检查持久化取消请求；若取消已提交，则将作业终结为 `CANCELLED` 并保留 FAILED 检查点，不再把帧重置为 PENDING。
 - [x] 新增回归测试覆盖“FAILED 作业已有取消请求时执行 retry”场景。
 - [ ] 最新代码提交触发的 Ubuntu/Windows × Python 3.10/3.12 CI 仍待完成。
+
+
+### 2026-12-15 — 进程恢复与 SQLite 锁 CI 验证结果
+- [x] run `49416448066` 的 Ubuntu/Windows × Python 3.10/3.12 四个 job 全部 `success`。
+- [x] Ubuntu/Python 3.10 全量测试日志：**48 passed**。
+- [x] 本轮 CI 覆盖 OS 级作业锁、活跃进程互斥、终止子进程后恢复 RUNNING 作业、SQLite 10 秒 busy timeout/短暂写锁等待，以及当时已纳入的帧级/最终阶段取消测试。
+- [ ] 后续加入的“取消与 resume 状态更新竞态”“项目暂停时取消”“磁盘满异常注入”“500 帧基准”“retry_failed 作业锁与终态保护”不属于 run `49416448066` 的验证范围，必须等待更新后的 run。
