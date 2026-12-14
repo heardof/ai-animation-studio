@@ -303,3 +303,6 @@ During recovery, a concurrent user cancellation is never cleared by the resume p
 
 
 FrameOps regression coverage now includes injected SQLite disk-full failure during checkpoint commit and a synthetic 500-frame batch baseline. These automated tests validate rollback/retry behavior and guard against gross memory/time regressions; they do not substitute for physical disk exhaustion or production-image performance acceptance.
+
+
+Earlier atomic runner-claim checks passed in all four CI cells (runs `49415743723` and `49415840242`). The expanded crash-recovery, cancellation-race, SQLite contention, injected disk-full and synthetic 500-frame tests are awaiting run `49416927547`; the branch is not yet release-accepted.
