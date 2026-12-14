@@ -186,3 +186,9 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Historical version restore rechecks lock state, current asset version, and the historical version record inside a write transaction to avoid overwriting concurrent revisions.
 - Added a regression test for Shot metadata changing during file preparation; import must reject and clean its temporary batch directory.
 - **Status:** code committed; new current-head CI remains the acceptance gate.
+
+
+## CI queue management
+- Workflow now enables concurrency cancellation for stale runs sharing the same workflow, event and ref, so the most recent branch revision supersedes obsolete queued/running matrix attempts.
+- The validation matrix is unchanged: Ubuntu and Windows with Python 3.10 and 3.12; macOS remains excluded.
+- The workflow change itself requires a new current-head Actions run; stale-run cancellation is not a test pass.
