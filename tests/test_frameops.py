@@ -1,0 +1,197 @@
+import hashlib
+import json
+import struct
+from pathlib import Path
+
+import pytest
+
+from studio.core import Studio
+from studio.frameops import (
+    FrameOpsError, approve_fps_plan, cancel_job, create_fps_plan,
+    create_verify_job, diff_batches, get_job, resume_job, retry_failed, run_job,
+)
+
+
+def png_header(width=1, height=1):
+    return (b"\x89PNG\r\n\x1a\n" + struct.pack(">I", 13) + b"IHDR"
+            + struct.pack(">II", width, height) + b"\x08\x06\x00\x00\x00")
+
+
+def setup_batch(tmp_path, frame_map=None, batch_id="batch_a", fps=24):
+    studio = Studio(tmp_path)
+    studio.initialize()
+    project = studio.create_project("FrameOps test")
+    shot = studio.create_shot(project["id"], "shot", 1, fps=fps, frame_start=1, frame_end=5)
+    folder = tmp_path / studio.config["projects_dir"] / project["id"] / "shots" / shot["id"] / "frame_batches" / batch_id
+    folder.mkdir(parents=True)
+    frames = []
+    for number, payload in (frame_map or {1: png_header(), 2: png_header()}).items():
+        path = folder / f"frame_{number:06d}.png"
+        path.write_bytes(payload)
+        frames.append({
+            "frame_no": number, "project_path": str(path), "sha256": hashlib.sha256(payload).hexdigest(),
+            "width": 1, "height": 1, "filename": path.name,
+        })
+    manifest = {"batch_id": batch_id, "project_id": project["id"], "shot_id": shot["id"],
+                "fps": fps, "frames": frames}
+    manifest_path = folder / "frame-batch-manifest.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with studio.db.connect() as con:
+        con.execute(
+            """INSERT INTO frame_batches
+            (id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,
+             manifest_path,preview_path,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (batch_id, project["id"], shot["id"], "IMPORTED", fps, min(frame_map or {1: 1, 2: 2}),
+             max(frame_map or {1: 1, 2: 2}), len(frames), "fingerprint_" + batch_id,
+             str(manifest_path), "", "now", "now"),
+        )
+    return studio, project, shot, manifest
+
+
+def test_create_verify_job_persists_one_checkpoint_per_frame(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    assert job["status"] == "READY"
+    assert job["total_frames"] == 2
+    assert [x["status"] for x in job["checkpoints"]] == ["PENDING", "PENDING"]
+
+
+def test_run_job_verifies_only_requested_batch_size_and_resume_completes(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a", batch_size=1)
+    first = run_job(studio, job["id"])
+    assert first["status"] == "READY"
+    assert first["verified_frames"] == 1
+    assert first["total_frames"] == 2
+    second = resume_job(studio, job["id"], batch_size=1)
+    assert second["status"] == "COMPLETED"
+    assert second["verified_frames"] == 2
+
+
+def test_failed_frame_is_recorded_and_can_be_retried_after_repair(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path)
+    frame = Path(manifest["frames"][0]["project_path"])
+    frame.write_bytes(b"tampered")
+    job = create_verify_job(studio, "batch_a")
+    result = run_job(studio, job["id"])
+    assert result["status"] == "FAILED"
+    failed = next(x for x in result["checkpoints"] if x["frame_no"] == 1)
+    assert failed["status"] == "FAILED"
+    frame.write_bytes(png_header())
+    retried = retry_failed(studio, job["id"], frame_no=1)
+    assert retried["status"] == "COMPLETED"
+
+
+def test_job_rejects_batch_that_is_not_imported(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_batches SET status='ROLLED_BACK' WHERE id='batch_a'")
+    with pytest.raises(FrameOpsError):
+        create_verify_job(studio, "batch_a")
+
+
+def test_job_rejects_invalid_batch_size(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    with pytest.raises(FrameOpsError):
+        create_verify_job(studio, "batch_a", 0)
+
+
+def test_pause_state_stops_execution_and_resume_requires_release(tmp_path):
+    studio, project, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    studio.set_project_status(project["id"], "PAUSED")
+    result = run_job(studio, job["id"])
+    assert result["status"] == "PAUSED"
+    assert result["verified_frames"] == 0
+    with pytest.raises(PermissionError):
+        resume_job(studio, job["id"])
+    studio.set_project_status(project["id"], "PRODUCTION")
+    assert resume_job(studio, job["id"])["status"] == "COMPLETED"
+
+
+def test_cancel_request_is_persisted_and_cancels_on_next_checkpoint(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    cancel_job(studio, job["id"])
+    result = run_job(studio, job["id"])
+    assert result["status"] == "CANCELLED"
+
+
+def test_fps_plan_requires_explicit_confirmation_and_does_not_claim_execution(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    plan = create_fps_plan(studio, "batch_a", 12, "resample")
+    assert plan["status"] == "AWAITING_USER_APPROVAL"
+    assert plan["execution_status"] == "NOT_IMPLEMENTED"
+    with pytest.raises(PermissionError):
+        approve_fps_plan(studio, plan["id"], False)
+    approved = approve_fps_plan(studio, plan["id"], True)
+    assert approved["approved"] == 1
+    assert approved["execution_status"] == "NOT_IMPLEMENTED"
+
+
+def test_fps_plan_rejects_unsupported_strategy(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    with pytest.raises(FrameOpsError):
+        create_fps_plan(studio, "batch_a", 24, "invent-frames")
+
+
+def test_batch_diff_reports_added_removed_and_modified_frames(tmp_path):
+    studio, project, shot, _ = setup_batch(tmp_path, {1: png_header(), 2: png_header()}, "batch_a")
+    # Create a second imported batch with changed frame 2 and new frame 3.
+    folder = tmp_path / studio.config["projects_dir"] / project["id"] / "shots" / shot["id"] / "frame_batches" / "batch_b"
+    folder.mkdir(parents=True)
+    payloads = {2: png_header(2, 1), 3: png_header()}
+    items = []
+    for number, payload in payloads.items():
+        path = folder / f"frame_{number:06d}.png"
+        path.write_bytes(payload)
+        items.append({"frame_no": number, "project_path": str(path),
+                      "sha256": hashlib.sha256(payload).hexdigest(), "width": 2 if number == 2 else 1,
+                      "height": 1, "filename": path.name})
+    manifest_path = folder / "frame-batch-manifest.json"
+    manifest_path.write_text(json.dumps({"frames": items}), encoding="utf-8")
+    with studio.db.connect() as con:
+        con.execute(
+            """INSERT INTO frame_batches
+            (id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,
+             manifest_path,preview_path,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ("batch_b", project["id"], shot["id"], "IMPORTED", 24, 2, 3, 2, "fingerprint_b",
+             str(manifest_path), "", "now", "now"),
+        )
+    result = diff_batches(studio, "batch_a", "batch_b")
+    assert result["added"] == [3]
+    assert result["removed"] == [1]
+    assert result["changed"][0]["frame_no"] == 2
+
+
+def test_frame_path_outside_project_workspace_is_rejected(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path)
+    external = tmp_path / "outside.png"
+    external.write_bytes(png_header())
+    manifest["frames"][0]["project_path"] = str(external)
+    manifest_path = Path(studio.db.one("SELECT manifest_path FROM frame_batches WHERE id='batch_a'")["manifest_path"])
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    job = create_verify_job(studio, "batch_a")
+    result = run_job(studio, job["id"])
+    assert result["status"] == "FAILED"
+    assert "escapes project workspace" in result["checkpoints"][0]["message"]
+
+
+def test_completed_job_is_idempotent_on_run(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    completed = run_job(studio, job["id"])
+    again = run_job(studio, job["id"])
+    assert completed["status"] == "COMPLETED"
+    assert again["status"] == "COMPLETED"
+    assert again["verified_frames"] == 2
+
+
+def test_retry_rejects_when_there_are_no_failed_checkpoints(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    run_job(studio, job["id"])
+    with pytest.raises(FrameOpsError):
+        retry_failed(studio, job["id"])
