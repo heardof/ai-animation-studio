@@ -25,7 +25,7 @@
 ### B. 逐帧生产管理完善
 - [x] 支持 JPEG、TIFF、WebP、BMP 等常见栅格格式（Pillow 可选依赖；PSD 未实现）。
 - [x] 支持批次联系表和 GIF 逐帧播放预览；缩略图缓存仍待实现。
-- [ ] 支持帧率转换策略（保持帧号 / 重采样 / 丢帧 / 补帧）及人工确认。
+- [x] 帧率转换支持保持帧号、最近帧重采样、降帧和复制帧策略，需明确批准后执行；每次转换保留源批次、备份帧/资产/Shot 元数据并提供专用回滚。该能力只重采样/复制既有绘图，不生成 AI 中间帧。
 - [x] 支持批次登记、重复导入幂等保护和归档回滚；镜头版本与批次差异管理仍待实现。
 - [ ] 支持图像色彩空间、位深、透明通道、尺寸与画布基准校验。
 - [ ] 支持批次差异比较、重复帧/近似帧检测和异常帧隔离。
@@ -504,3 +504,21 @@
 - [ ] 合并后的 main push workflow 需完成 Ubuntu/Windows × Python 3.10/3.12 四个 job，并检查全量测试日志；其结果以 GitHub Actions 最新 main run 为准。
 - [ ] 仍开放的工程验收：真实 FPS 转换执行器及备份/回滚、物理磁盘耗尽、生产分辨率/大批次性能、网络文件系统锁验证、Windows/Linux 手工实机 CLI 验收、真实 OpenToonz 场景读写。
 - [ ] 旧版批次因迁移前没有 previous_* 快照，无法推断当时 Shot 前态；回滚旧批次时保留当前 Shot 元数据。
+
+
+## V0.2.3 — FPS 转换执行器（代码完成，CI 待验证）
+- [x] 将 FrameOps FPS 方案从“仅记录审批”升级为可执行流水线：规划、明确批准、显式执行三步分离。
+- [x] 支持四种策略：keep-frame-numbers（仅改变 FPS，保留帧号/数量）、resample（按目标帧时间中点最近帧采样，近似保持时长）、drop-frames（仅允许降低 FPS）、duplicate-frames（仅允许提高 FPS）。
+- [x] 所有策略均为 copy-on-write：转换结果生成独立 frame_batches 目录、manifest、FRAME assets、asset_versions 和 frames 记录；源批次文件不移动、不覆盖。
+- [x] 新输出批次成为 Shot 当前活动帧；原批次标记 SUPERSEDED，源资产保留为 ARCHIVED，转换备份保存原批次行、Shot FPS/范围、帧行和资产状态。
+- [x] 输出 manifest 记录源/目标 FPS、策略、采样方式、转换前后时长差和 generated_inbetweens=false；不声称生成插值原画。
+- [x] 转换前后检查项目状态、Shot 元数据、批次状态、未完成 FrameOps 作业、图像 SHA-256、数据库帧登记、资产锁定/版本以及目标帧号冲突。
+- [x] 采用 SQLite BEGIN IMMEDIATE 原子替换活动帧集合；失败时事务回滚并清理新输出目录，保留原批次和资产。
+- [x] 专用 frame-fps-rollback 验证备份 SHA-256、源/输出图像哈希、源资产/输出资产状态和并发帧号冲突；恢复原始帧行/资产状态/Shot FPS/范围，并将转换输出批次归档。
+- [x] 普通 frame-batch-rollback 检测 FPS 转换输出批次，强制要求使用专用回滚命令，防止误操作破坏恢复关系。
+- [x] 扩展 frame_ops_fps_plans 的增量 SQLite schema migration；旧版 approved=1 的计划迁移为 APPROVED 状态。
+- [x] 新增 CLI：frame-fps-execute PLAN_ID、frame-fps-rollback PLAN_ID；保留 frame-fps-plan 和 frame-fps-approve。
+- [x] 自动化回归测试新增：方向/策略校验、确定性采样索引、执行并创建新批次、恢复 source batch、保留 Shot 元数据和资产关系、普通回滚阻断、DB 注册失败原子性、活跃作业保护、源/输出文件损坏拒绝回滚、keep-frame-numbers 语义。
+- [ ] 新增代码与测试尚未通过当前分支 Ubuntu/Windows × Python 3.10/3.12 CI；以 PR 最新 HEAD 的四格结果为准。
+- [ ] 真实高分辨率/长序列转码基准、OpenToonz 播放帧率验证和 Windows/Linux 手工端到端操作仍需实机验收。
+- [ ] 当前“resample”是最近帧时间采样；不会生成 AI 插值中间帧。真正的 AI in-between 仍属于后续动画生产阶段。
