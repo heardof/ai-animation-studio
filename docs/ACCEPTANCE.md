@@ -178,3 +178,9 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Added ref/event-scoped concurrency cancellation to supersede stale duplicate matrix runs.
 - [x] Preserved Ubuntu/Windows × Python 3.10/3.12; no macOS jobs.
 - [ ] Verify the newest HEAD workflow run completes all four jobs successfully.
+
+
+### CI trigger deduplication
+- [x] Feature-branch pushes no longer launch a duplicate push matrix; PR workflow validates feature changes and main push validates merged source.
+- [x] Ubuntu/Windows × Python 3.10/3.12 retained.
+- [ ] Current PR run 49422033363 must finish all four cells before the feature is accepted.
