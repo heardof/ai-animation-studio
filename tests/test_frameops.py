@@ -473,3 +473,20 @@ def test_cancelled_job_cannot_be_revived_by_retry_failed(tmp_path):
         (job["id"],),
     )
     assert checkpoint["status"] == "FAILED"
+
+
+def test_retry_does_not_mutate_failed_checkpoints_after_cancel_request(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    with studio.db.connect() as con:
+        con.execute(
+            "UPDATE frame_ops_checkpoints SET status='FAILED' WHERE job_id=? AND frame_no=1",
+            (job["id"],),
+        )
+        con.execute(
+            "UPDATE frame_ops_jobs SET status='FAILED',failed_frames=1,cancel_requested=1 WHERE id=?",
+            (job["id"],),
+        )
+    result = retry_failed(studio, job["id"], frame_no=1)
+    assert result["status"] == "CANCELLED"
+    assert result["checkpoints"][0]["status"] == "FAILED"
