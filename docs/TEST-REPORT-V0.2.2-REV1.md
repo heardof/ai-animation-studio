@@ -155,3 +155,8 @@ Frame import previously committed `frames` rows and Shot FPS/range before writin
 ### Windows lock-file initialization
 
 Corrected the Windows lock-file bootstrap to write a single NUL byte before locking byte zero with `msvcrt.locking`. The latest full matrix run `49418640773` was queued at the time of this note; Windows 3.10/3.12 execution remains pending.
+
+
+### Windows lock-byte regression
+
+Added a Windows-only test that acquires/releases a real per-job lock and asserts the lock file contains exactly one NUL byte. The test is skipped on non-Windows hosts and runs in both Windows Python matrix cells. Latest commit `9fe7b5c29d01f19243c5892b1ff0c643a16b6ef9`; CI result pending.
