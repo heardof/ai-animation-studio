@@ -290,3 +290,35 @@ def test_sqlite_busy_timeout_waits_for_short_writer_lock(tmp_path):
         release.set()
         holder.join(5)
     assert not holder.is_alive()
+
+
+def test_cancellation_arriving_during_last_frame_wins_finalization(tmp_path, monkeypatch):
+    import studio.frameops as frameops
+
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a", batch_size=1)
+    original = frameops._verify_one
+
+    def cancel_after_check(studio_arg, batch, frame):
+        result = original(studio_arg, batch, frame)
+        cancel_job(studio_arg, job["id"])
+        return result
+
+    monkeypatch.setattr(frameops, "_verify_one", cancel_after_check)
+    result = run_job(studio, job["id"], batch_size=1)
+    assert result["status"] == "CANCELLED"
+    assert result["verified_frames"] == 1
+    assert result["checkpoints"][1]["status"] == "PENDING"
+
+
+def test_resume_preserves_pending_cancel_request_on_stale_job(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    with studio.db.connect() as con:
+        con.execute(
+            "UPDATE frame_ops_jobs SET status='RUNNING',cancel_requested=1 WHERE id=?",
+            (job["id"],),
+        )
+    result = resume_job(studio, job["id"])
+    assert result["status"] == "CANCELLED"
+    assert result["verified_frames"] == 0
