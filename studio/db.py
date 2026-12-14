@@ -1,0 +1,88 @@
+from __future__ import annotations
+import json, sqlite3
+from pathlib import Path
+from contextlib import contextmanager
+
+SCHEMA = """
+PRAGMA foreign_keys=ON;
+CREATE TABLE IF NOT EXISTS projects (
+ id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT DEFAULT '', status TEXT NOT NULL,
+ settings_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS experts (
+ id TEXT PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1,
+ instructions TEXT DEFAULT '', created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS tasks (
+ id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), expert_id TEXT REFERENCES experts(id),
+ title TEXT NOT NULL, role TEXT NOT NULL, objective TEXT NOT NULL, status TEXT NOT NULL,
+ priority TEXT NOT NULL DEFAULT 'NORMAL', input_json TEXT NOT NULL DEFAULT '{}', deliverable TEXT DEFAULT '',
+ created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS assets (
+ id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), shot_id TEXT,
+ kind TEXT NOT NULL, path TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
+ status TEXT NOT NULL DEFAULT 'AI_DRAFT', locked INTEGER NOT NULL DEFAULT 0,
+ sha256 TEXT, notes TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS shots (
+ id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), title TEXT NOT NULL,
+ sequence_no INTEGER NOT NULL, description TEXT DEFAULT '', fps INTEGER NOT NULL DEFAULT 24,
+ frame_start INTEGER NOT NULL DEFAULT 1, frame_end INTEGER NOT NULL DEFAULT 1,
+ status TEXT NOT NULL DEFAULT 'PLANNING', created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS frames (
+ id TEXT PRIMARY KEY, shot_id TEXT NOT NULL REFERENCES shots(id), frame_no INTEGER NOT NULL,
+ path TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'AI_DRAFT',
+ asset_id TEXT REFERENCES assets(id), created_at TEXT NOT NULL, UNIQUE(shot_id, frame_no)
+);
+CREATE TABLE IF NOT EXISTS frame_batches (
+ id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), shot_id TEXT NOT NULL REFERENCES shots(id),
+ status TEXT NOT NULL, fps INTEGER NOT NULL, frame_start INTEGER NOT NULL, frame_end INTEGER NOT NULL,
+ frame_count INTEGER NOT NULL, fingerprint TEXT NOT NULL, manifest_path TEXT NOT NULL,
+ preview_path TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS events (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, actor TEXT NOT NULL,
+ action TEXT NOT NULL, entity_type TEXT DEFAULT '', entity_id TEXT DEFAULT '',
+ details_json TEXT NOT NULL DEFAULT '{}', created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS asset_versions (
+ id INTEGER PRIMARY KEY AUTOINCREMENT, asset_id TEXT NOT NULL REFERENCES assets(id), version INTEGER NOT NULL,
+ path TEXT NOT NULL, sha256 TEXT, change_reason TEXT NOT NULL, created_at TEXT NOT NULL,
+ UNIQUE(asset_id, version)
+);
+CREATE TABLE IF NOT EXISTS defects (
+ id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), shot_id TEXT,
+ frame_no INTEGER, severity TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'OPEN', created_at TEXT NOT NULL
+);
+"""
+
+class Database:
+    def __init__(self, path: Path):
+        self.path = path
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.connect() as con:
+            con.executescript(SCHEMA)
+
+    @contextmanager
+    def connect(self):
+        con = sqlite3.connect(self.path)
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA foreign_keys=ON")
+        try:
+            yield con
+            con.commit()
+        except Exception:
+            con.rollback(); raise
+        finally:
+            con.close()
+
+    def rows(self, sql: str, params=()):
+        with self.connect() as con:
+            return [dict(r) for r in con.execute(sql, params).fetchall()]
+
+    def one(self, sql: str, params=()):
+        rows = self.rows(sql, params)
+        return rows[0] if rows else None

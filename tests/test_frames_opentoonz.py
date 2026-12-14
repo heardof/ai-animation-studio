@@ -1,0 +1,146 @@
+import json
+import struct
+from pathlib import Path
+import pytest
+
+from studio.core import Studio
+from studio.frames import FrameBatchError, inspect_frame_files, import_frame_batch, rollback_frame_batch
+from studio.opentoonz import probe_opentoonz
+
+
+def fake_png(path: Path, width=64, height=64):
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + struct.pack(">II", width, height))
+    return path
+
+
+def test_inspect_detects_gap_and_dimensions(tmp_path):
+    a = fake_png(tmp_path / "scene_0001.png", 64, 64)
+    b = fake_png(tmp_path / "scene_0003.png", 128, 64)
+    result = inspect_frame_files([b, a], 1, 3)
+    assert result["missing_frame_numbers"] == [2]
+    assert result["dimensions_consistent"] is False
+    assert result["passed"] is False
+
+
+def test_inspect_rejects_duplicate_frame_numbers(tmp_path):
+    a = fake_png(tmp_path / "a_0001.png")
+    b = fake_png(tmp_path / "b_0001.png")
+    with pytest.raises(FrameBatchError, match="Duplicate"):
+        inspect_frame_files([a, b])
+
+
+def test_inspect_rejects_non_numbered_and_non_png(tmp_path):
+    p = tmp_path / "frame.png"
+    p.write_bytes(b"not png")
+    with pytest.raises(FrameBatchError):
+        inspect_frame_files([p])
+
+
+def test_import_copies_registers_manifest_and_preserves_sources(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Test")
+    shot = studio.create_shot(project["id"], "Shot 1", 1, fps=12, frame_start=1, frame_end=2)
+    a = fake_png(tmp_path / "frame_0001.png")
+    b = fake_png(tmp_path / "frame_0002.png")
+    before = (a.read_bytes(), b.read_bytes())
+    result = import_frame_batch(studio, project["id"], shot["id"], [a, b], fps=12)
+    assert result["status"] == "IMPORTED"
+    assert result["imported_frames"] == 2
+    assert (a.read_bytes(), b.read_bytes()) == before
+    rows = studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],))
+    assert [x["frame_no"] for x in rows] == [1, 2]
+    assert all(Path(x["path"]).is_file() for x in rows)
+    manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
+    assert manifest["fps"] == 12 and manifest["source_files_preserved"] is True
+
+
+def test_import_rejects_incomplete_by_default_and_paused_project(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Test")
+    shot = studio.create_shot(project["id"], "Shot 1", 1, frame_start=1, frame_end=2)
+    a = fake_png(tmp_path / "frame_0001.png")
+    with pytest.raises(FrameBatchError, match="validation failed"):
+        import_frame_batch(studio, project["id"], shot["id"], [a])
+    studio.set_project_status(project["id"], "PAUSED")
+    with pytest.raises(PermissionError):
+        import_frame_batch(studio, project["id"], shot["id"], [a], allow_incomplete=True)
+
+
+def test_import_rejects_duplicate_db_frame(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Test")
+    shot = studio.create_shot(project["id"], "Shot 1", 1, frame_start=1, frame_end=1)
+    a = fake_png(tmp_path / "frame_0001.png")
+    import_frame_batch(studio, project["id"], shot["id"], [a])
+    duplicate = import_frame_batch(studio, project["id"], shot["id"], [a])
+    assert duplicate["status"] == "ALREADY_IMPORTED"
+
+
+def test_opentoonz_probe_not_found(monkeypatch):
+    monkeypatch.setattr("studio.opentoonz.find_opentoonz", lambda executable=None: None)
+    result = probe_opentoonz()
+    assert result["status"] == "NOT_FOUND"
+    assert result["automation"] == "NOT_IMPLEMENTED"
+
+
+def test_opentoonz_probe_fake_runner(tmp_path, monkeypatch):
+    exe = tmp_path / "opentoonz"
+    exe.write_text("placeholder")
+    monkeypatch.setattr("studio.opentoonz.find_opentoonz", lambda executable=None: str(exe))
+    def fake_run(*args, **kwargs):
+        return type("Result", (), {"returncode": 0, "stdout": "OpenToonz 1.7", "stderr": ""})()
+    result = probe_opentoonz(runner=fake_run)
+    assert result["status"] == "TEST_PASSED"
+    assert result["version"] == "OpenToonz 1.7"
+    assert result["automation"] == "NOT_IMPLEMENTED"
+
+
+def valid_png(path: Path, color=(255, 0, 0, 255)):
+    from PIL import Image
+    Image.new("RGBA", (48, 32), color).save(path)
+    return path
+
+
+def test_jpeg_and_png_dimensions_and_preview(tmp_path):
+    from PIL import Image
+    from studio.frames import image_dimensions, create_batch_preview
+    a = valid_png(tmp_path / "shot_0001.png")
+    jpg = tmp_path / "shot_0002.jpg"
+    Image.new("RGB", (48, 32), (0, 255, 0)).save(jpg)
+    assert image_dimensions(a) == (48, 32)
+    assert image_dimensions(jpg) == (48, 32)
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Preview")
+    shot = studio.create_shot(project["id"], "Shot", 1, frame_start=1, frame_end=2)
+    result = import_frame_batch(studio, project["id"], shot["id"], [a, jpg])
+    assert result["status"] == "IMPORTED"
+    assert Path(result["preview"]["contact_sheet"]).is_file()
+    assert Path(result["preview"]["animated_gif"]).is_file()
+
+
+def test_batch_idempotency_and_rollback_archive(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Lifecycle")
+    shot = studio.create_shot(project["id"], "Shot", 1, frame_start=1, frame_end=1)
+    a = valid_png(tmp_path / "frame_0001.png")
+    first = import_frame_batch(studio, project["id"], shot["id"], [a])
+    again = import_frame_batch(studio, project["id"], shot["id"], [a])
+    assert again["status"] == "ALREADY_IMPORTED"
+    assert again["batch_id"] == first["batch_id"]
+    rollback = rollback_frame_batch(studio, first["batch_id"])
+    assert rollback["status"] == "ROLLED_BACK"
+    assert Path(rollback["archive"]).is_dir()
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id=?", (first["batch_id"],))["status"] == "ROLLED_BACK"
+    assert a.is_file()
+
+
+def test_rollback_respects_user_control(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Control")
+    shot = studio.create_shot(project["id"], "Shot", 1, frame_start=1, frame_end=1)
+    a = valid_png(tmp_path / "frame_0001.png")
+    result = import_frame_batch(studio, project["id"], shot["id"], [a])
+    studio.set_project_status(project["id"], "USER_OVERRIDE")
+    with pytest.raises(PermissionError):
+        rollback_frame_batch(studio, result["batch_id"])

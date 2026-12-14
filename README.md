@@ -1,0 +1,258 @@
+# AI Animation Studio V0.2.0
+
+一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
+
+> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 目前仅支持程序发现/版本探测，未实现场景自动化。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
+
+## 1. 环境要求
+
+- Python 3.10+
+- Windows 10/11、Linux 或 macOS
+- 不需要先安装数据库；使用 SQLite
+- 可选：Pillow（帧预览及 JPEG/TIFF/WebP/BMP 支持）；pytest（运行测试）
+
+## 2. 安装与启动
+
+在项目目录执行：
+
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -e .
+aianim init
+```
+
+也可以不安装命令入口，直接运行：
+
+```bash
+python -m studio.cli --root ./workspace init
+```
+
+## 3. 快速创建第一个项目
+
+```bash
+# 初始化（首次执行）
+aianim --root ./workspace init
+
+# 创建电影项目
+aianim --root ./workspace project-create "我的第一部短片" --description "V0.1 验证项目"
+
+# 查看项目 ID
+aianim --root ./workspace projects
+
+# 注册编剧任务（将 PROJECT_ID 替换为真实 ID）
+aianim --root ./workspace task-create PROJECT_ID "撰写故事梗概" writer "输出 1 分钟短片故事梗概"
+
+# 建立镜头，定义逐帧范围
+aianim --root ./workspace shot-create PROJECT_ID "开场镜头" --sequence 1 --fps 24 --start 1 --end 24
+```
+
+所有命令均支持 `--root` 指定工作区。Windows 示例可使用 `--root D:\\AI-Animation-Studio-Workspace`。
+
+## 4. 核心能力
+
+| 能力 | V0.1 状态 | 说明 |
+|---|---|---|
+| SQLite 项目/任务/专家/资产数据库 | 已实现 | 初始化自动建表 |
+| 环境检测 | 已实现 | OS、Python、CPU 核数、可读取的内存信息 |
+| 工具检测 | 已实现 | Krita、OpenToonz、Blender、FFmpeg、ffprobe；检测不等于完整集成 |
+| 专家注册中心 | 已实现 | 9 个默认岗位，可启用/停用记录 |
+| 任务状态管理 | 已实现 | 含暂停/接管状态保护 |
+| 素材登记、哈希、锁定 | 已实现 | USER_LOCKED 时拒绝版本修改 |
+| 素材版本记录 | 已实现 | 新版本登记，不覆盖旧版本文件 |
+| 镜头与逐帧清单 | 已实现 | 检查缺帧、尺寸一致性 |
+| 审计日志 | 已实现 | 系统/用户/导演/专家操作记录 |
+| 质量报告和硬门禁 | 已实现 | 评分权重来自配置；CRITICAL/MAJOR 缺陷阻断发布建议 |
+| AI 模型实际调用 | 部分实现 | V0.1.1 有 OpenAI-compatible 适配器，需用户配置服务 |
+| Krita 安全适配 | 部分实现 | 生成分层 ORA 模板；可通过 Krita CLI 将工程副本导出 PNG；未实现自动绘画 |
+| OpenToonz | 部分实现 | 可发现可执行程序并尝试版本探测；场景/曝光表自动化未实现 |
+| 逐帧批次管理 | 已实现 V0.1.4 基础版 | 支持 PNG/JPEG/TIFF/WebP/BMP（Pillow 可选）、帧号/缺帧/尺寸校验、哈希、联系表、GIF 预览、批次清单、幂等导入与归档回滚 |
+| OpenToonz 自动化 | 未实现 | 当前仅工具探测 |
+| 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |
+| 多模型并行 Agent | 未实现 | 当前为任务与岗位基础设施 |
+| 桌面 GUI | 未实现 | 当前提供 CLI |
+
+## 5. 常用命令
+
+```bash
+aianim --root ./workspace experts
+aianim --root ./workspace projects
+aianim --root ./workspace project-status PROJECT_ID PAUSED
+aianim --root ./workspace project-status PROJECT_ID PRODUCTION
+aianim --root ./workspace task-update TASK_ID RUNNING
+aianim --root ./workspace task-update TASK_ID COMPLETED --deliverable "docs/story-outline.md"
+aianim --root ./workspace asset-add PROJECT_ID character-design ./character.png
+ aianim --root ./workspace asset-lock ASSET_ID
+aianim --root ./workspace asset-lock ASSET_ID --unlock
+aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"
+aianim --root ./workspace frame-add SHOT_ID 1 ./frames/0001.png --width 1920 --height 1080
+aianim --root ./workspace frame-check SHOT_ID
+aianim --root ./workspace opentoonz-check
+aianim --root ./workspace frame-batch-inspect ./frames/shot_0001.png ./frames/shot_0002.png --start 1 --end 2
+aianim --root ./workspace frame-batch-import PROJECT_ID SHOT_ID ./frames/shot_0001.png ./frames/shot_0002.png --fps 24
+aianim --root ./workspace frame-batch-list PROJECT_ID
+aianim --root ./workspace frame-batch-preview ./workspace/projects/PROJECT_ID/shots/SHOT_ID/frame_batches/BATCH_ID/frame-batch-manifest.json
+aianim --root ./workspace frame-batch-rollback BATCH_ID
+aianim --root ./workspace defect-add PROJECT_ID MAJOR character "角色比例发生明显漂移"
+aianim --root ./workspace quality PROJECT_ID
+aianim --root ./workspace logs
+```
+
+## 6. 用户接管规则
+
+- 将项目状态设为 `PAUSED` 或 `USER_OVERRIDE`，系统会阻止任务进入 `RUNNING` 或 `COMPLETED`。
+- 将素材锁定为 `USER_LOCKED` 后，版本修改 API 会拒绝写入。
+- 用户修改素材后，应明确解锁，再登记新版本；旧版本记录保留。
+- 本版本没有后台 Agent 进程，因此“暂停”保护的是工作流状态和后续写操作，不代表能够中断外部软件中已经启动的渲染进程。
+
+## 7. 自动化测试
+
+```bash
+python -m pip install pytest
+pytest -q
+```
+
+## 8. 目录结构
+
+```text
+AI-Animation-Studio-V0.1/
+├── README.md
+├── SKILL.md                 # 与本工程配套的核心 Skill 规范
+├── pyproject.toml
+├── requirements.txt
+├── config.json              # 首次初始化生成
+├── studio/
+│   ├── cli.py               # CLI
+│   ├── core.py              # 核心业务服务
+│   ├── db.py                # SQLite 数据层
+│   ├── environment.py       # 环境/硬件探测
+│   ├── tools.py             # 外部工具探测
+│   ├── experts.py           # 专家岗位注册
+│   └── ...
+├── tests/
+└── docs/
+```
+
+## 9. 下一阶段路线
+
+- V0.1.3：OpenToonz 项目/场景/曝光表基础适配；完善逐帧资产批次导入和校验。
+- V0.2：多模型任务规划、供应商专用适配器和可恢复任务执行。
+- V0.3：图像生成/编辑供应商接入、分镜和逐帧图像资产生产审批。
+- V0.4：桌面 GUI、时间轴、资产浏览、审批与接管面板。
+- V0.5：自动质量检测、角色一致性辅助、渲染队列和可恢复长任务。
+
+版本升级必须在隔离环境测试并经用户批准。
+
+## 10. V0.1.1：AI 模型适配与总导演专家交接
+
+V0.1.1 新增 OpenAI-compatible Chat Completions 适配器，以及顺序式总导演流水线。它可调用兼容 `/chat/completions` 协议的模型服务，并按编剧、分镜、美术、摄影、动画规划、色彩、质量预审的顺序传递上下文。每个岗位的文本成果写入项目 `deliverables/`，并在 SQLite 中记录任务状态和交付路径。
+
+### 配置模型服务
+
+编辑工作区 `config.json` 中的 `llm`：
+
+```json
+{
+  "llm": {
+    "provider": "openai-compatible",
+    "base_url": "https://你的模型服务/v1",
+    "model": "你的模型名称",
+    "api_key_env": "OPENAI_API_KEY",
+    "timeout_seconds": 90
+  }
+}
+```
+
+将密钥放在环境变量中，不要写入配置文件或提交到 Git。PowerShell 当前会话设置示例：
+
+```powershell
+$env:OPENAI_API_KEY = "你的密钥"
+aianim --root ./workspace provider-check
+```
+
+配置检查：
+
+```bash
+aianim --root ./workspace provider-check
+```
+
+运行总导演流水线（PROJECT_ID 必须替换为实际项目 ID）：
+
+```bash
+aianim --root ./workspace director-run PROJECT_ID --goal "制作一部 30 秒、手绘风格的短片，主角是一只迷路的小狐狸"
+```
+
+### V0.1.1 的边界
+
+- 适配器采用标准库 `urllib`，不额外引入供应商 SDK。
+- 当前仅支持 OpenAI-compatible Chat Completions 形态；不同供应商的特殊鉴权/响应格式需另做适配。
+- `provider-check` 只检查本地配置和密钥是否存在，不发送网络请求。
+- 真实模型调用需要用户自行提供服务地址、模型名和 API Key；本次开发环境未获得用户密钥，因此没有对真实供应商进行端到端联网验证。
+- 总导演按岗位顺序执行，不代表多个独立模型并行运行；专家是岗位上下文，不是独立自主进程。
+- 输出是文本制作文档，不会自动生成绘画图像、Krita 图层或动画帧。
+- 每个岗位完成后都会写入交付文件并更新任务状态；项目暂停/用户接管后不会启动下一岗位。
+
+
+## 11. V0.1.2：Krita 安全适配层
+
+本版本新增 `studio/krita.py`：
+- `krita-check`：查找 Krita 命令并探测版本；找不到时如实返回 `NOT_FOUND`。
+- `krita-template`：在指定项目 `assets/` 下创建标准 OpenRaster `.ora` 测试画布，含 Color、Ink、Sketch 三个透明图层。Krita 可导入该文件继续编辑。
+- `krita-export`：把 `.kra` / `.ora` 源文件复制到项目 `assets/krita_work/`，再调用 Krita CLI 导出 PNG 到项目 `exports/`；不会对原始源文件执行写操作。
+
+示例：
+
+```bash
+aianim --root ./workspace krita-check
+aianim --root ./workspace krita-template PROJECT_ID --name shot01 --width 1920 --height 1080
+aianim --root ./workspace krita-export PROJECT_ID ./workspace/projects/PROJECT_ID/assets/shot01.ora
+```
+
+安全边界：模板生成只创建 ORA 文件，不代表 Krita 已成功打开；导出必须有本机 Krita 可执行程序。若 Krita 未安装或 CLI 参数在本机版本不兼容，导出会失败并报告错误。当前自动化测试使用模拟进程验证命令与文件安全，不等于真实 Krita 端到端验收。
+
+
+## 12. V0.1.3：OpenToonz 探测与逐帧批次
+
+- `opentoonz-check [--executable PATH]`：查找 OpenToonz 可执行程序，并尝试 `--version` 探测。不同发行版对该参数支持不一致；结果会区分探测成功、参数不支持、超时和未找到。该命令不创建或修改场景。
+- `frame-batch-inspect FILE... [--start N] [--end N]`：只读检查 PNG 序列。文件名需以帧号结尾，例如 `shot_0001.png`；输出帧数、缺帧、越界帧、尺寸一致性和 SHA-256。
+- `frame-batch-import PROJECT_ID SHOT_ID FILE... [--fps N] [--start N] [--end N] [--allow-incomplete]`：校验后把 PNG 复制到项目 `shots/<shot_id>/frame_batches/<batch_id>/`，校验复制前后哈希，将帧登记到 SQLite，并生成 `frame-batch-manifest.json`。原始文件不会移动或覆盖。默认拒绝缺帧/越界/尺寸不一致；只有明确传入 `--allow-incomplete` 才允许导入不完整批次。
+
+当前限制：仅支持 PNG；帧号从文件名最后一组数字提取；尚无缩略图/播放预览、色彩空间校验、图像内容相似度检测、OpenToonz 场景/曝光表读写或自动导入。OpenToonz 真实安装环境探测尚需用户机器验证。
+
+
+## 13. V0.1.4：帧预览与批次生命周期
+
+- 支持 PNG/JPEG/TIFF/WebP/BMP。PNG 尺寸通过 IHDR 读取；其他格式需要安装可选依赖 `python -m pip install -e .[images]`。PSD 暂不支持，避免误报图层保真。
+- 每次导入生成批次记录（`frame_batches` 表），保存帧范围、FPS、帧数、内容指纹、manifest 和预览路径。相同镜头、帧内容与 FPS 重复导入会返回 `ALREADY_IMPORTED`，避免重复登记。
+- 导入时保留源文件扩展名，复制后校验 SHA-256。若 Pillow 可用且图像可解码，会生成 `contact-sheet.jpg` 联系表和 `preview.gif` 动画预览；预览失败不影响已校验的帧数据导入，并将错误写入 manifest。
+- `frame-batch-list PROJECT_ID [--shot-id SHOT_ID]` 查看批次；`frame-batch-preview MANIFEST` 重新生成预览；`frame-batch-rollback BATCH_ID` 将批次目录移入 `archive/`，删除对应帧登记并标记 `ROLLED_BACK`，文件本身保留。暂停/用户接管/取消/阻塞状态禁止回滚。
+- 回滚不删除归档文件、不删除原始输入；重新导入相同内容会生成新批次。回滚后镜头 FPS/帧范围元数据不自动回退，需人工确认是否恢复。
+
+
+## 14. V0.2.0：OpenToonz 场景只读检查与曝光映射计划
+
+新增 `opentoonz-scene-inspect`，只读解析 `.tnz` XML 场景文件，提取可识别的画布、帧率、层级/列/曝光结构。新增 `opentoonz-map-plan`，将已导入帧批次转换为候选 level / column / exposure 映射 JSON，并检查 FPS 与画布尺寸差异。
+
+示例：
+
+```bash
+aianim opentoonz-scene-inspect ./scene.tnz
+aianim opentoonz-map-plan ./scene.tnz ./frame-batch-manifest.json --level-name AI_SHOT_001 --column 1 --output ./mapping-plan.json
+```
+
+**安全边界：** V0.2.0 只读 `.tnz` 并生成计划，不修改场景文件、不伪造 OpenToonz 原生 level 文件。OpenToonz XML 字段语义随版本变化，真实软件打开/保存/重开及曝光表导入仍需在用户机器上验收。
+
+
+## 15. V0.2.0：OpenToonz 场景检查与映射计划
+
+```bash
+# 只读检查 .tnz 场景
+aianim opentoonz-scene-inspect ./scene.tnz
+
+# 根据帧批次清单生成曝光映射建议
+aianim opentoonz-map-plan ./scene.tnz ./frame-batch-manifest.json \
+  --level-name AI_SHOT_001 --column 1 --output ./mapping-plan.json
+```
+
+此版本只读解析场景 XML 并输出映射计划。它不会修改 `.tnz`，不会写入 OpenToonz level，也不代表已经完成真实软件集成。请先审查计划与警告，再进行人工导入。真实 OpenToonz 场景样本与跨版本实机验收仍是后续任务。

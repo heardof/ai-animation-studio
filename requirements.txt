@@ -1,0 +1,2 @@
+# Core V0.1 uses only the Python standard library.
+# Optional development dependency: pytest>=7

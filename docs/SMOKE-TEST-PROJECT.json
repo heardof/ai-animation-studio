@@ -1,0 +1,9 @@
+{
+  "id": "prj_86333c2341ec",
+  "name": "V0.1 冒烟测试项目",
+  "description": "CLI end-to-end smoke test",
+  "status": "CREATED",
+  "settings_json": "{\"width\": 1920, \"height\": 1080, \"fps\": 24}",
+  "created_at": "2026-12-14T12:57:37.877828+00:00",
+  "updated_at": "2026-12-14T12:57:37.877828+00:00"
+}

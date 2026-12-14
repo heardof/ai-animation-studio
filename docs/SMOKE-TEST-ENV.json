@@ -1,0 +1,89 @@
+{
+  "studio": "AI Animation Studio",
+  "version": "0.1.0",
+  "root": "/mnt/data/aianim-smoke-workspace",
+  "environment": {
+    "checked_at": "2026-12-14T12:57:36.992411+00:00",
+    "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "system": "Linux",
+    "release": "6.18.64",
+    "machine": "x86_64",
+    "python": "3.13.5",
+    "python_executable": "/opt/pyvenv/bin/python",
+    "cpu_count": 3,
+    "memory": {
+      "total_bytes": 6237163520,
+      "available_bytes": null
+    },
+    "gpu": [],
+    "backends": {
+      "cuda": false,
+      "rocm": false,
+      "directml": false
+    }
+  },
+  "tools": [
+    {
+      "name": "krita",
+      "status": "NOT_FOUND",
+      "path": null,
+      "version": null,
+      "tested": false
+    },
+    {
+      "name": "opentoonz",
+      "status": "NOT_FOUND",
+      "path": null,
+      "version": null,
+      "tested": false
+    },
+    {
+      "name": "blender",
+      "status": "NOT_FOUND",
+      "path": null,
+      "version": null,
+      "tested": false
+    },
+    {
+      "name": "ffmpeg",
+      "status": "LAUNCHABLE",
+      "path": "/usr/bin/ffmpeg",
+      "version": "ffmpeg version 7.1.5-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+      "tested": false,
+      "return_code": 8
+    },
+    {
+      "name": "ffprobe",
+      "status": "LAUNCHABLE",
+      "path": "/usr/bin/ffprobe",
+      "version": "ffprobe version 7.1.5-0+deb13u1 Copyright (c) 2007-2026 the FFmpeg developers",
+      "tested": false,
+      "return_code": 1
+    }
+  ],
+  "experts_registered": [
+    "AI 总导演",
+    "首席编剧",
+    "分镜导演",
+    "美术指导",
+    "摄影指导",
+    "动画师",
+    "色彩指导",
+    "工具工程师",
+    "质量评审员"
+  ],
+  "capabilities": {
+    "project_database": "IMPLEMENTED",
+    "expert_registry": "IMPLEMENTED",
+    "task_queue": "IMPLEMENTED",
+    "asset_locking": "IMPLEMENTED",
+    "asset_version_records": "IMPLEMENTED",
+    "pause_resume": "IMPLEMENTED",
+    "frame_manifest": "IMPLEMENTED",
+    "quality_reports": "IMPLEMENTED",
+    "llm_provider": "NOT_IMPLEMENTED",
+    "native_drawing_automation": "NOT_IMPLEMENTED",
+    "automatic_inbetweening": "NOT_IMPLEMENTED",
+    "multi_agent_parallel_execution": "NOT_IMPLEMENTED"
+  }
+}
