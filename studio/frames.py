@@ -312,6 +312,52 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
             manifest["preview_error"] = str(preview_error)
             manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current_shot = con.execute(
+                "SELECT fps,frame_start,frame_end FROM shots WHERE id=? AND project_id=?",
+                (shot_id, project_id),
+            ).fetchone()
+            if not current_shot:
+                raise FrameBatchError("Shot was removed before batch registration")
+            if (current_shot["fps"], current_shot["frame_start"], current_shot["frame_end"]) != (
+                shot["fps"], shot["frame_start"], shot["frame_end"]
+            ):
+                raise FrameBatchError(
+                    "Shot metadata changed while preparing the batch; re-run import against the latest Shot state"
+                )
+            current_project = con.execute(
+                "SELECT status FROM projects WHERE id=?", (project_id,)
+            ).fetchone()
+            if not current_project or current_project["status"] in {
+                "PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"
+            }:
+                raise PermissionError("Project entered a protected state before batch registration")
+            concurrent_prior = con.execute(
+                """SELECT id,manifest_path,frame_count,fps FROM frame_batches
+                WHERE shot_id=? AND fingerprint=? AND status='IMPORTED'
+                ORDER BY rowid DESC LIMIT 1""",
+                (shot_id, fingerprint),
+            ).fetchone()
+            if concurrent_prior:
+                shutil.rmtree(batch_dir, ignore_errors=True)
+                return {
+                    "status": "ALREADY_IMPORTED", "batch_id": concurrent_prior["id"],
+                    "manifest": concurrent_prior["manifest_path"],
+                    "imported_frames": concurrent_prior["frame_count"],
+                    "fps": concurrent_prior["fps"], "idempotent": True,
+                }
+            concurrent_existing = {
+                row["frame_no"] for row in con.execute(
+                    "SELECT frame_no FROM frames WHERE shot_id=?", (shot_id,)
+                ).fetchall()
+            }
+            concurrent_collisions = sorted(
+                concurrent_existing.intersection(item["frame_no"] for item in copied)
+            )
+            if concurrent_collisions:
+                raise FrameBatchError(
+                    f"Frames were registered by another operation while preparing this batch: {concurrent_collisions}"
+                )
             for item in copied:
                 ts = now()
                 con.execute(
