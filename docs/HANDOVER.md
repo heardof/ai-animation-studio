@@ -299,3 +299,10 @@
 - [ ] 本次移除 macOS 的新 workflow 提交需要触发并完成新一轮 CI，确认四个目标单元均成功。
 - [ ] 后续每完成一个开发/修复/测试事项，必须在同一轮提交中更新本文件：勾选已完成项、记录验证结果、明确剩余任务和下一步；不得只更新 README 或 PR 描述而遗漏 HANDOVER。
 - [ ] 剩余工程验收：进程/机器中断恢复、SQLite 锁竞争、磁盘满、多进程竞态、大批次性能、Windows/Linux 实机验证、FPS 转换执行器与帧资产生命周期关联。
+
+
+### 本轮执行记录（CI 矩阵调整后）
+- [x] 已移除 macOS runner，CI 现在只运行 Ubuntu/Windows × Python 3.10/3.12。
+- [x] 已同步更新 `docs/TEST-REPORT-V0.2.2-REV1.md`、`docs/ACCEPTANCE.md` 与 PR #2 描述。
+- [x] 新配置已触发 GitHub Actions run `49415399434`。
+- [ ] 新 run 当前排队中；待四个 Ubuntu/Windows job 全部完成并记录实际测试结果。
