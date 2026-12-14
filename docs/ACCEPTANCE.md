@@ -191,3 +191,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Main branch and closed/merged PR state independently verified.
 - [ ] Post-merge main CI: all four Ubuntu/Windows × Python 3.10/3.12 cells must pass before release acceptance.
 - [ ] Production acceptance items remain open in docs/HANDOVER.md; merge completion does not claim those real-environment gates passed.
+
+
+## V0.2.3 FPS conversion executor — CI pending
+- [x] FPS plan requires explicit approval and explicit execution as separate commands.
+- [x] keep-frame-numbers, nearest-frame resample, drop-frames and duplicate-frames strategies implemented with direction checks.
+- [x] Source batch retained; new output batch/FRAME asset versions written; Shot frame rate/range updated transactionally.
+- [x] SHA-256 protected backup includes original batch, Shot metadata, frame rows and asset states.
+- [x] Dedicated rollback verifies backup/source/output integrity and restores prior active frames, assets and Shot metadata.
+- [x] Generic frame-batch rollback blocked for active FPS-conversion output.
+- [x] Regression coverage added for sampling, execution, rollback, stale state, tampering and transaction failure.
+- [ ] All Ubuntu/Windows × Python 3.10/3.12 CI cells pass on the current PR head.
+- [ ] Production resolution/long sequence benchmark and manual Windows/Linux/OpenToonz playback validation.
