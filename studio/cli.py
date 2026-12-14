@@ -8,6 +8,7 @@ from .krita import create_ora_template, export_document, probe_krita
 from .opentoonz import probe_opentoonz
 from .opentoonz_scene import inspect_scene, create_mapping_plan
 from .frames import inspect_frame_files, import_frame_batch, create_batch_preview, list_frame_batches, rollback_frame_batch
+from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, diff_batches
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
@@ -54,6 +55,23 @@ def build_parser():
     bl.add_argument("project_id"); bl.add_argument("--shot-id")
     br=sub.add_parser("frame-batch-rollback",help="Archive a batch and unregister its frames without deleting files")
     br.add_argument("batch_id")
+    fv=sub.add_parser("frame-ops-create-verify",help="Create a persistent frame verification job for an imported batch")
+    fv.add_argument("batch_id"); fv.add_argument("--batch-size",type=int,default=25)
+    fr=sub.add_parser("frame-ops-run",help="Verify the next persisted batch of frames")
+    fr.add_argument("job_id"); fr.add_argument("--batch-size",type=int)
+    fres=sub.add_parser("frame-ops-resume",help="Resume pending checkpoints after a pause or interruption")
+    fres.add_argument("job_id"); fres.add_argument("--batch-size",type=int)
+    fretry=sub.add_parser("frame-ops-retry",help="Retry failed frame checkpoints")
+    fretry.add_argument("job_id"); fretry.add_argument("--frame-no",type=int)
+    fc=sub.add_parser("frame-ops-cancel",help="Request cancellation of a FrameOps job")
+    fc.add_argument("job_id")
+    fp=sub.add_parser("frame-fps-plan",help="Create a non-destructive FPS conversion plan")
+    fp.add_argument("batch_id"); fp.add_argument("target_fps",type=int)
+    fp.add_argument("--strategy",choices=["keep-frame-numbers","resample","drop-frames","duplicate-frames"],default="keep-frame-numbers")
+    fpa=sub.add_parser("frame-fps-approve",help="Approve an FPS plan; does not execute conversion")
+    fpa.add_argument("plan_id"); fpa.add_argument("--confirm",action="store_true",required=True)
+    fd=sub.add_parser("frame-batch-diff",help="Compare two imported frame batches")
+    fd.add_argument("left_batch_id"); fd.add_argument("right_batch_id")
     q=sub.add_parser("quality"); q.add_argument("project_id")
     d=sub.add_parser("defect-add"); d.add_argument("project_id"); d.add_argument("severity"); d.add_argument("category"); d.add_argument("description"); d.add_argument("--shot-id"); d.add_argument("--frame-no",type=int)
     sub.add_parser("logs",help="Show recent audit events")
@@ -71,6 +89,14 @@ def main(argv=None):
     elif cmd=="frame-batch-preview": out=create_batch_preview(args.manifest)
     elif cmd=="frame-batch-list": out=list_frame_batches(s,args.project_id,args.shot_id)
     elif cmd=="frame-batch-rollback": out=rollback_frame_batch(s,args.batch_id)
+    elif cmd=="frame-ops-create-verify": out=create_verify_job(s,args.batch_id,args.batch_size)
+    elif cmd=="frame-ops-run": out=run_job(s,args.job_id,args.batch_size)
+    elif cmd=="frame-ops-resume": out=resume_job(s,args.job_id,args.batch_size)
+    elif cmd=="frame-ops-retry": out=retry_failed(s,args.job_id,args.frame_no)
+    elif cmd=="frame-ops-cancel": out=cancel_job(s,args.job_id)
+    elif cmd=="frame-fps-plan": out=create_fps_plan(s,args.batch_id,args.target_fps,args.strategy)
+    elif cmd=="frame-fps-approve": out=approve_fps_plan(s,args.plan_id,args.confirm)
+    elif cmd=="frame-batch-diff": out=diff_batches(s,args.left_batch_id,args.right_batch_id)
     elif cmd=="krita-check": out=probe_krita(args.executable)
     elif cmd=="krita-template":
         project=s.db.one("SELECT id FROM projects WHERE id=?",(args.project_id,))
