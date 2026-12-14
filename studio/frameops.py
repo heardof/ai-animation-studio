@@ -395,26 +395,43 @@ def resume_job(studio, job_id: str, batch_size: int | None = None) -> dict:
 
 
 def retry_failed(studio, job_id: str, frame_no: int | None = None) -> dict:
-    _ensure_schema(studio)
-    job = studio.db.one("SELECT * FROM frame_ops_jobs WHERE id=?", (job_id,))
-    if not job:
-        raise FrameOpsError(f"FrameOps job not found: {job_id}")
-    if _guard_project(studio, job) in BLOCKING_PROJECT_STATES:
-        raise PermissionError("Project is paused, under user control, cancelled or blocked")
-    with studio.db.connect() as con:
-        if frame_no is None:
-            cur = con.execute("UPDATE frame_ops_checkpoints SET status='PENDING',message='',updated_at=? WHERE job_id=? AND status='FAILED'",
-                              (now(), job_id))
-        else:
-            cur = con.execute("UPDATE frame_ops_checkpoints SET status='PENDING',message='',updated_at=? WHERE job_id=? AND frame_no=? AND status='FAILED'",
-                              (now(), job_id, int(frame_no)))
-        if not cur.rowcount:
-            raise FrameOpsError("No matching FAILED checkpoint to retry")
-        con.execute("UPDATE frame_ops_jobs SET status='READY',failed_frames=(SELECT COUNT(*) FROM frame_ops_checkpoints WHERE job_id=? AND status='FAILED'),updated_at=? WHERE id=?",
-                    (job_id, now(), job_id))
-    log_event(studio.db, "FRAMEOPS", "user", "frame_ops_retry_requested", "frame_ops_job",
-              job_id, {"frame_no": frame_no})
-    return run_job(studio, job_id)
+    # Retry mutates checkpoint state, so it must share the runner lock. Otherwise
+    # it could reset FAILED rows while another process is finalizing the same job.
+    with _job_lock(studio, job_id):
+        _ensure_schema(studio)
+        job = studio.db.one("SELECT * FROM frame_ops_jobs WHERE id=?", (job_id,))
+        if not job:
+            raise FrameOpsError(f"FrameOps job not found: {job_id}")
+        if job["status"] == "CANCELLED":
+            raise FrameOpsError("Cancelled jobs cannot be retried; create a new verification job")
+        if job["status"] == "COMPLETED":
+            raise FrameOpsError("Completed jobs do not have retryable checkpoints")
+        if _guard_project(studio, job) in BLOCKING_PROJECT_STATES:
+            raise PermissionError("Project is paused, under user control, cancelled or blocked")
+        with studio.db.connect() as con:
+            if frame_no is None:
+                cur = con.execute(
+                    """UPDATE frame_ops_checkpoints SET status='PENDING',message='',updated_at=?
+                    WHERE job_id=? AND status='FAILED'""",
+                    (now(), job_id),
+                )
+            else:
+                cur = con.execute(
+                    """UPDATE frame_ops_checkpoints SET status='PENDING',message='',updated_at=?
+                    WHERE job_id=? AND frame_no=? AND status='FAILED'""",
+                    (now(), job_id, int(frame_no)),
+                )
+            if not cur.rowcount:
+                raise FrameOpsError("No matching FAILED checkpoint to retry")
+            con.execute(
+                """UPDATE frame_ops_jobs SET status='READY',
+                failed_frames=(SELECT COUNT(*) FROM frame_ops_checkpoints WHERE job_id=? AND status='FAILED'),
+                updated_at=? WHERE id=?""",
+                (job_id, now(), job_id),
+            )
+        log_event(studio.db, "FRAMEOPS", "user", "frame_ops_retry_requested", "frame_ops_job",
+                  job_id, {"frame_no": frame_no})
+        return _run_job_locked(studio, job_id)
 
 
 def cancel_job(studio, job_id: str) -> dict:
