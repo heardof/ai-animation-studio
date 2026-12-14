@@ -281,3 +281,6 @@ aianim opentoonz-map-plan ./scene.tnz ./frame-batch-manifest.json \
 ### FrameOps runner safety note
 
 A FrameOps job is claimed through a conditional SQLite state update before a batch starts. A second/re-entrant runner cannot claim the same READY job while it is RUNNING. This is a job-level guard; process-crash recovery and full pause/cancel race guarantees remain under validation.
+
+
+FrameOps cancellation behavior: if a cancellation request already exists before a batch starts, the runner finalizes the job as `CANCELLED` without claiming or processing any frame. Requests arriving during execution are observed at frame boundaries. The atomic runner-claim regression is still awaiting a clean CI pass.
