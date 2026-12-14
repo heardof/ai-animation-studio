@@ -115,3 +115,8 @@ The resume transition now includes `cancel_requested=0` in its conditional updat
 - Added a SQLite fault-injection test that raises `OperationalError: database or disk is full` during a frame-checkpoint commit. It asserts transaction rollback leaves the frame `PENDING`, the runner lock is released, and `resume_job` can retry after writes are restored.
 - Added a 500-frame synthetic batch test using batches of 50, with a 128 MiB peak-memory ceiling and 30-second CI regression ceiling.
 - These are deterministic fault injection and synthetic 1×1 PNG baselines, not a physical full-disk test or a representative production-resolution performance benchmark. CI evidence is pending.
+
+
+### Latest integrated validation run
+
+The earlier atomic-claim baseline runs `49415743723` and `49415840242` both completed all four Ubuntu/Windows × Python 3.10/3.12 jobs successfully; the checked Ubuntu job logs report 44 passed. The expanded implementation (OS-level process locks, crash recovery, cancellation races, SQLite busy timeout, injected disk-full recovery and 500-frame memory/time baseline) is under run `49416927547`. Its four jobs were queued at the time of this report update; no pass is claimed for the expanded tests.
