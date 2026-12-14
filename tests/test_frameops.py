@@ -313,6 +313,39 @@ def test_fps_conversion_database_failure_keeps_source_batch_intact(tmp_path, mon
     assert len(batch_dirs) == 1
 
 
+def test_fps_rollback_refuses_modified_source_or_output_files(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path, fps=24)
+    attach_batch_frame_rows(studio, manifest)
+    plan = create_fps_plan(studio, "batch_a", 12, "resample")
+    approve_fps_plan(studio, plan["id"], True)
+    result = execute_fps_plan(studio, plan["id"])
+
+    source_path = Path(manifest["frames"][0]["project_path"])
+    original_source_bytes = source_path.read_bytes()
+    source_path.write_bytes(b"modified source after FPS conversion")
+    with pytest.raises(FrameOpsError, match="Original source frame changed"):
+        rollback_fps_conversion(studio, plan["id"])
+    source_path.write_bytes(original_source_bytes)
+
+    output_batch = studio.db.one(
+        "SELECT * FROM frame_batches WHERE id=?", (result["output_batch_id"],)
+    )
+    output_manifest = json.loads(Path(output_batch["manifest_path"]).read_text(encoding="utf-8"))
+    output_path = Path(output_manifest["frames"][0]["project_path"])
+    original_output_bytes = output_path.read_bytes()
+    output_path.write_bytes(b"modified output after FPS conversion")
+    with pytest.raises(FrameOpsError, match="Converted output frame changed"):
+        rollback_fps_conversion(studio, plan["id"])
+    output_path.write_bytes(original_output_bytes)
+
+    assert studio.db.one(
+        "SELECT status FROM frame_batches WHERE id=?", (result["output_batch_id"],)
+    )["status"] == "IMPORTED"
+    assert studio.db.one(
+        "SELECT status FROM frame_ops_fps_plans WHERE id=?", (plan["id"],)
+    )["status"] == "COMPLETED"
+
+
 def test_fps_conversion_keep_frame_numbers_changes_rate_without_sampling(tmp_path):
     studio, _, shot, manifest = setup_batch(tmp_path, fps=24)
     attach_batch_frame_rows(studio, manifest)
