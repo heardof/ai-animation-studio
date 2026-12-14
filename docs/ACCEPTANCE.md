@@ -123,3 +123,10 @@ The feature branch contains an initial repository-native implementation. It is n
 
 
 - [ ] Latest retry-safety test run `49417335714` is queued on all four Ubuntu/Windows × Python 3.10/3.12 cells. Await all four results before acceptance.
+
+
+### Idle cancellation / claim race — CI pending
+- [x] Idle READY/PAUSED/FAILED jobs transition immediately to CANCELLED; RUNNING jobs retain a cancellation request for safe-boundary handling.
+- [x] Runner claim cancellation is finalized using the existing SQLite transaction/connection.
+- [x] Regression tests cover cancellation before claim and immediate idle cancellation.
+- [ ] Latest Ubuntu/Windows × Python 3.10/3.12 CI validation pending.
