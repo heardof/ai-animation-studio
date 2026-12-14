@@ -409,3 +409,10 @@
 - [x] `cancel_job` 对非运行中作业（READY/PAUSED/FAILED）立即原子设置 `CANCELLED`；对 RUNNING 作业只记录取消请求，由 Runner 在安全帧边界/最终提交阶段处理。
 - [x] 新增空闲 FAILED 作业取消立即终结测试，并调整项目暂停状态下取消的测试。
 - [ ] 本轮新增测试尚待最新 Ubuntu/Windows × Python 3.10/3.12 CI 运行验证。
+
+
+### 2026-12-15 — 帧批次导入数据库原子性修复
+- [x] 修复 `import_frame_batch` 的分阶段提交缺陷：此前先写入 `frames` 并修改 `shots`，之后才创建 manifest/preview 与 `frame_batches` 记录；若后续步骤失败，会留下孤立帧记录并错误修改 Shot FPS/范围。
+- [x] 现在先完成文件复制、哈希校验、manifest 与 preview，再在单个 SQLite 事务中写入全部 `frames`、更新 `shots`、写入 `frame_batches`。
+- [x] 新增数据库注册阶段故障注入测试：模拟插入 `frame_batches` 失败，验证 frames/batches 均回滚、Shot FPS 不变、源文件保留、项目工作区不残留复制帧。
+- [ ] 新导入事务回归测试尚待最新 CI 矩阵验证。
