@@ -98,3 +98,8 @@ Corrected commits triggered fresh GitHub Actions run `49415743723` with four Ubu
 ### Cancellation finalization race — 2026-12-15
 
 Batch finalization now makes a single conditional SQLite update that chooses `CANCELLED` whenever `cancel_requested=1`, preventing a late cancellation request from being overwritten by `COMPLETED`. Added regression coverage for cancellation during the last frame and for preserving a pending cancellation request while recovering a stale `RUNNING` job. The tests are committed; CI is pending.
+
+
+### Atomic runner claim regression — CI result
+
+GitHub Actions run `49415743723` completed successfully on all four requested matrix cells: Ubuntu/Python 3.10, Ubuntu/Python 3.12, Windows/Python 3.10 and Windows/Python 3.12. The Ubuntu/Python 3.10 log reports **44 passed**. This validates the atomic claim and initial cancellation/test-fixture corrections only. It does not validate the later OS-level process lock, crash recovery, or SQLite busy-timeout changes, which are in a subsequent run.
