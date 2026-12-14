@@ -152,6 +152,30 @@ def test_batch_idempotency_and_rollback_archive(tmp_path):
     assert a.is_file()
 
 
+def test_rollback_preserves_current_revised_frame_asset_version(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Revised frame")
+    shot = studio.create_shot(project["id"], "Shot", 1, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+    revision = valid_png(tmp_path / "frame_0001_revision.png", color=(0, 0, 255, 255))
+    imported = import_frame_batch(studio, project["id"], shot["id"], [source])
+    frame = studio.db.one("SELECT asset_id FROM frames WHERE shot_id=?", (shot["id"],))
+    studio.revise_asset(frame["asset_id"], revision, "manual frame correction")
+
+    rollback_frame_batch(studio, imported["batch_id"])
+    asset = studio.db.one("SELECT * FROM assets WHERE id=?", (frame["asset_id"],))
+    versions = studio.db.rows(
+        "SELECT * FROM asset_versions WHERE asset_id=? ORDER BY version", (frame["asset_id"],)
+    )
+    assert asset["status"] == "ARCHIVED"
+    assert asset["version"] == 2
+    assert asset["path"] == str(revision.resolve())
+    assert Path(versions[0]["path"]).is_file()
+    assert Path(versions[0]["path"]).parent.name == "archive"
+    assert versions[1]["path"] == str(revision.resolve())
+    assert Path(versions[1]["path"]).is_file()
+
+
 def test_batch_rollback_is_lifo_and_restores_shot_metadata(tmp_path):
     studio = Studio(tmp_path / "workspace")
     project = studio.create_project("Batch order")
