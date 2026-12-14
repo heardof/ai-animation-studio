@@ -177,7 +177,7 @@
 
 ## 7. 当前下一优先级
 
-**V0.2.3：OpenToonz 实际场景导入与逐帧生产闭环**。优先使用真实 OpenToonz 场景样本验证 `.tnz` 解析与版本差异，完成导入前预览、备份、人工确认、失败回滚，并在真实软件中打开、保存、重开和播放验收。FrameOps 的代码同步、断点恢复、帧差异比较和审计闭环也必须纳入本阶段验收。
+**先完成 V0.2.2 集成验收，再进入 V0.2.3**。当前 FrameOps 源码已经进入代码分支，但新增测试、全量测试、故障恢复、并发/磁盘压力和三平台验证尚未执行。完成这些门禁后，再优先使用真实 OpenToonz 场景样本验证 `.tnz` 解析与版本差异，完成导入预览、备份、人工确认、失败回滚，并在真实软件中打开、保存、重开和播放验收。
 
 ## 7. V0.2.0 实施记录（本轮）
 
@@ -270,6 +270,8 @@
 - [x] `studio/cli.py` 新增命令：`frame-ops-create-verify`、`frame-ops-run`、`frame-ops-resume`、`frame-ops-retry`、`frame-ops-cancel`、`frame-fps-plan`、`frame-fps-approve`、`frame-batch-diff`。
 - [x] `pyproject.toml` 版本号更新为 0.2.2。
 - [x] README、TEST-REPORT、ACCEPTANCE 同步更新。
+- [x] 新增 `.github/workflows/tests.yml`，配置 Python 3.10/3.12 × Ubuntu/Windows/macOS 自动测试矩阵。
+- [ ] 截至本次复核，最新 push commit 尚无可见 GitHub Actions workflow run 或 commit status；需确认仓库 Actions 是否启用/是否有运行权限。
 - [ ] 新增的 12 项 FrameOps 测试尚未在当前 GitHub 托管执行环境运行；全量测试也未运行。不得宣称测试通过。
 - [ ] 进程/机器中断恢复、SQLite 锁、磁盘满、多进程竞态、大批次压力和三平台测试仍未执行。
 
