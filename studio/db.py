@@ -68,8 +68,9 @@ class Database:
 
     @contextmanager
     def connect(self):
-        con = sqlite3.connect(self.path)
+        con = sqlite3.connect(self.path, timeout=10.0)
         con.row_factory = sqlite3.Row
+        con.execute("PRAGMA busy_timeout=10000")
         con.execute("PRAGMA foreign_keys=ON")
         try:
             yield con
