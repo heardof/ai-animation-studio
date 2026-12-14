@@ -120,3 +120,8 @@ The resume transition now includes `cancel_requested=0` in its conditional updat
 ### Latest integrated validation run
 
 The earlier atomic-claim baseline runs `49415743723` and `49415840242` both completed all four Ubuntu/Windows × Python 3.10/3.12 jobs successfully; the checked Ubuntu job logs report 44 passed. The expanded implementation (OS-level process locks, crash recovery, cancellation races, SQLite busy timeout, injected disk-full recovery and 500-frame memory/time baseline) is under run `49416927547`. Its four jobs were queued at the time of this report update; no pass is claimed for the expanded tests.
+
+
+### Failed-frame retry concurrency
+
+`retry_failed` now acquires the same per-job OS lock before mutating checkpoints. It refuses to retry a `CANCELLED` or `COMPLETED` job. Added cross-process coverage verifying active-runner exclusion, preservation of FAILED checkpoints while the lock is held, successful retry after process termination, and rejection of cancelled-job revival. CI validation pending.
