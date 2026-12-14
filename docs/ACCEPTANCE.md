@@ -130,3 +130,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Runner claim cancellation is finalized using the existing SQLite transaction/connection.
 - [x] Regression tests cover cancellation before claim and immediate idle cancellation.
 - [ ] Latest Ubuntu/Windows × Python 3.10/3.12 CI validation pending.
+
+
+### Frame-batch import atomicity — CI pending
+- [x] Files, hash checks, manifest and previews are prepared before relational changes.
+- [x] Frame rows, Shot FPS/range update and frame_batches record commit in one SQLite transaction.
+- [x] Fault-injection regression verifies rollback leaves no frame/batch rows, does not change Shot metadata, and preserves source files.
+- [ ] Validate on Ubuntu/Windows × Python 3.10/3.12 CI.
