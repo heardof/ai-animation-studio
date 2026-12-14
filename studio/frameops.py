@@ -246,7 +246,15 @@ def _run_job_locked(studio, job_id: str, batch_size: int | None = None) -> dict:
             if latest is None:
                 raise FrameOpsError(f"FrameOps job not found: {job_id}")
             if latest["cancel_requested"]:
-                raise FrameOpsError("Cancellation has been requested; job cannot start another batch")
+                with studio.db.connect() as cancel_con:
+                    cancel_con.execute(
+                        """UPDATE frame_ops_jobs SET status='CANCELLED',updated_at=?
+                        WHERE id=? AND cancel_requested=1 AND status='READY'""",
+                        (now(), job_id),
+                    )
+                log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancelled", "frame_ops_job",
+                          job_id, {"cancelled_during_claim": True})
+                return get_job(studio, job_id)
             raise FrameOpsError(
                 f"Job cannot be claimed (current status: {latest['status']}); "
                 "another runner may already own it"
@@ -355,12 +363,29 @@ def resume_job(studio, job_id: str, batch_size: int | None = None) -> dict:
             )
         with studio.db.connect() as con:
             cur = con.execute(
-                """UPDATE frame_ops_jobs SET status='READY',cancel_requested=0,updated_at=?
-                WHERE id=? AND status=?""",
+                """UPDATE frame_ops_jobs SET status='READY',updated_at=?
+                WHERE id=? AND status=? AND cancel_requested=0""",
                 (now(), job_id, job["status"]),
             )
             if cur.rowcount != 1:
-                raise FrameOpsError("Job state changed while attempting recovery")
+                latest = con.execute(
+                    "SELECT status,cancel_requested FROM frame_ops_jobs WHERE id=?", (job_id,)
+                ).fetchone()
+                if latest and latest["cancel_requested"]:
+                    con.execute(
+                        """UPDATE frame_ops_jobs SET status='CANCELLED',updated_at=?
+                        WHERE id=? AND cancel_requested=1""",
+                        (now(), job_id),
+                    )
+                    cancelled_during_resume = True
+                else:
+                    raise FrameOpsError("Job state changed while attempting recovery")
+            else:
+                cancelled_during_resume = False
+        if cancelled_during_resume:
+            log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancelled", "frame_ops_job", job_id,
+                      {"cancelled_during_resume": True})
+            return get_job(studio, job_id)
         log_event(studio.db, "FRAMEOPS", "user", "frame_ops_resumed", "frame_ops_job", job_id,
                   {"recovered_stale_running": job["status"] == "RUNNING"})
         return _run_job_locked(studio, job_id, batch_size)
