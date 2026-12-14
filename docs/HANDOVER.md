@@ -443,3 +443,10 @@
 - [x] 扩展测试覆盖帧资产关联、初始版本/哈希记录、归档回滚后资产版本仍可定位，以及导入事务失败时资产和版本记录一并回滚。
 - [ ] 本次代码与测试提交后需通过最新 Ubuntu/Windows × Python 3.10/3.12 全量 CI；在完成前不标记验收通过。
 - [ ] 后续仍需补充资产修订后恢复指定历史版本的显式 API，以及 Shot FPS/范围在批次回滚时的历史元数据恢复策略。
+
+
+### Latest CI after frame-asset lifecycle integration — 2026-12-15
+- [x] Frame asset lifecycle code, regression tests, HANDOVER, TEST-REPORT and ACCEPTANCE have been committed to the feature branch.
+- [x] Newest PR workflow run for current head ee8a3c282f56eb2d64acca5a2d30417e2ccdc187 is 49420482548.
+- [ ] Run 49420482548 is queued; all four Ubuntu/Windows × Python 3.10/3.12 cells must complete before the new asset lifecycle is accepted.
+- [ ] PR #2 remains open. User has authorized merging, but the merge is deferred until the latest required CI is green; no checks are bypassed.
