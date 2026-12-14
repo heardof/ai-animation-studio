@@ -43,3 +43,11 @@ V0.2.0 的只读场景检查与映射计划代码达到本版本范围；OpenToo
 
 ### Acceptance statement
 The feature branch contains an initial repository-native implementation. It is not yet a release acceptance: test execution, clean-environment integration, stress/fault tests and cross-platform verification remain open.
+
+
+## FrameOps concurrency guard — 2026-12-15 (verification pending)
+
+- [x] Add conditional SQLite job claim: only a READY job with no cancellation request can transition to RUNNING.
+- [x] Add regression test for a re-entrant second runner attempting to claim the same job.
+- [ ] GitHub Actions validation of the new regression test is pending.
+- [ ] Separate-process race tests, pause/cancel takeover races, crash recovery, lock contention and disk-full tests remain open.
