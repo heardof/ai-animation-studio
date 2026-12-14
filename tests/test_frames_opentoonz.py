@@ -144,3 +144,39 @@ def test_rollback_respects_user_control(tmp_path):
     studio.set_project_status(project["id"], "USER_OVERRIDE")
     with pytest.raises(PermissionError):
         rollback_frame_batch(studio, result["batch_id"])
+
+
+def test_import_database_failure_rolls_back_frames_and_shot_metadata(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Atomic import")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=12, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+    original_connect = studio.db.connect
+
+    @contextmanager
+    def fail_batch_insert():
+        with original_connect() as connection:
+            class ConnectionProxy:
+                def execute(self, sql, params=()):
+                    if sql.lstrip().startswith("INSERT INTO frame_batches"):
+                        raise RuntimeError("simulated batch registration failure")
+                    return connection.execute(sql, params)
+
+                def __getattr__(self, name):
+                    return getattr(connection, name)
+
+            yield ConnectionProxy()
+
+    monkeypatch.setattr(studio.db, "connect", fail_batch_insert)
+    with pytest.raises(RuntimeError, match="simulated batch registration failure"):
+        import_frame_batch(studio, project["id"], shot["id"], [source], fps=24)
+
+    monkeypatch.setattr(studio.db, "connect", original_connect)
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM frame_batches WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.one("SELECT fps FROM shots WHERE id=?", (shot["id"],))["fps"] == 12
+    assert source.is_file()
+    project_frames = list((studio.root / studio.config["projects_dir"] / project["id"]).rglob("frame_000001.png"))
+    assert project_frames == []
