@@ -50,8 +50,16 @@ def test_import_copies_registers_manifest_and_preserves_sources(tmp_path):
     rows = studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],))
     assert [x["frame_no"] for x in rows] == [1, 2]
     assert all(Path(x["path"]).is_file() for x in rows)
+    assert all(row["asset_id"] for row in rows)
+    assets = studio.db.rows("SELECT * FROM assets WHERE shot_id=? ORDER BY path", (shot["id"],))
+    assert len(assets) == 2
+    assert all(asset["kind"] == "FRAME" and asset["version"] == 1 for asset in assets)
+    assert all(asset["sha256"] for asset in assets)
+    assert studio.db.one("SELECT COUNT(*) AS n FROM asset_versions WHERE asset_id IN (?,?)",
+                         (assets[0]["id"], assets[1]["id"]))["n"] == 2
     manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
     assert manifest["fps"] == 12 and manifest["source_files_preserved"] is True
+    assert all(item["asset_id"] for item in manifest["frames"])
 
 
 def test_import_rejects_incomplete_by_default_and_paused_project(tmp_path):
@@ -132,6 +140,15 @@ def test_batch_idempotency_and_rollback_archive(tmp_path):
     assert Path(rollback["archive"]).is_dir()
     assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
     assert studio.db.one("SELECT status FROM frame_batches WHERE id=?", (first["batch_id"],))["status"] == "ROLLED_BACK"
+    archived_assets = studio.db.rows("SELECT * FROM assets WHERE shot_id=?", (shot["id"],))
+    assert len(archived_assets) == 1
+    archived_asset = archived_assets[0]
+    assert archived_asset["status"] == "ARCHIVED"
+    assert Path(archived_asset["path"]).is_file()
+    version = studio.db.one("SELECT * FROM asset_versions WHERE asset_id=?", (archived_asset["id"],))
+    assert version["version"] == 1
+    assert version["sha256"] == archived_asset["sha256"]
+    assert Path(version["path"]).is_file()
     assert a.is_file()
 
 
@@ -176,6 +193,8 @@ def test_import_database_failure_rolls_back_frames_and_shot_metadata(tmp_path, m
     monkeypatch.setattr(studio.db, "connect", original_connect)
     assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
     assert studio.db.rows("SELECT * FROM frame_batches WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM assets WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM asset_versions") == []
     assert studio.db.one("SELECT fps FROM shots WHERE id=?", (shot["id"],))["fps"] == 12
     assert source.is_file()
     project_frames = list((studio.root / studio.config["projects_dir"] / project["id"]).rglob("frame_000001.png"))
