@@ -284,3 +284,5 @@ A FrameOps job is claimed through a conditional SQLite state update before a bat
 
 
 FrameOps cancellation behavior: if a cancellation request already exists before a batch starts, the runner finalizes the job as `CANCELLED` without claiming or processing any frame. Requests arriving during execution are observed at frame boundaries. The atomic runner-claim regression is still awaiting a clean CI pass.
+
+Latest FrameOps runner-claim/cancellation fixes are under CI validation in GitHub Actions run `49415743723` (Ubuntu/Windows × Python 3.10/3.12).
