@@ -272,8 +272,9 @@
 - [x] `pyproject.toml` 版本号更新为 0.2.2。
 - [x] README、TEST-REPORT、ACCEPTANCE 同步更新。
 - [x] 新增 `.github/workflows/tests.yml`，配置 Python 3.10/3.12 × Ubuntu/Windows/macOS 自动测试矩阵。
-- [ ] 截至本次复核，最新 push commit 尚无可见 GitHub Actions workflow run 或 commit status；需确认仓库 Actions 是否启用/是否有运行权限。
-- [ ] 新增的 12 项 FrameOps 测试尚未在当前 GitHub 托管执行环境运行；全量测试也未运行。不得宣称测试通过。
+- [x] GitHub Actions workflow 已触发（run #9）；Ubuntu / Python 3.12 的安装、compileall 与全量 pytest 已通过。其余五个矩阵任务在本次复核时仍处于排队或运行中。
+- [x] 新增的 12 项 FrameOps 测试及上游全量测试已在 Ubuntu / Python 3.12 矩阵单元运行通过。
+- [ ] 其余 Windows/macOS 与 Python 3.10/3.12 矩阵单元必须全部成功后，才能标记跨平台 CI 通过。不得宣称测试通过。
 - [ ] 进程/机器中断恢复、SQLite 锁、磁盘满、多进程竞态、大批次压力和三平台测试仍未执行。
 
 ### 实现边界
