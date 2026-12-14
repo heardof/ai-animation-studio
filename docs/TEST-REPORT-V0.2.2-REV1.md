@@ -108,3 +108,10 @@ GitHub Actions run `49415743723` completed successfully on all four requested ma
 ### Cancellation versus resume transition
 
 The resume transition now includes `cancel_requested=0` in its conditional update and never clears the cancellation bit. If cancellation races with resume, the job is finalized as `CANCELLED`. The runner also processes an existing cancellation request before requiring READY state; cancellation can therefore complete while the project is paused. Regression tests cover the race and paused-project cancellation. CI validation is pending.
+
+
+### Disk-full fault injection and synthetic scale baseline — CI pending
+
+- Added a SQLite fault-injection test that raises `OperationalError: database or disk is full` during a frame-checkpoint commit. It asserts transaction rollback leaves the frame `PENDING`, the runner lock is released, and `resume_job` can retry after writes are restored.
+- Added a 500-frame synthetic batch test using batches of 50, with a 128 MiB peak-memory ceiling and 30-second CI regression ceiling.
+- These are deterministic fault injection and synthetic 1×1 PNG baselines, not a physical full-disk test or a representative production-resolution performance benchmark. CI evidence is pending.
