@@ -167,3 +167,14 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Batch rollback preserves the asset/version history as ARCHIVED, updates asset/version paths to the archived file location, and deletes only the exact frame row owned by that batch.
 - Regression tests cover asset linkage, SHA-256/version records, archive-path preservation after rollback, and atomic cleanup of assets/version rows when batch registration fails.
 - **Status:** code and tests committed; latest Ubuntu/Windows × Python 3.10/3.12 CI result is pending. No pass is claimed yet.
+
+
+## Reversible batch metadata and asset restore — CI pending
+- Added additive SQLite migration columns: previous_fps, previous_frame_start, previous_frame_end.
+- New frame-batch imports persist the Shot metadata that existed before the import. Rollback is LIFO and refuses to rollback an older imported batch while a newer imported batch remains active.
+- Rollback rechecks batch order and Shot metadata under BEGIN IMMEDIATE, refuses to overwrite manually changed Shot metadata, and restores the pre-import FPS/frame range on valid rollback.
+- Revised frame assets keep their current version/path when the original imported batch is archived; only the batch-owned historical version path is moved into the archive.
+- Added Studio.restore_asset_version and CLI asset-restore. Historical files must exist and match their recorded SHA-256; restoration appends a new version rather than rewinding version numbering.
+- Added tests for LIFO rollback, metadata restoration/protection, revised-asset path preservation, historical hash/lock/missing-version guards, legacy database migration, and CLI parsing.
+- **Status:** source and tests committed; current-head CI is required before acceptance. No pass is claimed yet.
+- **Legacy limitation:** existing batch rows migrated from older schemas have no previous Shot metadata snapshot; rollback preserves their current Shot metadata instead of guessing an earlier value.
