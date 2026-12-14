@@ -160,3 +160,10 @@ Corrected the Windows lock-file bootstrap to write a single NUL byte before lock
 ### Windows lock-byte regression
 
 Added a Windows-only test that acquires/releases a real per-job lock and asserts the lock file contains exactly one NUL byte. The test is skipped on non-Windows hosts and runs in both Windows Python matrix cells. Latest commit `9fe7b5c29d01f19243c5892b1ff0c643a16b6ef9`; CI result pending.
+
+
+## Frame asset lifecycle integration — pending CI
+- Frame-batch import now creates one versioned FRAME asset per imported image and writes frames.asset_id, assets, and asset_versions in the same database transaction.
+- Batch rollback preserves the asset/version history as ARCHIVED, updates asset/version paths to the archived file location, and deletes only the exact frame row owned by that batch.
+- Regression tests cover asset linkage, SHA-256/version records, archive-path preservation after rollback, and atomic cleanup of assets/version rows when batch registration fails.
+- **Status:** code and tests committed; latest Ubuntu/Windows × Python 3.10/3.12 CI result is pending. No pass is claimed yet.
