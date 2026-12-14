@@ -71,3 +71,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Pass updated Ubuntu/Windows × Python 3.10/3.12 CI before accepting the feature.
 - [ ] Disk-full behavior, long-running frame edge cases, multi-process pause/cancel races, and large-batch performance/memory remain unaccepted.
 - [ ] Network-mounted workspace locking has not been tested.
+
+
+### Cancellation race gate — CI pending
+- [x] Finalization uses an atomic conditional update so a late cancellation cannot be overwritten by `COMPLETED`.
+- [x] Regression test: cancellation arrives while the final processed frame is being verified.
+- [x] Regression test: stale `RUNNING` job with `cancel_requested=1` recovers to `CANCELLED` without clearing user intent.
+- [ ] Re-run full Ubuntu/Windows × Python 3.10/3.12 matrix; acceptance remains pending until all four jobs pass.
