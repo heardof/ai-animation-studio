@@ -154,3 +154,13 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression coverage added for import, rollback and transactional failure cleanup.
 - [ ] Validate the new lifecycle behavior in all four Ubuntu/Windows × Python 3.10/3.12 CI cells.
 - [ ] Historical asset-version restore API and Shot FPS/range rollback semantics remain future acceptance items.
+
+
+### Reversible batch metadata and asset version restore — CI pending
+- [x] New imports persist pre-import Shot FPS/frame range and additive migrations upgrade old SQLite databases.
+- [x] LIFO rollback ordering prevents older batches from overwriting newer batch state.
+- [x] Rollback checks unchanged Shot metadata and restores the pre-import state for new batches.
+- [x] Historical asset restore verifies SHA-256 and writes a new monotonically increasing version record.
+- [x] CLI exposes asset-restore and regression tests cover migration, rollback order, metadata guards and asset version restoration.
+- [ ] Pass all four current Ubuntu/Windows × Python 3.10/3.12 CI cells.
+- [ ] Historical legacy batches lack previous metadata snapshots and cannot restore an unknowable pre-import Shot state; this limitation is documented.
