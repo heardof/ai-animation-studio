@@ -321,3 +321,6 @@ The latest retry-lock/cancellation-precedence test commit is under CI run `49417
 
 
 Cancelling an idle FrameOps job (READY, PAUSED or FAILED) finalizes it immediately. A RUNNING job records the request and stops at a safe frame boundary, preserving committed checkpoints.
+
+
+Frame-batch import now commits frame rows, Shot metadata and the batch record in one SQLite transaction after files, hashes, manifest and previews are prepared. A failed registration rolls back relational state and removes the copied batch directory without touching source files.
