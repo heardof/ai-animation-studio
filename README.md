@@ -294,3 +294,6 @@ FrameOps holds an OS-level lock per job while a runner is active (`flock` on POS
 
 
 FrameOps cancellation wins over normal batch completion: if a cancellation request is committed before finalization, the job ends as `CANCELLED`, even when the last frame verification has just completed. Already committed frame checkpoints are retained; remaining frames stay pending.
+
+
+The atomic runner-claim regression passed all four Ubuntu/Windows × Python 3.10/3.12 CI jobs in run `49415743723` (44 tests passed in the Ubuntu/Python 3.10 job). Later OS-level recovery-lock and SQLite contention changes are still in CI validation.
