@@ -728,6 +728,9 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
                 "status": "AI_DRAFT", "asset_id": asset_id, "created_at": created_at,
             })
 
+        source_duration = len(source_items) / float(plan["source_fps"])
+        output_duration = len(output_items) / float(plan["target_fps"])
+        duration_delta = output_duration - source_duration
         output_manifest = {
             "batch_id": batch_id, "project_id": plan["project_id"], "shot_id": plan["shot_id"],
             "fps": int(plan["target_fps"]), "frame_start": output_start, "frame_end": output_end,
@@ -736,6 +739,9 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
                 "plan_id": plan_id, "source_batch_id": source_batch["id"],
                 "source_fps": int(plan["source_fps"]), "target_fps": int(plan["target_fps"]),
                 "strategy": plan["strategy"], "sampling": "nearest-frame temporal midpoint",
+                "source_duration_seconds": round(source_duration, 6),
+                "output_duration_seconds": round(output_duration, 6),
+                "duration_delta_seconds": round(duration_delta, 6),
                 "generated_inbetweens": False,
             },
             "frames": output_items,
