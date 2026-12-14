@@ -172,3 +172,9 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Historical asset restore rejects stale asset/version snapshots under a write transaction.
 - [x] Regression test added for stale Shot metadata during batch preparation.
 - [ ] Validate all four Ubuntu/Windows × Python 3.10/3.12 CI cells.
+
+
+### CI queue management
+- [x] Added ref/event-scoped concurrency cancellation to supersede stale duplicate matrix runs.
+- [x] Preserved Ubuntu/Windows × Python 3.10/3.12; no macOS jobs.
+- [ ] Verify the newest HEAD workflow run completes all four jobs successfully.
