@@ -351,14 +351,23 @@ def test_cancel_arriving_during_resume_is_not_cleared(tmp_path, monkeypatch):
     assert result["checkpoints"][0]["status"] == "PENDING"
 
 
-def test_cancel_request_is_finalized_even_when_project_is_paused(tmp_path):
+def test_cancel_request_is_finalized_immediately_even_when_project_is_paused(tmp_path):
     studio, project, _, _ = setup_batch(tmp_path)
     job = create_verify_job(studio, "batch_a")
     studio.set_project_status(project["id"], "PAUSED")
-    cancel_job(studio, job["id"])
-    result = resume_job(studio, job["id"])
+    result = cancel_job(studio, job["id"])
     assert result["status"] == "CANCELLED"
     assert result["verified_frames"] == 0
+
+
+def test_cancel_idle_failed_job_finalizes_without_retry(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_ops_jobs SET status='FAILED' WHERE id=?", (job["id"],))
+    result = cancel_job(studio, job["id"])
+    assert result["status"] == "CANCELLED"
+    assert result["cancel_requested"] == 1
 
 
 def test_disk_full_during_checkpoint_commit_preserves_pending_frame(tmp_path, monkeypatch):
