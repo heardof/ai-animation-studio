@@ -135,3 +135,8 @@ The earlier atomic-claim baseline runs `49415743723` and `49415840242` both comp
 ### Process lock / crash recovery CI result
 
 Run `49416448066` completed all four Ubuntu/Windows × Python 3.10/3.12 jobs successfully. The Ubuntu/Python 3.10 log reports **48 passed**. This validates the OS-level per-job lock, active-runner exclusion, terminated-process recovery, explicit SQLite busy timeout/short lock waiting, and cancellation cases included at that commit. Later resume/cancel race fixes, disk-full injection, 500-frame baseline and retry-lock changes are newer and are not covered by this run.
+
+
+### Latest retry-safety validation
+
+Commit `51ebf4ddf79a8f9632e17ac7522d680bb341e348` triggered run `49417335714` for Ubuntu/Windows × Python 3.10/3.12. All four jobs were queued at the time of this update. This run is intended to validate serialized retries, cancelled-job immutability, and cancellation precedence alongside the disk-full and 500-frame tests. No result is claimed yet.
