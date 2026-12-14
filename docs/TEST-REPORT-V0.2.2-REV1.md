@@ -76,3 +76,8 @@ The GitHub Actions matrix is now limited to Ubuntu and Windows on Python 3.10 an
 - `studio/frameops.py`: `run_job` now claims a job using a conditional SQLite update requiring `status='READY'` and `cancel_requested=0`. A second/re-entrant runner is rejected rather than processing the same pending checkpoint.
 - `tests/test_frameops.py`: added a re-entrant runner regression test that attempts a nested claim while the first runner is processing a frame.
 - Status: code and test committed; CI result pending at the time of this report update. This is not yet evidence of cross-process race safety or crash recovery.
+
+
+## CI regression and correction — 2026-12-15
+
+The first run after adding the atomic claim (`49415629792`) exposed two failures on Ubuntu/Python 3.10: pre-start cancellation was rejected instead of finalized, and the new test unpacked the four-value fixture incorrectly. Both were corrected in subsequent commits: pending cancellation is now finalized to CANCELLED before claim, and the fixture unpacking is corrected. A new CI run is required; no pass is claimed yet.
