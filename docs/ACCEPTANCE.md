@@ -137,3 +137,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Frame rows, Shot FPS/range update and frame_batches record commit in one SQLite transaction.
 - [x] Fault-injection regression verifies rollback leaves no frame/batch rows, does not change Shot metadata, and preserves source files.
 - [ ] Validate on Ubuntu/Windows × Python 3.10/3.12 CI.
+
+
+- [x] Windows lock-file initialization writes one NUL byte before acquiring the one-byte `msvcrt.locking` lock.
+- [ ] Confirm both Windows Python matrix cells pass after this correction.
