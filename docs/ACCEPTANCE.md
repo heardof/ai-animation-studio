@@ -184,3 +184,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Feature-branch pushes no longer launch a duplicate push matrix; PR workflow validates feature changes and main push validates merged source.
 - [x] Ubuntu/Windows × Python 3.10/3.12 retained.
 - [ ] Current PR run 49422033363 must finish all four cells before the feature is accepted.
+
+
+## Merge status — 2026-12-15
+- [x] PR #2 squash-merged into main at f9356ad2727865863a1a52becbe3d1075707e2a5.
+- [x] Main branch and closed/merged PR state independently verified.
+- [ ] Post-merge main CI: all four Ubuntu/Windows × Python 3.10/3.12 cells must pass before release acceptance.
+- [ ] Production acceptance items remain open in docs/HANDOVER.md; merge completion does not claim those real-environment gates passed.
