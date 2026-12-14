@@ -38,7 +38,7 @@ class Studio:
                 "frameops_verification":"IMPLEMENTED_SHA256_AND_DIMENSION_CHECKS",
                 "frameops_resume_retry_cancel":"IMPLEMENTED_WITH_PROJECT_PAUSE_GUARD",
                 "frameops_batch_diff":"IMPLEMENTED_ADDED_REMOVED_HASH_AND_DIMENSION_DIFF",
-                "frameops_fps_conversion":"PLAN_AND_APPROVAL_ONLY_EXECUTOR_NOT_IMPLEMENTED",
+                "frameops_fps_conversion":"IMPLEMENTED_NEAREST_FRAME_RETIMING_WITH_ARCHIVE_AND_ROLLBACK",
                 "native_drawing_automation":"PARTIAL_KRITA_EXPORT_ONLY",
                 "automatic_inbetweening":"NOT_IMPLEMENTED","multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
         path=self.root/"logs"/"environment-report.json"
