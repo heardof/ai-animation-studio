@@ -114,3 +114,9 @@ The feature branch contains an initial repository-native implementation. It is n
 
 - [x] `retry_failed` gives a persisted cancellation request precedence over retry mutation and preserves FAILED checkpoints.
 - [x] Regression test added; latest full CI validation is pending.
+
+
+### Process lock / crash recovery evidence
+- [x] Run `49416448066`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded; checked Ubuntu/Python 3.10 log reports 48 passed.
+- [x] OS process lock, active-runner exclusion, process termination recovery and short SQLite writer-lock waiting passed in this run.
+- [ ] Newer cancellation/resume race, disk-full fault injection, 500-frame baseline and retry-lock regressions remain pending newer CI.
