@@ -103,3 +103,8 @@ Batch finalization now makes a single conditional SQLite update that chooses `CA
 ### Atomic runner claim regression — CI result
 
 GitHub Actions run `49415743723` completed successfully on all four requested matrix cells: Ubuntu/Python 3.10, Ubuntu/Python 3.12, Windows/Python 3.10 and Windows/Python 3.12. The Ubuntu/Python 3.10 log reports **44 passed**. This validates the atomic claim and initial cancellation/test-fixture corrections only. It does not validate the later OS-level process lock, crash recovery, or SQLite busy-timeout changes, which are in a subsequent run.
+
+
+### Cancellation versus resume transition
+
+The resume transition now includes `cancel_requested=0` in its conditional update and never clears the cancellation bit. If cancellation races with resume, the job is finalized as `CANCELLED`. The runner also processes an existing cancellation request before requiring READY state; cancellation can therefore complete while the project is paused. Regression tests cover the race and paused-project cancellation. CI validation is pending.
