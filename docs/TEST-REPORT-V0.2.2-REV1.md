@@ -52,7 +52,15 @@ Workflow run: `49414169499` (commit `04b5e502a550b7f6c9c1d6c2ca4a88abebe3e7e8`).
 - Windows / Python 3.10: in progress; Windows / Python 3.12: test suite in progress.
 - macOS / Python 3.10 and 3.12: queued at the time of this report update.
 
-This is a passing full-suite result for one matrix cell only. Cross-platform matrix acceptance remains pending until all six jobs finish successfully.
+Four of six matrix cells have now passed. Each completed cell reported **43 passed**; both macOS jobs remain queued. Cross-platform matrix acceptance remains pending until all six jobs finish successfully.
 
 
 Runtime version reporting and CLI help text were subsequently updated to 0.2.2 in follow-up commits. Those later commits did not yet have a separate Actions run visible when this report was revised.
+
+### Matrix refresh
+
+- Ubuntu / Python 3.10: **43 passed**.
+- Ubuntu / Python 3.12: **43 passed**.
+- Windows / Python 3.10: **43 passed**.
+- Windows / Python 3.12: **43 passed**.
+- macOS / Python 3.10 and 3.12: queued at the latest poll.
