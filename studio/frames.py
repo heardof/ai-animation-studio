@@ -175,9 +175,16 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
                 ).fetchone()
                 if frame_row and frame_row["asset_id"]:
                     asset_id = frame_row["asset_id"]
+                    # Preserve the current version pointer when the frame asset
+                    # was revised outside the imported batch directory. Only the
+                    # initial batch-owned version path moves into the archive.
                     con.execute(
-                        "UPDATE assets SET path=?,status='ARCHIVED',updated_at=? WHERE id=?",
-                        (archived_path, now(), asset_id),
+                        "UPDATE assets SET status='ARCHIVED',updated_at=? WHERE id=?",
+                        (now(), asset_id),
+                    )
+                    con.execute(
+                        "UPDATE assets SET path=? WHERE id=? AND path=?",
+                        (archived_path, asset_id, item["project_path"]),
                     )
                     con.execute(
                         "UPDATE asset_versions SET path=? WHERE asset_id=? AND path=?",
