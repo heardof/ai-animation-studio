@@ -120,3 +120,6 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Run `49416448066`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded; checked Ubuntu/Python 3.10 log reports 48 passed.
 - [x] OS process lock, active-runner exclusion, process termination recovery and short SQLite writer-lock waiting passed in this run.
 - [ ] Newer cancellation/resume race, disk-full fault injection, 500-frame baseline and retry-lock regressions remain pending newer CI.
+
+
+- [ ] Latest retry-safety test run `49417335714` is queued on all four Ubuntu/Windows × Python 3.10/3.12 cells. Await all four results before acceptance.
