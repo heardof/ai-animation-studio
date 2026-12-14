@@ -228,7 +228,7 @@
 - [x] FrameOps 逐帧校验、重试、取消请求、FPS 审批和批次差异均写入审计事件。
 - [ ] 将 FPS 转换从“计划/审批”推进到可验证的执行器；执行前必须备份并经用户确认。当前批准只记录审批，不执行转换。
 - [x] 批次差异比较覆盖新增、删除、哈希变化、尺寸变化和未变化帧。
-- [ ] 完成 Windows / macOS / Linux 的 CLI 与 SQLite 行为验证。
+- [ ] 完成 Windows / Linux 的 CLI 与 SQLite 行为验证；本项目 CI 不再安排 macOS。
 - [ ] 将逐帧状态与现有 frames/assets 版本生命周期完整关联，并验证批次回滚语义。
 
 ### 本次 GitHub 同步状态
@@ -271,11 +271,11 @@
 - [x] `studio/core.py` 初始化环境报告增加 FrameOps 能力状态。
 - [x] `pyproject.toml` 版本号更新为 0.2.2。
 - [x] README、TEST-REPORT、ACCEPTANCE 同步更新。
-- [x] 新增 `.github/workflows/tests.yml`，配置 Python 3.10/3.12 × Ubuntu/Windows/macOS 自动测试矩阵。
-- [x] GitHub Actions workflow 已触发（run #9）；Ubuntu 与 Windows 的 Python 3.10/3.12 四个矩阵单元均已通过（每个单元 43 passed，compileall 通过）；macOS 两个版本仍排队。
-- [x] 新增的 12 项 FrameOps 测试及上游全量测试已在 Ubuntu / Python 3.12 矩阵单元运行通过。
-- [ ] 其余 Windows/macOS 与 Python 3.10/3.12 矩阵单元必须全部成功后，才能标记跨平台 CI 通过。不得宣称测试通过。
-- [ ] 进程/机器中断恢复、SQLite 锁、磁盘满、多进程竞态、大批次压力和三平台测试仍未执行。
+- [x] 新增 `.github/workflows/tests.yml`，配置 Python 3.10/3.12 × Ubuntu/Windows 自动测试矩阵；按用户要求不安排 macOS。
+- [x] GitHub Actions run #9：Ubuntu 与 Windows 的 Python 3.10/3.12 四个矩阵单元全部通过，每个单元全量测试 43 passed，compileall 通过。
+- [x] 新增的 12 项 FrameOps 测试及上游全量测试已在四个矩阵单元通过。
+- [x] 本轮将 CI 操作系统矩阵收敛为 Ubuntu/Windows，移除 macOS；新配置提交后等待新一轮 Actions 确认。
+- [ ] 进程/机器中断恢复、SQLite 锁、磁盘满、多进程竞态、大批次压力和 Windows/Linux 实机测试仍未执行。
 
 ### 实现边界
 - FrameOps 目前是验证/管理层，不会修改源图像，不会写入 OpenToonz 场景。
@@ -289,3 +289,13 @@
 2. 执行 `python -m compileall -q studio tests`、`python -m pytest -q tests/test_frameops.py`、`python -m pytest -q`。
 3. 修复全部集成失败后，执行 CLI 冒烟与故障/性能测试。
 4. 完成三平台验证后，再考虑 PR #2 合并。
+
+
+## 12. CI 范围调整（2026-12-15）
+
+- [x] 按用户明确要求，GitHub Actions 不再测试 macOS。
+- [x] `.github/workflows/tests.yml` 的操作系统矩阵调整为 Ubuntu 与 Windows，Python 版本保持 3.10/3.12（共 4 个 CI 单元）。
+- [x] 已有 run #9 的 Ubuntu/Windows 四个单元全部通过，均为全量测试 43 passed；但该 run 使用旧矩阵配置。
+- [ ] 本次移除 macOS 的新 workflow 提交需要触发并完成新一轮 CI，确认四个目标单元均成功。
+- [ ] 后续每完成一个开发/修复/测试事项，必须在同一轮提交中更新本文件：勾选已完成项、记录验证结果、明确剩余任务和下一步；不得只更新 README 或 PR 描述而遗漏 HANDOVER。
+- [ ] 剩余工程验收：进程/机器中断恢复、SQLite 锁竞争、磁盘满、多进程竞态、大批次性能、Windows/Linux 实机验证、FPS 转换执行器与帧资产生命周期关联。
