@@ -129,7 +129,7 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
         batch["fps"], batch["frame_start"], batch["frame_end"]
     ):
         raise FrameBatchError(
-            "Shot FPS/frame range changed after this batch; refusing to overwrite newer metadata"
+            "Shot metadata changed after this batch; refusing to overwrite newer FPS/frame range"
         )
     manifest_path = Path(batch["manifest_path"])
     batch_dir = manifest_path.parent
