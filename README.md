@@ -306,3 +306,6 @@ FrameOps regression coverage now includes injected SQLite disk-full failure duri
 
 
 Earlier atomic runner-claim checks passed in all four CI cells (runs `49415743723` and `49415840242`). The expanded crash-recovery, cancellation-race, SQLite contention, injected disk-full and synthetic 500-frame tests are awaiting run `49416927547`; the branch is not yet release-accepted.
+
+
+Failed-frame retries are serialized by the same per-job OS lock as normal runs and recovery. Cancelled and completed jobs cannot be revived through `frame-ops-retry`.
