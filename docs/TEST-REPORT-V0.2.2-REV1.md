@@ -69,3 +69,10 @@ Runtime version reporting and CLI help text were subsequently updated to 0.2.2 i
 ## CI scope change — 2026-12-15
 
 The GitHub Actions matrix is now limited to Ubuntu and Windows on Python 3.10 and 3.12 (four jobs total). macOS jobs are intentionally not part of this project's requested validation scope. The prior run #9 already passed all four Ubuntu/Windows cells (43 passed each); a fresh run using the updated workflow configuration is required to confirm the new workflow commit.
+
+
+## 2026-12-15 — Atomic runner claim regression
+
+- `studio/frameops.py`: `run_job` now claims a job using a conditional SQLite update requiring `status='READY'` and `cancel_requested=0`. A second/re-entrant runner is rejected rather than processing the same pending checkpoint.
+- `tests/test_frameops.py`: added a re-entrant runner regression test that attempts a nested claim while the first runner is processing a frame.
+- Status: code and test committed; CI result pending at the time of this report update. This is not yet evidence of cross-process race safety or crash recovery.
