@@ -206,3 +206,15 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Latest PR-head run 49422130436 was queued at merge time; it is not recorded as a pass.
 - Post-merge main CI must complete the Ubuntu/Windows × Python 3.10/3.12 matrix and the full pytest suite before release acceptance.
 - Known open acceptance items remain listed in docs/HANDOVER.md: actual FPS conversion with backup/rollback, physical disk exhaustion, production-scale image performance, network filesystem locking, manual Windows/Linux validation and real OpenToonz scene read/write.
+
+
+## V0.2.3 FPS conversion executor — pending CI
+- FPS plans are now executable after explicit approval via `frame-fps-execute`; `frame-fps-rollback` restores the previous source batch.
+- Strategies: keep-frame-numbers (change rate only), resample (nearest source frame at destination temporal midpoints, approximate duration preservation), drop-frames (lower FPS only), duplicate-frames (higher FPS only). No pixel interpolation or AI in-between generation is claimed.
+- Source batch files remain untouched. A derived output batch and FRAME assets are created; source batch/asset state and Shot metadata are stored in a SHA-256-protected rollback backup.
+- Execution checks project/Shot state, unfinished FrameOps jobs, frame/asset references, source hashes, locks and output frame-number conflicts before atomically replacing active frames under SQLite `BEGIN IMMEDIATE`.
+- Rollback verifies backup/source/output hashes and asset/frame state, archives the generated output, restores the original frame rows/assets and Shot FPS/range, and marks the plan rolled back.
+- Generic `frame-batch-rollback` is blocked for converted output batches; use the FPS plan rollback command.
+- Added tests for strategy constraints/sampling, execution, rollback, DB registration fault injection, active-job blocking, file tamper detection and keep-frame-numbers behavior.
+- **Status:** code and test additions committed; current branch CI has not yet run to completion. No CI pass is claimed.
+- **Limit:** FPS resampling retimes existing drawings only. AI in-between generation is not implemented.
