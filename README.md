@@ -276,3 +276,8 @@ aianim opentoonz-map-plan ./scene.tnz ./frame-batch-manifest.json \
 ## 16. 当前仓库交接状态
 
 本次交接分支先同步了 HANDOVER 总清单和 README 路线说明。注意：V0.2.2 FrameOps 本地集成包的源码尚未合入本仓库；在代码、测试和依赖文件真正提交前，不应把 README 中列出的 FrameOps 能力视为当前仓库已具备。请以 `docs/HANDOVER.md` 的“V0.2.2 FrameOps 交接记录”核对已交付内容、待办和验收状态。
+
+
+### FrameOps runner safety note
+
+A FrameOps job is claimed through a conditional SQLite state update before a batch starts. A second/re-entrant runner cannot claim the same READY job while it is RUNNING. This is a job-level guard; process-crash recovery and full pause/cancel race guarantees remain under validation.
