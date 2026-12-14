@@ -215,14 +215,9 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
                 raise FrameBatchError(f"Hash mismatch after copy: {dest.name}")
             item["project_path"] = str(dest)
             copied.append(item)
-        # One transaction ensures no partially registered batch in SQLite.
-        with studio.db.connect() as con:
-            for item in copied:
-                con.execute("INSERT INTO frames(id,shot_id,frame_no,path,width,height,status,created_at) VALUES(?,?,?,?,?,?,?,?)",
-                    (f"frm_{uuid.uuid4().hex[:12]}", shot_id, item["frame_no"], item["project_path"],
-                     item["width"], item["height"], "AI_DRAFT", now()))
-            con.execute("UPDATE shots SET fps=?,frame_start=?,frame_end=? WHERE id=?",
-                        (rate, start, end, shot_id))
+        # Build the complete manifest and previews before touching relational state.
+        # The DB registration below is one transaction, so failures cannot leave
+        # orphaned frame rows or mutate shot metadata without a frame_batches row.
         manifest = {"batch_id": batch_id, "project_id": project_id, "shot_id": shot_id,
                     "fps": rate, "imported_at": now(), "source_files_preserved": True,
                     **report, "frames": copied}
@@ -235,9 +230,21 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
             manifest["preview_error"] = str(preview_error)
             manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         with studio.db.connect() as con:
-            con.execute("INSERT INTO frame_batches(id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,manifest_path,preview_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            for item in copied:
+                con.execute(
+                    "INSERT INTO frames(id,shot_id,frame_no,path,width,height,status,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                    (f"frm_{uuid.uuid4().hex[:12]}", shot_id, item["frame_no"], item["project_path"],
+                     item["width"], item["height"], "AI_DRAFT", now()),
+                )
+            con.execute(
+                "UPDATE shots SET fps=?,frame_start=?,frame_end=? WHERE id=?",
+                (rate, start, end, shot_id),
+            )
+            con.execute(
+                "INSERT INTO frame_batches(id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,manifest_path,preview_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (batch_id, project_id, shot_id, "IMPORTED", rate, start, end, len(copied), fingerprint,
-                 str(manifest_path), preview_info.get("contact_sheet", ""), now(), now()))
+                 str(manifest_path), preview_info.get("contact_sheet", ""), now(), now()),
+            )
         from .util import log_event
         log_event(studio.db, "ASSET", "user", "frame_batch_imported", "shot", shot_id,
                   {"batch_id": batch_id, "count": len(copied), "fps": rate, "manifest": str(manifest_path)})
