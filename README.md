@@ -318,3 +318,6 @@ The per-job OS lock, crash recovery, and SQLite short-writer-lock tests passed a
 
 
 The latest retry-lock/cancellation-precedence test commit is under CI run `49417335714` (four Ubuntu/Windows × Python 3.10/3.12 jobs, queued at last check). The added retry and disk/scale tests are not yet reported as passing.
+
+
+Cancelling an idle FrameOps job (READY, PAUSED or FAILED) finalizes it immediately. A RUNNING job records the request and stops at a safe frame boundary, preserving committed checkpoints.
