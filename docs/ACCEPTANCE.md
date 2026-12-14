@@ -110,3 +110,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] CANCELLED and COMPLETED jobs cannot be revived through the retry API.
 - [x] Added live-process lock exclusion, post-process-exit retry, and cancelled-job immutability tests.
 - [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI validation pending.
+
+
+- [x] `retry_failed` gives a persisted cancellation request precedence over retry mutation and preserves FAILED checkpoints.
+- [x] Regression test added; latest full CI validation is pending.
