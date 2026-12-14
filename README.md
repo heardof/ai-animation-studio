@@ -300,3 +300,6 @@ The atomic runner-claim regression passed all four Ubuntu/Windows × Python 3.10
 
 
 During recovery, a concurrent user cancellation is never cleared by the resume path. Existing cancellation requests are finalized before READY-state checks, including when a project is paused.
+
+
+FrameOps regression coverage now includes injected SQLite disk-full failure during checkpoint commit and a synthetic 500-frame batch baseline. These automated tests validate rollback/retry behavior and guard against gross memory/time regressions; they do not substitute for physical disk exhaustion or production-image performance acceptance.
