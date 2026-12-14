@@ -234,6 +234,7 @@ def _run_job_locked(studio, job_id: str, batch_size: int | None = None) -> dict:
     limit = int(batch_size or job["batch_size"])
     if not 1 <= limit <= 1000:
         raise FrameOpsError("batch_size must be between 1 and 1000")
+    cancelled_during_claim = False
     # Claim the job with a compare-and-set update. Without this guard two CLI
     # processes can both read PENDING checkpoints and process the same frame.
     # The claim is intentionally short; pause/cancel are observed at frame boundaries.
@@ -262,7 +263,7 @@ def _run_job_locked(studio, job_id: str, batch_size: int | None = None) -> dict:
                     f"Job cannot be claimed (current status: {latest['status']}); "
                     "another runner may already own it"
                 )
-    if locals().get("cancelled_during_claim", False):
+    if cancelled_during_claim:
         log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancelled", "frame_ops_job",
                   job_id, {"cancelled_during_claim": True})
         return get_job(studio, job_id)
