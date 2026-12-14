@@ -57,3 +57,5 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Corrected pre-start cancellation handling to finalize the job as CANCELLED before attempting an atomic claim.
 - [x] Corrected the re-entrant runner test fixture unpacking.
 - [ ] Re-run all Ubuntu/Windows × Python 3.10/3.12 CI jobs after these corrections; acceptance remains pending.
+
+- [ ] Corrected code is being re-tested in GitHub Actions run `49415743723` (four Ubuntu/Windows × Python 3.10/3.12 jobs; queued at update time).
