@@ -200,8 +200,8 @@ def test_retry_rejects_when_there_are_no_failed_checkpoints(tmp_path):
 def test_runner_rejects_reentrant_claim(tmp_path, monkeypatch):
     import studio.frameops as frameops
 
-    studio, batch_id = setup_batch(tmp_path)
-    job = create_verify_job(studio, batch_id, batch_size=1)
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a", batch_size=1)
     original = frameops._verify_one
     observed = []
 
