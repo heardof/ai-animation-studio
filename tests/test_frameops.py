@@ -195,3 +195,24 @@ def test_retry_rejects_when_there_are_no_failed_checkpoints(tmp_path):
     run_job(studio, job["id"])
     with pytest.raises(FrameOpsError):
         retry_failed(studio, job["id"])
+
+
+def test_runner_rejects_reentrant_claim(tmp_path, monkeypatch):
+    import studio.frameops as frameops
+
+    studio, batch_id = setup_batch(tmp_path)
+    job = create_verify_job(studio, batch_id, batch_size=1)
+    original = frameops._verify_one
+    observed = []
+
+    def nested_runner(*args, **kwargs):
+        with pytest.raises(FrameOpsError, match="cannot be claimed"):
+            run_job(studio, job["id"], batch_size=1)
+        observed.append(True)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(frameops, "_verify_one", nested_runner)
+    result = run_job(studio, job["id"], batch_size=1)
+    assert observed == [True]
+    assert result["verified_frames"] == 1
+    assert result["status"] == "READY"
