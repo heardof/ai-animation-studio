@@ -198,3 +198,11 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Feature branches are now validated by the pull_request workflow only; push validation is retained for main after merge, avoiding duplicate identical matrices for every feature-branch commit.
 - Ubuntu/Windows × Python 3.10/3.12 remains the complete matrix; macOS is excluded.
 - Current PR run 49422033363 (head 35eba526cabc858a1b57c726d0b19a054afe12da) is queued; no test pass is claimed.
+
+
+## Merge record — 2026-12-15
+- PR #2 was squash-merged into main: f9356ad2727865863a1a52becbe3d1075707e2a5.
+- The main branch was verified to point to the merge commit and PR state is MERGED.
+- Latest PR-head run 49422130436 was queued at merge time; it is not recorded as a pass.
+- Post-merge main CI must complete the Ubuntu/Windows × Python 3.10/3.12 matrix and the full pytest suite before release acceptance.
+- Known open acceptance items remain listed in docs/HANDOVER.md: actual FPS conversion with backup/rollback, physical disk exhaustion, production-scale image performance, network filesystem locking, manual Windows/Linux validation and real OpenToonz scene read/write.
