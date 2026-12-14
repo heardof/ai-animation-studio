@@ -122,8 +122,28 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
             archived_manifest = archive_dir / manifest_path.name
             manifest = json.loads(archived_manifest.read_text(encoding="utf-8"))
             for item in manifest["frames"]:
-                con.execute("DELETE FROM frames WHERE shot_id=? AND frame_no=? AND path=?", (batch["shot_id"], item["frame_no"], item["project_path"]))
-                item["project_path"] = item["project_path"].replace(str(batch_dir), str(archive_dir))
+                archived_path = item["project_path"].replace(str(batch_dir), str(archive_dir))
+                frame_row = con.execute(
+                    "SELECT id,asset_id FROM frames WHERE shot_id=? AND frame_no=? AND path=?",
+                    (batch["shot_id"], item["frame_no"], item["project_path"]),
+                ).fetchone()
+                if frame_row and frame_row["asset_id"]:
+                    asset_id = frame_row["asset_id"]
+                    con.execute(
+                        "UPDATE assets SET path=?,status='ARCHIVED',updated_at=? WHERE id=?",
+                        (archived_path, now(), asset_id),
+                    )
+                    con.execute(
+                        "UPDATE asset_versions SET path=? WHERE asset_id=? AND path=?",
+                        (archived_path, asset_id, item["project_path"]),
+                    )
+                    item["asset_id"] = asset_id
+                    item["asset_status"] = "ARCHIVED"
+                con.execute(
+                    "DELETE FROM frames WHERE shot_id=? AND frame_no=? AND path=?",
+                    (batch["shot_id"], item["frame_no"], item["project_path"]),
+                )
+                item["project_path"] = archived_path
             if manifest.get("preview"):
                 for key, value in list(manifest["preview"].items()):
                     if isinstance(value, str):
@@ -214,6 +234,7 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
             if sha256_file(dest) != item["sha256"]:
                 raise FrameBatchError(f"Hash mismatch after copy: {dest.name}")
             item["project_path"] = str(dest)
+            item["asset_id"] = f"ast_{uuid.uuid4().hex[:12]}"
             copied.append(item)
         # Build the complete manifest and previews before touching relational state.
         # The DB registration below is one transaction, so failures cannot leave
@@ -231,10 +252,27 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
             manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         with studio.db.connect() as con:
             for item in copied:
+                ts = now()
                 con.execute(
-                    "INSERT INTO frames(id,shot_id,frame_no,path,width,height,status,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                    """INSERT INTO assets
+                    (id,project_id,shot_id,kind,path,version,status,locked,sha256,notes,created_at,updated_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (item["asset_id"], project_id, shot_id, "FRAME", item["project_path"], 1,
+                     "AI_DRAFT", 0, item["sha256"], f"Imported frame {item['frame_no']} from batch {batch_id}", ts, ts),
+                )
+                con.execute(
+                    """INSERT INTO asset_versions
+                    (asset_id,version,path,sha256,change_reason,created_at)
+                    VALUES(?,?,?,?,?,?)""",
+                    (item["asset_id"], 1, item["project_path"], item["sha256"],
+                     f"Initial frame import from batch {batch_id}", ts),
+                )
+                con.execute(
+                    """INSERT INTO frames
+                    (id,shot_id,frame_no,path,width,height,status,asset_id,created_at)
+                    VALUES(?,?,?,?,?,?,?,?,?)""",
                     (f"frm_{uuid.uuid4().hex[:12]}", shot_id, item["frame_no"], item["project_path"],
-                     item["width"], item["height"], "AI_DRAFT", now()),
+                     item["width"], item["height"], "AI_DRAFT", item["asset_id"], ts),
                 )
             con.execute(
                 "UPDATE shots SET fps=?,frame_start=?,frame_end=? WHERE id=?",
