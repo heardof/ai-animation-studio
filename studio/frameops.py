@@ -249,19 +249,24 @@ def _run_job_locked(studio, job_id: str, batch_size: int | None = None) -> dict:
             if latest is None:
                 raise FrameOpsError(f"FrameOps job not found: {job_id}")
             if latest["cancel_requested"]:
-                with studio.db.connect() as cancel_con:
-                    cancel_con.execute(
-                        """UPDATE frame_ops_jobs SET status='CANCELLED',updated_at=?
-                        WHERE id=? AND cancel_requested=1 AND status='READY'""",
-                        (now(), job_id),
-                    )
-                log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancelled", "frame_ops_job",
-                          job_id, {"cancelled_during_claim": True})
-                return get_job(studio, job_id)
-            raise FrameOpsError(
-                f"Job cannot be claimed (current status: {latest['status']}); "
-                "another runner may already own it"
-            )
+                con.execute(
+                    """UPDATE frame_ops_jobs SET status='CANCELLED',updated_at=?
+                    WHERE id=? AND cancel_requested=1 AND status='READY'""",
+                    (now(), job_id),
+                )
+                cancelled_during_claim = True
+            else:
+                cancelled_during_claim = False
+            if not cancelled_during_claim:
+                raise FrameOpsError(
+                    f"Job cannot be claimed (current status: {latest['status']}); "
+                    "another runner may already own it"
+                )
+    if locals().get("cancelled_during_claim", False):
+        log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancelled", "frame_ops_job",
+                  job_id, {"cancelled_during_claim": True})
+        return get_job(studio, job_id)
+
     processed = 0
     for checkpoint in studio.db.rows(
         "SELECT * FROM frame_ops_checkpoints WHERE job_id=? AND status='PENDING' ORDER BY frame_no",
