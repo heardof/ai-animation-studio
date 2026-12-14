@@ -60,14 +60,14 @@ aianim --root ./workspace shot-create PROJECT_ID "开场镜头" --sequence 1 --f
 | 专家注册中心 | 已实现 | 9 个默认岗位，可启用/停用记录 |
 | 任务状态管理 | 已实现 | 含暂停/接管状态保护 |
 | 素材登记、哈希、锁定 | 已实现 | USER_LOCKED 时拒绝版本修改 |
-| 素材版本记录 | 已实现 | 新版本登记，不覆盖旧版本文件 |
+| 素材版本记录 | 已实现 | 新版本登记，不覆盖旧版本文件；可校验哈希后将历史版本恢复为新的版本号 |
 | 镜头与逐帧清单 | 已实现 | 检查缺帧、尺寸一致性 |
 | 审计日志 | 已实现 | 系统/用户/导演/专家操作记录 |
 | 质量报告和硬门禁 | 已实现 | 评分权重来自配置；CRITICAL/MAJOR 缺陷阻断发布建议 |
 | AI 模型实际调用 | 部分实现 | V0.1.1 有 OpenAI-compatible 适配器，需用户配置服务 |
 | Krita 安全适配 | 部分实现 | 生成分层 ORA 模板；可通过 Krita CLI 将工程副本导出 PNG；未实现自动绘画 |
 | OpenToonz | 部分实现 | 可发现可执行程序并尝试版本探测；场景/曝光表自动化未实现 |
-| 逐帧批次管理 | 已实现 V0.1.4 基础版 | 支持 PNG/JPEG/TIFF/WebP/BMP（Pillow 可选）、帧号/缺帧/尺寸校验、哈希、联系表、GIF 预览、批次清单、幂等导入与归档回滚 |
+| 逐帧批次管理 | 已实现基础版 | 支持常见栅格格式、逐帧资产版本关联、批次幂等导入；回滚按 LIFO 顺序执行并恢复 Shot 原 FPS/范围 |
 | OpenToonz 场景 | 部分实现 | 只读场景检查与映射计划；原生场景写入未实现 |
 | 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |
 | FrameOps 作业 | 已实现基础版 | 持久化检查点、分批校验、失败重试、暂停保护、取消请求、审计 |
@@ -88,7 +88,7 @@ aianim --root ./workspace task-update TASK_ID COMPLETED --deliverable "docs/stor
 aianim --root ./workspace asset-add PROJECT_ID character-design ./character.png
  aianim --root ./workspace asset-lock ASSET_ID
 aianim --root ./workspace asset-lock ASSET_ID --unlock
-aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"
+aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"\naianim --root ./workspace asset-restore ASSET_ID 1 --reason "restore approved version 1"
 aianim --root ./workspace frame-add SHOT_ID 1 ./frames/0001.png --width 1920 --height 1080
 aianim --root ./workspace frame-check SHOT_ID
 aianim --root ./workspace opentoonz-check
@@ -114,7 +114,7 @@ aianim --root ./workspace logs
 
 - 将项目状态设为 `PAUSED` 或 `USER_OVERRIDE`，系统会阻止任务进入 `RUNNING` 或 `COMPLETED`。
 - 将素材锁定为 `USER_LOCKED` 后，版本修改 API 会拒绝写入。
-- 用户修改素材后，应明确解锁，再登记新版本；旧版本记录保留。
+- 用户修改素材后，应明确解锁，再登记新版本；旧版本记录保留。可使用 `asset-restore ASSET_ID VERSION` 将哈希一致的历史版本恢复为新的递增版本。
 - 本版本没有后台 Agent 进程，因此“暂停”保护的是工作流状态和后续写操作，不代表能够中断外部软件中已经启动的渲染进程。
 
 ## 7. 自动化测试
