@@ -218,24 +218,25 @@
 - [x] FrameOps 补丁自带测试在隔离测试环境中 25 passed（使用临时兼容 shim 提供上游 `studio.frames.image_dimensions` 与 `studio.util` 接口）。
 - [ ] 尚未在完整仓库中运行全量测试；不得将上述 25 项局部测试视为集成验收。
 
-### 必须继续完成
-- [ ] 将 V0.2.2 补丁源码与测试真正拆入 GitHub 的 `studio/`、`tests/` 目录；当前代码分支已创建，但尚未写入应用源码。
-- [ ] 在干净环境按 README 安装依赖并重新运行全量测试，核对测试数量和报告。
-- [ ] 验证进程中断、机器重启、数据库锁、磁盘空间不足等情况下的检查点恢复。
-- [ ] 验证取消、暂停、人工接管与恢复之间不存在竞态或绕过保护。
+### 必须继续完成（源码已入分支，以下是验收门禁）
+- [x] 在 `studio/frameops.py` 加入仓库原生 FrameOps 实现；新增 `tests/test_frameops.py` 测试。
+- [x] 将 FrameOps CLI 命令接入 `studio/cli.py`，并更新 README、测试报告、验收清单与版本号。
+- [ ] 在干净环境按 README 安装依赖并运行全量测试；当前新增测试尚未执行，不能标记集成验收通过。
+- [ ] 验证进程中断、机器重启、SQLite 锁、磁盘空间不足等情况下的检查点恢复。
+- [ ] 验证多进程并发下取消、暂停、人工接管与恢复之间不存在竞态或绕过保护。
 - [ ] 对大批次执行性能与内存测试。
-- [ ] 逐帧状态变化、重试、回滚和帧率审批全部写入可追溯审计记录。
-- [ ] 将帧率转换从“计划/审批”推进到可验证的执行器；执行前必须备份并经用户确认。
-- [ ] 确认批次差异比较覆盖新增、删除、修改、哈希变化和尺寸变化。
+- [x] FrameOps 逐帧校验、重试、取消请求、FPS 审批和批次差异均写入审计事件。
+- [ ] 将 FPS 转换从“计划/审批”推进到可验证的执行器；执行前必须备份并经用户确认。当前批准只记录审批，不执行转换。
+- [x] 批次差异比较覆盖新增、删除、哈希变化、尺寸变化和未变化帧。
 - [ ] 完成 Windows / macOS / Linux 的 CLI 与 SQLite 行为验证。
+- [ ] 将逐帧状态与现有 frames/assets 版本生命周期完整关联，并验证批次回滚语义。
 
 ### 本次 GitHub 同步状态
 - [x] GitHub App 安装已检测到，账户为 `heardof`，仓库选择范围为 all。
-- [x] 成功创建分支 `feature/v0.2.2-frameops-handover`。
-- [ ] FrameOps 源码补丁尚未同步到该分支。
 - [x] 文档交接 PR #1 已创建并保持 Open（尚未合并）。
-- [x] 本代码分支 `feature/v0.2.2-frameops-code` 已从文档交接分支建立。
-- [ ] 本代码分支尚未提交 FrameOps 应用源码，尚未创建代码 PR。
+- [x] 本代码分支 `feature/v0.2.2-frameops-code` 已提交 FrameOps 模块、CLI、测试与文档。
+- [x] 代码 PR #2 已存在并保持 Open（尚未合并）。
+- [ ] 代码 PR #2 的 CI、完整测试与代码审查尚未完成。
 
 ## 9. 后续版本必须完成的阶段门禁
 
@@ -258,4 +259,29 @@
 - 独立测试：`python -m pytest -q tests` → **25 passed**；`python -m compileall -q studio tests` → 通过。
 - 测试环境使用临时 shim 补足未随 overlay ZIP 提供的上游模块；shim 未包含在补丁中。因此本结果只证明 FrameOps 补丁自带逻辑测试通过，不证明完整仓库集成通过。
 - 直接在 overlay ZIP 上运行 pytest 的首次收集失败，原因是 overlay 不包含上游 `studio.frames`；这属于补丁包结构预期，不应隐藏。
-- 下一门禁：把补丁应用到 V0.2.0 基线的完整仓库，审查差异并运行全部上游测试，再提交源码 PR。
+- 下一门禁：在本分支完整仓库执行新增测试和全部上游测试，审查差异、运行 CLI 冒烟，再完成故障/性能/跨平台验收。
+
+
+## 11. V0.2.2 仓库原生实现同步（2026-12-15）
+
+### 已提交到 `feature/v0.2.2-frameops-code`
+- [x] 新增 `studio/frameops.py`：持久化 FrameOps 作业、逐帧检查点、SHA-256 与尺寸校验、分批执行、暂停保护、取消请求、失败帧重试、FPS 计划/审批记录、批次差异比较。
+- [x] 新增 `tests/test_frameops.py`：覆盖作业持久化、分批恢复、哈希失败与重试、暂停/取消、FPS 审批、批次差异、路径越界和终态幂等。
+- [x] `studio/cli.py` 新增命令：`frame-ops-create-verify`、`frame-ops-run`、`frame-ops-resume`、`frame-ops-retry`、`frame-ops-cancel`、`frame-fps-plan`、`frame-fps-approve`、`frame-batch-diff`。
+- [x] `pyproject.toml` 版本号更新为 0.2.2。
+- [x] README、TEST-REPORT、ACCEPTANCE 同步更新。
+- [ ] 新增的 12 项 FrameOps 测试尚未在当前 GitHub 托管执行环境运行；全量测试也未运行。不得宣称测试通过。
+- [ ] 进程/机器中断恢复、SQLite 锁、磁盘满、多进程竞态、大批次压力和三平台测试仍未执行。
+
+### 实现边界
+- FrameOps 目前是验证/管理层，不会修改源图像，不会写入 OpenToonz 场景。
+- FPS 审批只保存用户确认，不执行实际帧率转换。
+- 每次 `frame-ops-run` 最多处理一个配置批次；仍有待处理帧时，需再次执行 `frame-ops-resume` 或 `frame-ops-run`。
+- 当前实现是按 HANDOVER 验收要求重建的仓库原生实现，并非从此前本地 overlay ZIP 逐字节恢复；此前 25 passed 仍仅属于隔离补丁测试结果。
+- 代码 PR #2 已包含本轮提交；CI 与完整仓库验收仍是合并前门禁。
+
+### 下一步执行顺序
+1. 干净 checkout 本分支，安装项目与 pytest 依赖。
+2. 执行 `python -m compileall -q studio tests`、`python -m pytest -q tests/test_frameops.py`、`python -m pytest -q`。
+3. 修复全部集成失败后，执行 CLI 冒烟与故障/性能测试。
+4. 完成三平台验证后，再考虑 PR #2 合并。
