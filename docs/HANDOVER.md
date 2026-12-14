@@ -421,3 +421,9 @@
 ### 2026-12-15 — Windows 文件锁初始化字节修正
 - [x] 修正 Windows `msvcrt.locking` 锁文件初始化字节，明确写入单个 NUL 字节后再锁定首字节，避免写入字面反斜杠字符序列。
 - [ ] Windows/Python 3.10 与 3.12 CI 将验证本次修正；最新完整矩阵 run `49418640773` 仍处于排队状态，后续提交也会触发新的 run。
+
+
+### 2026-12-15 — Windows 锁文件字节回归测试
+- [x] 新增 Windows 专属测试：在真实 Windows CI 中获取并释放作业锁后，检查 `.frameops-locks/*.lock` 文件内容恰好为一个 NUL 字节；Ubuntu 上按平台跳过。
+- [x] 测试已提交，确保 Windows 3.10/3.12 矩阵能直接验证 `msvcrt.locking` 的一字节锁文件初始化。
+- [ ] 最新代码测试提交 `9fe7b5c29d01f19243c5892b1ff0c643a16b6ef9` 的四项 CI 结果待确认。
