@@ -145,3 +145,12 @@ The feature branch contains an initial repository-native implementation. It is n
 
 - [x] Windows-only CI regression asserts the per-job lock file contains exactly one NUL byte after lock acquisition/release.
 - [ ] Validate the assertion in both Windows Python 3.10 and 3.12 jobs.
+
+
+### Frame-to-asset version lifecycle — CI pending
+- [x] Each imported frame has a linked FRAME asset with SHA-256 and version-1 history.
+- [x] Asset, asset-version and frame rows are committed atomically with batch registration.
+- [x] Batch rollback archives the frame asset and preserves its version record/path/hash while deleting only the exact batch-owned frame row.
+- [x] Regression coverage added for import, rollback and transactional failure cleanup.
+- [ ] Validate the new lifecycle behavior in all four Ubuntu/Windows × Python 3.10/3.12 CI cells.
+- [ ] Historical asset-version restore API and Shot FPS/range rollback semantics remain future acceptance items.
