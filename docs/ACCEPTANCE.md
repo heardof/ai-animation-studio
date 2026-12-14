@@ -91,3 +91,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Cancellation is finalized before runner READY-state checks and remains actionable when the project is paused.
 - [x] Added tests for cancellation racing with resume and cancellation while project is paused.
 - [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI validation is pending.
+
+
+### Disk-full recovery and synthetic scale — CI pending
+- [x] Add SQLite `database or disk is full` fault injection during checkpoint commit; assert pending checkpoint survives rollback and job can resume.
+- [x] Add synthetic 500-frame bounded-processing test with memory/time regression ceilings.
+- [ ] Pass full Ubuntu/Windows × Python 3.10/3.12 CI.
+- [ ] Physical disk exhaustion and production-resolution batch benchmarks remain open; synthetic tests do not replace them.
