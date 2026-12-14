@@ -20,10 +20,10 @@ class Studio:
         env=detect_environment()
         tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"0.2.0","root":str(self.root),
+        report={"studio":"AI Animation Studio","version":"0.2.2","root":str(self.root),
                 "environment":env,"tools":tools,"experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
-                "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED",
+                "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
                 "pause_resume":"IMPLEMENTED","frame_manifest":"IMPLEMENTED","quality_reports":"IMPLEMENTED",
                 "llm_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_ADAPTER_CONFIG_REQUIRED","krita_adapter":"IMPLEMENTED_SAFE_CLI_AND_OPENRASTER_TEMPLATE",
                 "krita_live_export":"REQUIRES_LOCAL_KRITA_VERIFICATION",
@@ -33,7 +33,12 @@ class Studio:
                 "opentoonz_scene_automation":"NOT_IMPLEMENTED",
                 "frame_batch_import":"IMPLEMENTED_COMMON_RASTER_COPY_HASH_AND_IDEMPOTENCY",
                 "frame_batch_preview":"IMPLEMENTED_CONTACT_SHEET_AND_GIF_WHEN_PILLOW_AVAILABLE",
-                "frame_batch_lifecycle":"IMPLEMENTED_LIST_AND_ARCHIVE_ROLLBACK",
+                "frame_batch_lifecycle":"IMPLEMENTED_LIFO_ARCHIVE_ROLLBACK_WITH_SHOT_METADATA_RESTORE",
+                "frameops_checkpoints":"IMPLEMENTED_PERSISTENT_PER_FRAME_CHECKPOINTS",
+                "frameops_verification":"IMPLEMENTED_SHA256_AND_DIMENSION_CHECKS",
+                "frameops_resume_retry_cancel":"IMPLEMENTED_WITH_PROJECT_PAUSE_GUARD",
+                "frameops_batch_diff":"IMPLEMENTED_ADDED_REMOVED_HASH_AND_DIMENSION_DIFF",
+                "frameops_fps_conversion":"PLAN_AND_APPROVAL_ONLY_EXECUTOR_NOT_IMPLEMENTED",
                 "native_drawing_automation":"PARTIAL_KRITA_EXPORT_ONLY",
                 "automatic_inbetweening":"NOT_IMPLEMENTED","multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
         path=self.root/"logs"/"environment-report.json"
@@ -131,6 +136,71 @@ class Studio:
               (asset_id,version,str(source),digest,reason,ts))
         log_event(self.db,"SYSTEM","user","asset_version_created","asset",asset_id,{"version":version,"reason":reason})
         return self.db.one("SELECT * FROM assets WHERE id=?",(asset_id,))
+
+    def restore_asset_version(self, asset_id, version, reason=None):
+        """Restore a historical asset file as a new, auditable version."""
+        asset = self.db.one("SELECT * FROM assets WHERE id=?", (asset_id,))
+        if not asset:
+            raise ValueError("Asset not found")
+        if asset["locked"]:
+            raise PermissionError("USER_LOCKED asset cannot be restored; unlock explicitly first")
+        try:
+            requested_version = int(version)
+        except (TypeError, ValueError):
+            raise ValueError("Asset version must be a positive integer")
+        if requested_version < 1:
+            raise ValueError("Asset version must be a positive integer")
+        if requested_version == asset["version"]:
+            raise ValueError("Asset is already at the requested version")
+        historical = self.db.one(
+            "SELECT * FROM asset_versions WHERE asset_id=? AND version=?",
+            (asset_id, requested_version),
+        )
+        if not historical:
+            raise ValueError(f"Asset version {requested_version} does not exist")
+        source = Path(historical["path"]).expanduser().resolve()
+        if not source.is_file():
+            raise FileNotFoundError(source)
+        digest = sha256_file(source)
+        if historical["sha256"] and digest != historical["sha256"]:
+            raise ValueError("Historical asset file hash does not match its version record")
+        timestamp = now()
+        change_reason = (reason or "").strip() or f"Restored from historical version {requested_version}"
+        with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current_asset = con.execute(
+                "SELECT version,locked FROM assets WHERE id=?", (asset_id,)
+            ).fetchone()
+            current_history = con.execute(
+                "SELECT path,sha256 FROM asset_versions WHERE asset_id=? AND version=?",
+                (asset_id, requested_version),
+            ).fetchone()
+            if not current_asset:
+                raise ValueError("Asset not found")
+            if current_asset["locked"]:
+                raise PermissionError("USER_LOCKED asset cannot be restored; unlock explicitly first")
+            if current_asset["version"] != asset["version"]:
+                raise ValueError("Asset version changed during restore; reload the asset and retry")
+            if (not current_history or current_history["path"] != historical["path"]
+                    or current_history["sha256"] != historical["sha256"]):
+                raise ValueError("Historical version record changed during restore; reload and retry")
+            restored_version = current_asset["version"] + 1
+            con.execute(
+                "UPDATE assets SET path=?,version=?,sha256=?,status='REVIEWING',updated_at=? WHERE id=?",
+                (str(source), restored_version, digest, timestamp, asset_id),
+            )
+            con.execute(
+                """INSERT INTO asset_versions
+                (asset_id,version,path,sha256,change_reason,created_at)
+                VALUES(?,?,?,?,?,?)""",
+                (asset_id, restored_version, str(source), digest, change_reason, timestamp),
+            )
+        log_event(
+            self.db, "ASSET", "user", "asset_version_restored", "asset", asset_id,
+            {"restored_from_version": requested_version, "new_version": restored_version,
+             "sha256": digest, "reason": change_reason},
+        )
+        return self.db.one("SELECT * FROM assets WHERE id=?", (asset_id,))
 
     def add_frame(self,shot_id,frame_no,path,width,height):
         shot=self.db.one("SELECT * FROM shots WHERE id=?",(shot_id,))

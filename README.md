@@ -1,8 +1,8 @@
-# AI Animation Studio V0.2.0
+# AI Animation Studio — V0.2.2 Handover Sync
 
 一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
 
-> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 目前仅支持程序发现/版本探测，未实现场景自动化。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
+> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 支持程序发现/版本探测及 V0.2.0 `.tnz` 只读检查/映射计划，原生场景写入尚未实现。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
 
 ## 1. 环境要求
 
@@ -60,16 +60,19 @@ aianim --root ./workspace shot-create PROJECT_ID "开场镜头" --sequence 1 --f
 | 专家注册中心 | 已实现 | 9 个默认岗位，可启用/停用记录 |
 | 任务状态管理 | 已实现 | 含暂停/接管状态保护 |
 | 素材登记、哈希、锁定 | 已实现 | USER_LOCKED 时拒绝版本修改 |
-| 素材版本记录 | 已实现 | 新版本登记，不覆盖旧版本文件 |
+| 素材版本记录 | 已实现 | 新版本登记，不覆盖旧版本文件；可校验哈希后将历史版本恢复为新的版本号 |
 | 镜头与逐帧清单 | 已实现 | 检查缺帧、尺寸一致性 |
 | 审计日志 | 已实现 | 系统/用户/导演/专家操作记录 |
 | 质量报告和硬门禁 | 已实现 | 评分权重来自配置；CRITICAL/MAJOR 缺陷阻断发布建议 |
 | AI 模型实际调用 | 部分实现 | V0.1.1 有 OpenAI-compatible 适配器，需用户配置服务 |
 | Krita 安全适配 | 部分实现 | 生成分层 ORA 模板；可通过 Krita CLI 将工程副本导出 PNG；未实现自动绘画 |
 | OpenToonz | 部分实现 | 可发现可执行程序并尝试版本探测；场景/曝光表自动化未实现 |
-| 逐帧批次管理 | 已实现 V0.1.4 基础版 | 支持 PNG/JPEG/TIFF/WebP/BMP（Pillow 可选）、帧号/缺帧/尺寸校验、哈希、联系表、GIF 预览、批次清单、幂等导入与归档回滚 |
-| OpenToonz 自动化 | 未实现 | 当前仅工具探测 |
+| 逐帧批次管理 | 已实现基础版 | 支持常见栅格格式、逐帧资产版本关联、批次幂等导入；回滚按 LIFO 顺序执行并恢复 Shot 原 FPS/范围 |
+| OpenToonz 场景 | 部分实现 | 只读场景检查与映射计划；原生场景写入未实现 |
 | 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |
+| FrameOps 作业 | 已实现基础版 | 持久化检查点、分批校验、失败重试、暂停保护、取消请求、审计 |
+| FPS 转换 | 计划/审批 | 当前不改写帧内容，转换执行器待实现 |
+| 帧批次差异 | 已实现基础版 | 比较新增、删除、哈希变化及尺寸变化 |
 | 多模型并行 Agent | 未实现 | 当前为任务与岗位基础设施 |
 | 桌面 GUI | 未实现 | 当前提供 CLI |
 
@@ -86,6 +89,7 @@ aianim --root ./workspace asset-add PROJECT_ID character-design ./character.png
  aianim --root ./workspace asset-lock ASSET_ID
 aianim --root ./workspace asset-lock ASSET_ID --unlock
 aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"
+aianim --root ./workspace asset-restore ASSET_ID 1 --reason "restore approved version 1"
 aianim --root ./workspace frame-add SHOT_ID 1 ./frames/0001.png --width 1920 --height 1080
 aianim --root ./workspace frame-check SHOT_ID
 aianim --root ./workspace opentoonz-check
@@ -94,6 +98,14 @@ aianim --root ./workspace frame-batch-import PROJECT_ID SHOT_ID ./frames/shot_00
 aianim --root ./workspace frame-batch-list PROJECT_ID
 aianim --root ./workspace frame-batch-preview ./workspace/projects/PROJECT_ID/shots/SHOT_ID/frame_batches/BATCH_ID/frame-batch-manifest.json
 aianim --root ./workspace frame-batch-rollback BATCH_ID
+aianim --root ./workspace frame-ops-create-verify BATCH_ID --batch-size 25
+aianim --root ./workspace frame-ops-run JOB_ID --batch-size 25
+aianim --root ./workspace frame-ops-resume JOB_ID
+aianim --root ./workspace frame-ops-retry JOB_ID --frame-no 12
+aianim --root ./workspace frame-ops-cancel JOB_ID
+aianim --root ./workspace frame-fps-plan BATCH_ID 12 --strategy resample
+aianim --root ./workspace frame-fps-approve FPS_PLAN_ID --confirm
+aianim --root ./workspace frame-batch-diff OLD_BATCH_ID NEW_BATCH_ID
 aianim --root ./workspace defect-add PROJECT_ID MAJOR character "角色比例发生明显漂移"
 aianim --root ./workspace quality PROJECT_ID
 aianim --root ./workspace logs
@@ -103,7 +115,7 @@ aianim --root ./workspace logs
 
 - 将项目状态设为 `PAUSED` 或 `USER_OVERRIDE`，系统会阻止任务进入 `RUNNING` 或 `COMPLETED`。
 - 将素材锁定为 `USER_LOCKED` 后，版本修改 API 会拒绝写入。
-- 用户修改素材后，应明确解锁，再登记新版本；旧版本记录保留。
+- 用户修改素材后，应明确解锁，再登记新版本；旧版本记录保留。可使用 `asset-restore ASSET_ID VERSION` 将哈希一致的历史版本恢复为新的递增版本。
 - 本版本没有后台 Agent 进程，因此“暂停”保护的是工作流状态和后续写操作，不代表能够中断外部软件中已经启动的渲染进程。
 
 ## 7. 自动化测试
@@ -136,13 +148,17 @@ AI-Animation-Studio-V0.1/
 
 ## 9. 下一阶段路线
 
-- V0.1.3：OpenToonz 项目/场景/曝光表基础适配；完善逐帧资产批次导入和校验。
-- V0.2：多模型任务规划、供应商专用适配器和可恢复任务执行。
-- V0.3：图像生成/编辑供应商接入、分镜和逐帧图像资产生产审批。
-- V0.4：桌面 GUI、时间轴、资产浏览、审批与接管面板。
-- V0.5：自动质量检测、角色一致性辅助、渲染队列和可恢复长任务。
+- V0.2.2：FrameOps 持久化检查点、分批帧校验、恢复/重试、取消请求、人工接管保护、FPS 计划审批和批次差异比较（源码已同步到当前分支；完整仓库测试与跨平台验收仍待完成）。
+- V0.2.3：OpenToonz 真实场景导入、曝光表映射、预览、备份/回滚与实机验收。
+- V0.2.4：Krita 桥接插件、图层读写和锁定图层保护。
+- V0.3.x：图像生成 Provider、可编辑资产、提示词/模型元数据与人工审核。
+- V0.4.x：关键帧/中间帧生产、逐帧审核、角色一致性和局部返工。
+- V0.5.x：Blender / FFmpeg 合成渲染与音画同步。
+- V0.6.x：跨平台桌面 GUI 与人工接管工作台。
+- V0.7.x：质量检测、资源调度、故障恢复和安全审计。
+- V1.0.0：端到端项目、跨平台安装验收与正式发布。
 
-版本升级必须在隔离环境测试并经用户批准。
+完整未完成任务、验收标准和阻塞项以 [docs/HANDOVER.md](docs/HANDOVER.md) 为准。版本升级必须在隔离环境测试并经用户批准。
 
 ## 10. V0.1.1：AI 模型适配与总导演专家交接
 
@@ -256,3 +272,62 @@ aianim opentoonz-map-plan ./scene.tnz ./frame-batch-manifest.json \
 ```
 
 此版本只读解析场景 XML 并输出映射计划。它不会修改 `.tnz`，不会写入 OpenToonz level，也不代表已经完成真实软件集成。请先审查计划与警告，再进行人工导入。真实 OpenToonz 场景样本与跨版本实机验收仍是后续任务。
+
+
+## 16. 当前仓库交接状态
+
+本次交接分支先同步了 HANDOVER 总清单和 README 路线说明。注意：V0.2.2 FrameOps 本地集成包的源码尚未合入本仓库；在代码、测试和依赖文件真正提交前，不应把 README 中列出的 FrameOps 能力视为当前仓库已具备。请以 `docs/HANDOVER.md` 的“V0.2.2 FrameOps 交接记录”核对已交付内容、待办和验收状态。
+
+
+### FrameOps runner safety note
+
+A FrameOps job is claimed through a conditional SQLite state update before a batch starts. A second/re-entrant runner cannot claim the same READY job while it is RUNNING. This is a job-level guard; process-crash recovery and full pause/cancel race guarantees remain under validation.
+
+
+FrameOps cancellation behavior: if a cancellation request already exists before a batch starts, the runner finalizes the job as `CANCELLED` without claiming or processing any frame. Requests arriving during execution are observed at frame boundaries. The atomic runner-claim regression is still awaiting a clean CI pass.
+
+Latest FrameOps runner-claim/cancellation fixes are under CI validation in GitHub Actions run `49415743723` (Ubuntu/Windows × Python 3.10/3.12).
+
+
+### FrameOps process ownership and recovery
+
+FrameOps holds an OS-level lock per job while a runner is active (`flock` on POSIX and `msvcrt.locking` on Windows). A second process cannot run or resume the same job while that lock is held. If a process exits unexpectedly, the OS releases the lock; `frame-ops-resume` can then recover the persisted `RUNNING` job and continue from committed frame checkpoints. A frame interrupted before its checkpoint commit is verified again from the beginning. SQLite connections use a 10-second busy timeout. This locking approach has not yet been verified on network filesystems/shared folders.
+
+
+FrameOps cancellation wins over normal batch completion: if a cancellation request is committed before finalization, the job ends as `CANCELLED`, even when the last frame verification has just completed. Already committed frame checkpoints are retained; remaining frames stay pending.
+
+
+The atomic runner-claim regression passed all four Ubuntu/Windows × Python 3.10/3.12 CI jobs in run `49415743723` (44 tests passed in the Ubuntu/Python 3.10 job). Later OS-level recovery-lock and SQLite contention changes are still in CI validation.
+
+
+During recovery, a concurrent user cancellation is never cleared by the resume path. Existing cancellation requests are finalized before READY-state checks, including when a project is paused.
+
+
+FrameOps regression coverage now includes injected SQLite disk-full failure during checkpoint commit and a synthetic 500-frame batch baseline. These automated tests validate rollback/retry behavior and guard against gross memory/time regressions; they do not substitute for physical disk exhaustion or production-image performance acceptance.
+
+
+Earlier atomic runner-claim checks passed in all four CI cells (runs `49415743723` and `49415840242`). The expanded crash-recovery, cancellation-race, SQLite contention, injected disk-full and synthetic 500-frame tests are awaiting run `49416927547`; the branch is not yet release-accepted.
+
+
+Failed-frame retries are serialized by the same per-job OS lock as normal runs and recovery. Cancelled and completed jobs cannot be revived through `frame-ops-retry`.
+
+
+A pending cancellation request takes precedence over failed-frame retry. The job is finalized as `CANCELLED` and failed checkpoint evidence is left unchanged.
+
+
+The per-job OS lock, crash recovery, and SQLite short-writer-lock tests passed all four Ubuntu/Windows × Python 3.10/3.12 CI jobs in run `49416448066` (48 passed in the checked Ubuntu/Python 3.10 log). Newer disk-fault, scale and retry concurrency tests remain under validation.
+
+
+The latest retry-lock/cancellation-precedence test commit is under CI run `49417335714` (four Ubuntu/Windows × Python 3.10/3.12 jobs, queued at last check). The added retry and disk/scale tests are not yet reported as passing.
+
+
+Cancelling an idle FrameOps job (READY, PAUSED or FAILED) finalizes it immediately. A RUNNING job records the request and stops at a safe frame boundary, preserving committed checkpoints.
+
+
+Frame-batch import now commits frame rows, Shot metadata and the batch record in one SQLite transaction after files, hashes, manifest and previews are prepared. A failed registration rolls back relational state and removes the copied batch directory without touching source files.
+
+
+The Windows per-job lock initializes a one-byte lock file before acquiring the `msvcrt.locking` byte-range lock; cross-platform behavior remains gated by Windows CI.
+
+
+Windows CI includes a platform-specific assertion that the per-job lock file is initialized with exactly one NUL byte before the `msvcrt.locking` byte-range lock is acquired.

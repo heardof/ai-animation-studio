@@ -109,6 +109,28 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
     project = studio.db.one("SELECT status FROM projects WHERE id=?", (batch["project_id"],))
     if project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"}:
         raise PermissionError("Project is paused, under user control, cancelled or blocked")
+    # Rollbacks must follow reverse import order (LIFO), otherwise a newer
+    # batch's Shot metadata could be overwritten by an older batch.
+    later_batch = studio.db.one(
+        """SELECT id FROM frame_batches
+        WHERE shot_id=? AND status='IMPORTED'
+          AND rowid > (SELECT rowid FROM frame_batches WHERE id=?)
+        LIMIT 1""",
+        (batch["shot_id"], batch_id),
+    )
+    if later_batch:
+        raise FrameBatchError(
+            f"Rollback newer imported batch {later_batch['id']} before {batch_id}"
+        )
+    shot_state = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (batch["shot_id"],)
+    )
+    if (shot_state["fps"], shot_state["frame_start"], shot_state["frame_end"]) != (
+        batch["fps"], batch["frame_start"], batch["frame_end"]
+    ):
+        raise FrameBatchError(
+            "Shot metadata changed after this batch; refusing to overwrite newer FPS/frame range"
+        )
     manifest_path = Path(batch["manifest_path"])
     batch_dir = manifest_path.parent
     archive_dir = batch_dir.parent / "archive" / batch_id
@@ -119,11 +141,69 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
     os.replace(batch_dir, archive_dir)
     try:
         with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current_batch = con.execute("SELECT * FROM frame_batches WHERE id=?", (batch_id,)).fetchone()
+            later_batch = con.execute(
+                """SELECT id FROM frame_batches
+                WHERE shot_id=? AND status='IMPORTED'
+                  AND rowid > (SELECT rowid FROM frame_batches WHERE id=?)
+                LIMIT 1""",
+                (batch["shot_id"], batch_id),
+            ).fetchone()
+            current_shot = con.execute(
+                "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (batch["shot_id"],)
+            ).fetchone()
+            current_project = con.execute(
+                "SELECT status FROM projects WHERE id=?", (batch["project_id"],)
+            ).fetchone()
+            if not current_project or current_project["status"] in {
+                "PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"
+            }:
+                raise PermissionError("Project entered a protected state before rollback could commit")
+            if not current_batch or current_batch["status"] != "IMPORTED":
+                raise FrameBatchError("Batch state changed before rollback could commit")
+            if later_batch:
+                raise FrameBatchError(
+                    f"Rollback newer imported batch {later_batch['id']} before {batch_id}"
+                )
+            if (current_shot["fps"], current_shot["frame_start"], current_shot["frame_end"]) != (
+                batch["fps"], batch["frame_start"], batch["frame_end"]
+            ):
+                raise FrameBatchError(
+                    "Shot metadata changed during rollback; refusing to overwrite it"
+                )
             archived_manifest = archive_dir / manifest_path.name
             manifest = json.loads(archived_manifest.read_text(encoding="utf-8"))
             for item in manifest["frames"]:
-                con.execute("DELETE FROM frames WHERE shot_id=? AND frame_no=? AND path=?", (batch["shot_id"], item["frame_no"], item["project_path"]))
-                item["project_path"] = item["project_path"].replace(str(batch_dir), str(archive_dir))
+                archived_path = item["project_path"].replace(str(batch_dir), str(archive_dir))
+                frame_row = con.execute(
+                    "SELECT id,asset_id FROM frames WHERE shot_id=? AND frame_no=? AND path=?",
+                    (batch["shot_id"], item["frame_no"], item["project_path"]),
+                ).fetchone()
+                if frame_row and frame_row["asset_id"]:
+                    asset_id = frame_row["asset_id"]
+                    # Preserve the current version pointer when the frame asset
+                    # was revised outside the imported batch directory. Only the
+                    # initial batch-owned version path moves into the archive.
+                    con.execute(
+                        "UPDATE assets SET status='ARCHIVED',updated_at=? WHERE id=?",
+                        (now(), asset_id),
+                    )
+                    con.execute(
+                        "UPDATE assets SET path=? WHERE id=? AND path=?",
+                        (archived_path, asset_id, item["project_path"]),
+                    )
+                    con.execute(
+                        "UPDATE asset_versions SET path=? WHERE asset_id=? AND path=?",
+                        (archived_path, asset_id, item["project_path"]),
+                    )
+                    item["asset_id"] = asset_id
+                    item["asset_status"] = "ARCHIVED"
+                con.execute(
+                    "DELETE FROM frames WHERE shot_id=? AND frame_no=? AND path=?",
+                    (batch["shot_id"], item["frame_no"], item["project_path"]),
+                )
+                item["project_path"] = archived_path
             if manifest.get("preview"):
                 for key, value in list(manifest["preview"].items()):
                     if isinstance(value, str):
@@ -131,6 +211,14 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
             archived_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
             con.execute("UPDATE frame_batches SET status='ROLLED_BACK',manifest_path=?,preview_path='',updated_at=? WHERE id=?",
                         (str(archived_manifest), now(), batch_id))
+            if (batch["previous_fps"] is not None
+                    and batch["previous_frame_start"] is not None
+                    and batch["previous_frame_end"] is not None):
+                con.execute(
+                    "UPDATE shots SET fps=?,frame_start=?,frame_end=? WHERE id=?",
+                    (batch["previous_fps"], batch["previous_frame_start"],
+                     batch["previous_frame_end"], batch["shot_id"]),
+                )
     except Exception:
         os.replace(archive_dir, batch_dir)
         raise
@@ -214,15 +302,11 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
             if sha256_file(dest) != item["sha256"]:
                 raise FrameBatchError(f"Hash mismatch after copy: {dest.name}")
             item["project_path"] = str(dest)
+            item["asset_id"] = f"ast_{uuid.uuid4().hex[:12]}"
             copied.append(item)
-        # One transaction ensures no partially registered batch in SQLite.
-        with studio.db.connect() as con:
-            for item in copied:
-                con.execute("INSERT INTO frames(id,shot_id,frame_no,path,width,height,status,created_at) VALUES(?,?,?,?,?,?,?,?)",
-                    (f"frm_{uuid.uuid4().hex[:12]}", shot_id, item["frame_no"], item["project_path"],
-                     item["width"], item["height"], "AI_DRAFT", now()))
-            con.execute("UPDATE shots SET fps=?,frame_start=?,frame_end=? WHERE id=?",
-                        (rate, start, end, shot_id))
+        # Build the complete manifest and previews before touching relational state.
+        # The DB registration below is one transaction, so failures cannot leave
+        # orphaned frame rows or mutate shot metadata without a frame_batches row.
         manifest = {"batch_id": batch_id, "project_id": project_id, "shot_id": shot_id,
                     "fps": rate, "imported_at": now(), "source_files_preserved": True,
                     **report, "frames": copied}
@@ -235,9 +319,88 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
             manifest["preview_error"] = str(preview_error)
             manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         with studio.db.connect() as con:
-            con.execute("INSERT INTO frame_batches(id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,manifest_path,preview_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            con.execute("BEGIN IMMEDIATE")
+            current_shot = con.execute(
+                "SELECT fps,frame_start,frame_end FROM shots WHERE id=? AND project_id=?",
+                (shot_id, project_id),
+            ).fetchone()
+            if not current_shot:
+                raise FrameBatchError("Shot was removed before batch registration")
+            if (current_shot["fps"], current_shot["frame_start"], current_shot["frame_end"]) != (
+                shot["fps"], shot["frame_start"], shot["frame_end"]
+            ):
+                raise FrameBatchError(
+                    "Shot metadata changed while preparing the batch; re-run import against the latest Shot state"
+                )
+            current_project = con.execute(
+                "SELECT status FROM projects WHERE id=?", (project_id,)
+            ).fetchone()
+            if not current_project or current_project["status"] in {
+                "PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"
+            }:
+                raise PermissionError("Project entered a protected state before batch registration")
+            concurrent_prior = con.execute(
+                """SELECT id,manifest_path,frame_count,fps FROM frame_batches
+                WHERE shot_id=? AND fingerprint=? AND status='IMPORTED'
+                ORDER BY rowid DESC LIMIT 1""",
+                (shot_id, fingerprint),
+            ).fetchone()
+            if concurrent_prior:
+                shutil.rmtree(batch_dir, ignore_errors=True)
+                return {
+                    "status": "ALREADY_IMPORTED", "batch_id": concurrent_prior["id"],
+                    "manifest": concurrent_prior["manifest_path"],
+                    "imported_frames": concurrent_prior["frame_count"],
+                    "fps": concurrent_prior["fps"], "idempotent": True,
+                }
+            concurrent_existing = {
+                row["frame_no"] for row in con.execute(
+                    "SELECT frame_no FROM frames WHERE shot_id=?", (shot_id,)
+                ).fetchall()
+            }
+            concurrent_collisions = sorted(
+                concurrent_existing.intersection(item["frame_no"] for item in copied)
+            )
+            if concurrent_collisions:
+                raise FrameBatchError(
+                    f"Frames were registered by another operation while preparing this batch: {concurrent_collisions}"
+                )
+            for item in copied:
+                ts = now()
+                con.execute(
+                    """INSERT INTO assets
+                    (id,project_id,shot_id,kind,path,version,status,locked,sha256,notes,created_at,updated_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (item["asset_id"], project_id, shot_id, "FRAME", item["project_path"], 1,
+                     "AI_DRAFT", 0, item["sha256"], f"Imported frame {item['frame_no']} from batch {batch_id}", ts, ts),
+                )
+                con.execute(
+                    """INSERT INTO asset_versions
+                    (asset_id,version,path,sha256,change_reason,created_at)
+                    VALUES(?,?,?,?,?,?)""",
+                    (item["asset_id"], 1, item["project_path"], item["sha256"],
+                     f"Initial frame import from batch {batch_id}", ts),
+                )
+                con.execute(
+                    """INSERT INTO frames
+                    (id,shot_id,frame_no,path,width,height,status,asset_id,created_at)
+                    VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (f"frm_{uuid.uuid4().hex[:12]}", shot_id, item["frame_no"], item["project_path"],
+                     item["width"], item["height"], "AI_DRAFT", item["asset_id"], ts),
+                )
+            con.execute(
+                "UPDATE shots SET fps=?,frame_start=?,frame_end=? WHERE id=?",
+                (rate, start, end, shot_id),
+            )
+            con.execute(
+                """INSERT INTO frame_batches
+                (id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,
+                 manifest_path,preview_path,created_at,updated_at,previous_fps,previous_frame_start,previous_frame_end)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (batch_id, project_id, shot_id, "IMPORTED", rate, start, end, len(copied), fingerprint,
-                 str(manifest_path), preview_info.get("contact_sheet", ""), now(), now()))
+                 str(manifest_path), preview_info.get("contact_sheet", ""), now(), now(),
+                 shot["fps"], shot["frame_start"], shot["frame_end"]),
+            )
         from .util import log_event
         log_event(studio.db, "ASSET", "user", "frame_batch_imported", "shot", shot_id,
                   {"batch_id": batch_id, "count": len(copied), "fps": rate, "manifest": str(manifest_path)})

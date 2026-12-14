@@ -50,8 +50,16 @@ def test_import_copies_registers_manifest_and_preserves_sources(tmp_path):
     rows = studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],))
     assert [x["frame_no"] for x in rows] == [1, 2]
     assert all(Path(x["path"]).is_file() for x in rows)
+    assert all(row["asset_id"] for row in rows)
+    assets = studio.db.rows("SELECT * FROM assets WHERE shot_id=? ORDER BY path", (shot["id"],))
+    assert len(assets) == 2
+    assert all(asset["kind"] == "FRAME" and asset["version"] == 1 for asset in assets)
+    assert all(asset["sha256"] for asset in assets)
+    assert studio.db.one("SELECT COUNT(*) AS n FROM asset_versions WHERE asset_id IN (?,?)",
+                         (assets[0]["id"], assets[1]["id"]))["n"] == 2
     manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
     assert manifest["fps"] == 12 and manifest["source_files_preserved"] is True
+    assert all(item["asset_id"] for item in manifest["frames"])
 
 
 def test_import_rejects_incomplete_by_default_and_paused_project(tmp_path):
@@ -132,7 +140,125 @@ def test_batch_idempotency_and_rollback_archive(tmp_path):
     assert Path(rollback["archive"]).is_dir()
     assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
     assert studio.db.one("SELECT status FROM frame_batches WHERE id=?", (first["batch_id"],))["status"] == "ROLLED_BACK"
+    archived_assets = studio.db.rows("SELECT * FROM assets WHERE shot_id=?", (shot["id"],))
+    assert len(archived_assets) == 1
+    archived_asset = archived_assets[0]
+    assert archived_asset["status"] == "ARCHIVED"
+    assert Path(archived_asset["path"]).is_file()
+    version = studio.db.one("SELECT * FROM asset_versions WHERE asset_id=?", (archived_asset["id"],))
+    assert version["version"] == 1
+    assert version["sha256"] == archived_asset["sha256"]
+    assert Path(version["path"]).is_file()
     assert a.is_file()
+
+
+def test_rollback_preserves_current_revised_frame_asset_version(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Revised frame")
+    shot = studio.create_shot(project["id"], "Shot", 1, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+    revision = valid_png(tmp_path / "frame_0001_revision.png", color=(0, 0, 255, 255))
+    imported = import_frame_batch(studio, project["id"], shot["id"], [source])
+    frame = studio.db.one("SELECT asset_id FROM frames WHERE shot_id=?", (shot["id"],))
+    studio.revise_asset(frame["asset_id"], revision, "manual frame correction")
+
+    rollback_frame_batch(studio, imported["batch_id"])
+    asset = studio.db.one("SELECT * FROM assets WHERE id=?", (frame["asset_id"],))
+    versions = studio.db.rows(
+        "SELECT * FROM asset_versions WHERE asset_id=? ORDER BY version", (frame["asset_id"],)
+    )
+    assert asset["status"] == "ARCHIVED"
+    assert asset["version"] == 2
+    assert asset["path"] == str(revision.resolve())
+    assert Path(versions[0]["path"]).is_file()
+    assert Path(versions[0]["path"]).parent.name == "archive"
+    assert versions[1]["path"] == str(revision.resolve())
+    assert Path(versions[1]["path"]).is_file()
+
+
+def test_batch_rollback_is_lifo_and_restores_shot_metadata(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Batch order")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=24, frame_start=1, frame_end=1)
+    first_source = valid_png(tmp_path / "frame_0001.png")
+    second_source = valid_png(tmp_path / "frame_0002.png", color=(0, 255, 0, 255))
+
+    first = import_frame_batch(
+        studio, project["id"], shot["id"], [first_source],
+        fps=12, expected_start=1, expected_end=1,
+    )
+    second = import_frame_batch(
+        studio, project["id"], shot["id"], [second_source],
+        fps=30, expected_start=2, expected_end=2,
+    )
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (30, 2, 2)
+
+    with pytest.raises(FrameBatchError, match="Rollback newer imported batch"):
+        rollback_frame_batch(studio, first["batch_id"])
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (30, 2, 2)
+
+    rollback_frame_batch(studio, second["batch_id"])
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (12, 1, 1)
+
+    rollback_frame_batch(studio, first["batch_id"])
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (24, 1, 1)
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
+
+
+def test_import_rechecks_shot_metadata_after_file_preparation(tmp_path, monkeypatch):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Shot changed during import")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=24, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+
+    def change_shot_before_registration(manifest_path):
+        with studio.db.connect() as con:
+            con.execute("UPDATE shots SET fps=48 WHERE id=?", (shot["id"],))
+        return {}
+
+    monkeypatch.setattr("studio.frames.create_batch_preview", change_shot_before_registration)
+    with pytest.raises(FrameBatchError, match="Shot metadata changed while preparing"):
+        import_frame_batch(studio, project["id"], shot["id"], [source], fps=12)
+
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM frame_batches WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM assets WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.one(
+        "SELECT fps FROM shots WHERE id=?", (shot["id"],)
+    )["fps"] == 48
+    assert source.is_file()
+    project_batch_dirs = list(
+        (studio.root / studio.config["projects_dir"] / project["id"]).rglob("frame-batch-manifest.json")
+    )
+    assert project_batch_dirs == []
+
+
+def test_batch_rollback_refuses_untracked_shot_metadata_edit(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Metadata guard")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=24, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+    result = import_frame_batch(studio, project["id"], shot["id"], [source])
+    with studio.db.connect() as con:
+        con.execute("UPDATE shots SET fps=48 WHERE id=?", (shot["id"],))
+    with pytest.raises(FrameBatchError, match="metadata changed"):
+        rollback_frame_batch(studio, result["batch_id"])
+    assert Path(result["manifest"]).parent.is_dir()
+    assert studio.db.one(
+        "SELECT status FROM frame_batches WHERE id=?", (result["batch_id"],)
+    )["status"] == "IMPORTED"
 
 
 def test_rollback_respects_user_control(tmp_path):
@@ -144,3 +270,41 @@ def test_rollback_respects_user_control(tmp_path):
     studio.set_project_status(project["id"], "USER_OVERRIDE")
     with pytest.raises(PermissionError):
         rollback_frame_batch(studio, result["batch_id"])
+
+
+def test_import_database_failure_rolls_back_frames_and_shot_metadata(tmp_path, monkeypatch):
+    from contextlib import contextmanager
+
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Atomic import")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=12, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+    original_connect = studio.db.connect
+
+    @contextmanager
+    def fail_batch_insert():
+        with original_connect() as connection:
+            class ConnectionProxy:
+                def execute(self, sql, params=()):
+                    if sql.lstrip().startswith("INSERT INTO frame_batches"):
+                        raise RuntimeError("simulated batch registration failure")
+                    return connection.execute(sql, params)
+
+                def __getattr__(self, name):
+                    return getattr(connection, name)
+
+            yield ConnectionProxy()
+
+    monkeypatch.setattr(studio.db, "connect", fail_batch_insert)
+    with pytest.raises(RuntimeError, match="simulated batch registration failure"):
+        import_frame_batch(studio, project["id"], shot["id"], [source], fps=24)
+
+    monkeypatch.setattr(studio.db, "connect", original_connect)
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM frame_batches WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM assets WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM asset_versions") == []
+    assert studio.db.one("SELECT fps FROM shots WHERE id=?", (shot["id"],))["fps"] == 12
+    assert source.is_file()
+    project_frames = list((studio.root / studio.config["projects_dir"] / project["id"]).rglob("frame_000001.png"))
+    assert project_frames == []

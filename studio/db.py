@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS frame_batches (
  id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), shot_id TEXT NOT NULL REFERENCES shots(id),
  status TEXT NOT NULL, fps INTEGER NOT NULL, frame_start INTEGER NOT NULL, frame_end INTEGER NOT NULL,
  frame_count INTEGER NOT NULL, fingerprint TEXT NOT NULL, manifest_path TEXT NOT NULL,
- preview_path TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+ preview_path TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+ previous_fps INTEGER, previous_frame_start INTEGER, previous_frame_end INTEGER
 );
 CREATE TABLE IF NOT EXISTS events (
  id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, actor TEXT NOT NULL,
@@ -65,11 +66,19 @@ class Database:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as con:
             con.executescript(SCHEMA)
+            # Additive migration for databases created before reversible batch metadata.
+            existing_columns = {
+                row["name"] for row in con.execute("PRAGMA table_info(frame_batches)").fetchall()
+            }
+            for column in ("previous_fps", "previous_frame_start", "previous_frame_end"):
+                if column not in existing_columns:
+                    con.execute(f"ALTER TABLE frame_batches ADD COLUMN {column} INTEGER")
 
     @contextmanager
     def connect(self):
-        con = sqlite3.connect(self.path)
+        con = sqlite3.connect(self.path, timeout=10.0)
         con.row_factory = sqlite3.Row
+        con.execute("PRAGMA busy_timeout=10000")
         con.execute("PRAGMA foreign_keys=ON")
         try:
             yield con

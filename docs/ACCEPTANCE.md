@@ -17,3 +17,170 @@
 
 ## 验收结论
 V0.2.0 的只读场景检查与映射计划代码达到本版本范围；OpenToonz 原生场景写入和实机集成尚未达到验收条件。
+
+
+## V0.2.2 FrameOps — implementation status on feature/v0.2.2-frameops-code
+
+### Implemented in repository source
+- [x] Persistent FrameOps job and per-frame checkpoint tables (created additively at runtime).
+- [x] SHA-256 and image-dimension verification against imported batch manifests.
+- [x] Bounded batch processing with persisted VERIFIED / FAILED / PENDING states.
+- [x] Resume pending checkpoints; retry failed frames after source repair.
+- [x] Pause / user override / cancelled / blocked project guard.
+- [x] Persistent cancellation request and audit events.
+- [x] FPS conversion plan and explicit approval record; approval does not claim conversion execution.
+- [x] Batch comparison for added, removed, modified hash/dimensions and unchanged frames.
+- [x] CLI entry points and focused automated tests added.
+
+### Not yet accepted
+- [x] Clean GitHub Actions checkout: full suite **43 passed** on Ubuntu/Python 3.10, Ubuntu/Python 3.12, Windows/Python 3.10 and Windows/Python 3.12.
+- [x] macOS is excluded from the requested CI scope; no macOS jobs are required.
+- [ ] Run interruption/restart, SQLite lock contention, disk-full and multi-process race tests.
+- [ ] Large-batch performance and memory tests.
+- [ ] Windows / Linux validation (macOS excluded by user direction).
+- [ ] Implement and test actual FPS conversion with backup and rollback.
+- [ ] Verify frame status/version changes are fully reconciled with the existing frame/asset lifecycle.
+
+### Acceptance statement
+The feature branch contains an initial repository-native implementation. It is not yet a release acceptance: test execution, clean-environment integration, stress/fault tests and cross-platform verification remain open.
+
+
+## FrameOps concurrency guard — 2026-12-15 (verification pending)
+
+- [x] Add conditional SQLite job claim: only a READY job with no cancellation request can transition to RUNNING.
+- [x] Add regression test for a re-entrant second runner attempting to claim the same job.
+- [ ] GitHub Actions validation of the new regression test is pending.
+- [ ] Separate-process race tests, pause/cancel takeover races, crash recovery, lock contention and disk-full tests remain open.
+
+
+### CI correction record — 2026-12-15
+- [x] Corrected pre-start cancellation handling to finalize the job as CANCELLED before attempting an atomic claim.
+- [x] Corrected the re-entrant runner test fixture unpacking.
+- [ ] Re-run all Ubuntu/Windows × Python 3.10/3.12 CI jobs after these corrections; acceptance remains pending.
+
+- [ ] Corrected code is being re-tested in GitHub Actions run `49415743723` (four Ubuntu/Windows × Python 3.10/3.12 jobs; queued at update time).
+
+
+## FrameOps process recovery and SQLite contention — validation pending
+
+- [x] Add OS-level per-job runner lock (POSIX `flock`, Windows `msvcrt.locking`).
+- [x] Require lock acquisition before stale `RUNNING` recovery; live processes cannot be pre-empted by another resume command.
+- [x] Preserve cancellation requests during recovery.
+- [x] Set explicit SQLite busy timeout to 10 seconds.
+- [x] Add subprocess termination/recovery and short SQLite writer-lock waiting regression tests.
+- [ ] Pass updated Ubuntu/Windows × Python 3.10/3.12 CI before accepting the feature.
+- [ ] Disk-full behavior, long-running frame edge cases, multi-process pause/cancel races, and large-batch performance/memory remain unaccepted.
+- [ ] Network-mounted workspace locking has not been tested.
+
+
+### Cancellation race gate — CI pending
+- [x] Finalization uses an atomic conditional update so a late cancellation cannot be overwritten by `COMPLETED`.
+- [x] Regression test: cancellation arrives while the final processed frame is being verified.
+- [x] Regression test: stale `RUNNING` job with `cancel_requested=1` recovers to `CANCELLED` without clearing user intent.
+- [ ] Re-run full Ubuntu/Windows × Python 3.10/3.12 matrix; acceptance remains pending until all four jobs pass.
+
+
+### Atomic runner claim CI evidence
+- [x] Run `49415743723`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded.
+- [x] Ubuntu/Python 3.10 full suite: 44 passed.
+- [ ] The later process-lock, crash-recovery and SQLite busy-timeout implementation remains pending CI validation in run `49416448066`.
+
+
+### Cancellation/resume state race — CI pending
+- [x] Resume state update is conditional on `cancel_requested=0`; it no longer clears cancellation intent.
+- [x] Cancellation is finalized before runner READY-state checks and remains actionable when the project is paused.
+- [x] Added tests for cancellation racing with resume and cancellation while project is paused.
+- [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI validation is pending.
+
+
+### Disk-full recovery and synthetic scale — CI pending
+- [x] Add SQLite `database or disk is full` fault injection during checkpoint commit; assert pending checkpoint survives rollback and job can resume.
+- [x] Add synthetic 500-frame bounded-processing test with memory/time regression ceilings.
+- [ ] Pass full Ubuntu/Windows × Python 3.10/3.12 CI.
+- [ ] Physical disk exhaustion and production-resolution batch benchmarks remain open; synthetic tests do not replace them.
+
+
+### Current CI gate
+- [x] Earlier atomic-runner baseline runs `49415743723` and `49415840242`: all four requested matrix cells succeeded (44 passed in checked Ubuntu logs).
+- [ ] Expanded process recovery / cancellation / SQLite / disk-fault / 500-frame tests: latest run `49416927547`, queued at last check. Do not accept until all four cells pass.
+
+
+### Retry operation concurrency and terminal-state safety — CI pending
+- [x] Failed-frame retry takes the per-job OS lock before changing checkpoint state.
+- [x] CANCELLED and COMPLETED jobs cannot be revived through the retry API.
+- [x] Added live-process lock exclusion, post-process-exit retry, and cancelled-job immutability tests.
+- [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI validation pending.
+
+
+- [x] `retry_failed` gives a persisted cancellation request precedence over retry mutation and preserves FAILED checkpoints.
+- [x] Regression test added; latest full CI validation is pending.
+
+
+### Process lock / crash recovery evidence
+- [x] Run `49416448066`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded; checked Ubuntu/Python 3.10 log reports 48 passed.
+- [x] OS process lock, active-runner exclusion, process termination recovery and short SQLite writer-lock waiting passed in this run.
+- [ ] Newer cancellation/resume race, disk-full fault injection, 500-frame baseline and retry-lock regressions remain pending newer CI.
+
+
+- [ ] Latest retry-safety test run `49417335714` is queued on all four Ubuntu/Windows × Python 3.10/3.12 cells. Await all four results before acceptance.
+
+
+### Idle cancellation / claim race — CI pending
+- [x] Idle READY/PAUSED/FAILED jobs transition immediately to CANCELLED; RUNNING jobs retain a cancellation request for safe-boundary handling.
+- [x] Runner claim cancellation is finalized using the existing SQLite transaction/connection.
+- [x] Regression tests cover cancellation before claim and immediate idle cancellation.
+- [ ] Latest Ubuntu/Windows × Python 3.10/3.12 CI validation pending.
+
+
+### Frame-batch import atomicity — CI pending
+- [x] Files, hash checks, manifest and previews are prepared before relational changes.
+- [x] Frame rows, Shot FPS/range update and frame_batches record commit in one SQLite transaction.
+- [x] Fault-injection regression verifies rollback leaves no frame/batch rows, does not change Shot metadata, and preserves source files.
+- [ ] Validate on Ubuntu/Windows × Python 3.10/3.12 CI.
+
+
+- [x] Windows lock-file initialization writes one NUL byte before acquiring the one-byte `msvcrt.locking` lock.
+- [ ] Confirm both Windows Python matrix cells pass after this correction.
+
+
+- [x] Windows-only CI regression asserts the per-job lock file contains exactly one NUL byte after lock acquisition/release.
+- [ ] Validate the assertion in both Windows Python 3.10 and 3.12 jobs.
+
+
+### Frame-to-asset version lifecycle — CI pending
+- [x] Each imported frame has a linked FRAME asset with SHA-256 and version-1 history.
+- [x] Asset, asset-version and frame rows are committed atomically with batch registration.
+- [x] Batch rollback archives the frame asset and preserves its version record/path/hash while deleting only the exact batch-owned frame row.
+- [x] Regression coverage added for import, rollback and transactional failure cleanup.
+- [ ] Validate the new lifecycle behavior in all four Ubuntu/Windows × Python 3.10/3.12 CI cells.
+- [ ] Historical asset-version restore API and Shot FPS/range rollback semantics remain future acceptance items.
+
+
+### Reversible batch metadata and asset version restore — CI pending
+- [x] New imports persist pre-import Shot FPS/frame range and additive migrations upgrade old SQLite databases.
+- [x] LIFO rollback ordering prevents older batches from overwriting newer batch state.
+- [x] Rollback checks unchanged Shot metadata and restores the pre-import state for new batches.
+- [x] Historical asset restore verifies SHA-256 and writes a new monotonically increasing version record.
+- [x] CLI exposes asset-restore and regression tests cover migration, rollback order, metadata guards and asset version restoration.
+- [ ] Pass all four current Ubuntu/Windows × Python 3.10/3.12 CI cells.
+- [ ] Historical legacy batches lack previous metadata snapshots and cannot restore an unknowable pre-import Shot state; this limitation is documented.
+
+
+### Concurrent state rechecks — CI pending
+- [x] Batch import rechecks Shot snapshot, project state, active duplicate and frame collisions under a SQLite write transaction.
+- [x] Rollback rechecks project control state, active batch order, and Shot metadata before DB commit.
+- [x] Historical asset restore rejects stale asset/version snapshots under a write transaction.
+- [x] Regression test added for stale Shot metadata during batch preparation.
+- [ ] Validate all four Ubuntu/Windows × Python 3.10/3.12 CI cells.
+
+
+### CI queue management
+- [x] Added ref/event-scoped concurrency cancellation to supersede stale duplicate matrix runs.
+- [x] Preserved Ubuntu/Windows × Python 3.10/3.12; no macOS jobs.
+- [ ] Verify the newest HEAD workflow run completes all four jobs successfully.
+
+
+### CI trigger deduplication
+- [x] Feature-branch pushes no longer launch a duplicate push matrix; PR workflow validates feature changes and main push validates merged source.
+- [x] Ubuntu/Windows × Python 3.10/3.12 retained.
+- [ ] Current PR run 49422033363 must finish all four cells before the feature is accepted.

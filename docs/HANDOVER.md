@@ -4,7 +4,8 @@
 
 ## 1. 当前基线
 
-- 当前工程版本：**V0.1.4**。
+- 当前仓库 main 基线：**V0.2.0**（commit `67c48405d241193afe29581918e753e42c5263cb`）。
+- 本次交接目标版本：**V0.2.2 FrameOps 集成补丁**；当前先同步交接记录，代码补丁是否已进入仓库须以实际提交记录为准。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
@@ -128,6 +129,7 @@
 | V0.1.3 | OpenToonz 探测 + PNG 帧批次基础管理 | 已实现代码；真实 OpenToonz 未验收 |
 | V0.1.4 | 帧预览、常见图像格式、批次幂等/归档回滚 | 已实现基础版；跨平台和大批次未验收 |
 | V0.2.0 | OpenToonz 场景只读检查与曝光映射计划 | 已实现基础版；原生写入和实机验收未完成 |
+| V0.2.2 | FrameOps 校验、检查点、分批执行与恢复流程 | 本地集成包已交付；仓库同步及真实生产环境验收待完成 |
 | V0.3.0 | 图像生成 Provider + 可编辑图层资产 | 待开发 |
 | V0.4.0 | 关键帧/中间帧生产与审核 | 待开发 |
 | V0.5.0 | Blender / FFmpeg 合成渲染 | 待开发 |
@@ -175,7 +177,7 @@
 
 ## 7. 当前下一优先级
 
-**V0.2.0：OpenToonz 场景与曝光表适配前置验证**。先收集并验证 OpenToonz 实际场景文件样本、版本差异和可用导入/导出接口；建立只读场景解析器和测试样本，再做写入/导入。与此同时，逐帧批次后续仍需补齐大批次性能、断点续传、差异比较和缩略图缓存。
+**先完成 V0.2.2 集成验收，再进入 V0.2.3**。当前 FrameOps 源码已经进入代码分支，但新增测试、全量测试、故障恢复、并发/磁盘压力和三平台验证尚未执行。完成这些门禁后，再优先使用真实 OpenToonz 场景样本验证 `.tnz` 解析与版本差异，完成导入预览、备份、人工确认、失败回滚，并在真实软件中打开、保存、重开和播放验收。
 
 ## 7. V0.2.0 实施记录（本轮）
 
@@ -199,3 +201,296 @@
 - `.tnz` XML 的字段结构与语义可能随 OpenToonz 版本变化；当前为通用只读解析器，不承诺完整语义覆盖。
 - `opentoonz-map-plan` 是导入建议，不是实际场景导入。
 - 本轮没有真实 OpenToonz 安装环境，未执行实机端到端测试。
+
+
+## 8. V0.2.2 FrameOps 交接记录（2026-12-15）
+
+### 已交付（本地集成包记录；以本地包及测试报告为依据）
+- [x] 帧文件 SHA-256 与图像尺寸校验。
+- [x] SQLite 任务记录与逐帧检查点。
+- [x] 分批执行及断点恢复流程。
+- [x] 失败帧重试与操作取消入口。
+- [x] 项目暂停/人工接管状态保护。
+- [x] 帧率转换计划与人工审批入口（计划审批，不直接改写帧内容）。
+- [x] 帧批次差异比较能力。
+- [x] 操作审计记录。
+- [x] 对应 CLI：`frame-ops-create-verify`、`frame-ops-run`、`frame-ops-resume`、`frame-ops-retry`、`frame-fps-plan`、`frame-fps-approve`、`frame-batch-diff`。
+- [x] FrameOps 补丁自带测试在隔离测试环境中 25 passed（使用临时兼容 shim 提供上游 `studio.frames.image_dimensions` 与 `studio.util` 接口）。
+- [ ] 尚未在完整仓库中运行全量测试；不得将上述 25 项局部测试视为集成验收。
+
+### 必须继续完成（源码已入分支，以下是验收门禁）
+- [x] 在 `studio/frameops.py` 加入仓库原生 FrameOps 实现；新增 `tests/test_frameops.py` 测试。
+- [x] 将 FrameOps CLI 命令接入 `studio/cli.py`，并更新 README、测试报告、验收清单与版本号。
+- [ ] 在干净环境按 README 安装依赖并运行全量测试；当前新增测试尚未执行，不能标记集成验收通过。
+- [ ] 验证进程中断、机器重启、SQLite 锁、磁盘空间不足等情况下的检查点恢复。
+- [ ] 验证多进程并发下取消、暂停、人工接管与恢复之间不存在竞态或绕过保护。
+- [ ] 对大批次执行性能与内存测试。
+- [x] FrameOps 逐帧校验、重试、取消请求、FPS 审批和批次差异均写入审计事件。
+- [ ] 将 FPS 转换从“计划/审批”推进到可验证的执行器；执行前必须备份并经用户确认。当前批准只记录审批，不执行转换。
+- [x] 批次差异比较覆盖新增、删除、哈希变化、尺寸变化和未变化帧。
+- [ ] 完成 Windows / Linux 的 CLI 与 SQLite 行为验证；本项目 CI 不再安排 macOS。
+- [ ] 将逐帧状态与现有 frames/assets 版本生命周期完整关联，并验证批次回滚语义。
+
+### 本次 GitHub 同步状态
+- [x] GitHub App 安装已检测到，账户为 `heardof`，仓库选择范围为 all。
+- [x] 文档交接 PR #1 已创建并保持 Open（尚未合并）。
+- [x] 本代码分支 `feature/v0.2.2-frameops-code` 已提交 FrameOps 模块、CLI、测试与文档。
+- [x] 代码 PR #2 已存在并保持 Open（尚未合并）。
+- [ ] 代码 PR #2 的 CI、完整测试与代码审查尚未完成。
+
+## 9. 后续版本必须完成的阶段门禁
+
+1. **V0.2.3 OpenToonz**：真实场景样本、导入预览、备份/回滚、曝光表导入、真实打开保存重开播放验收。
+2. **V0.2.4 Krita**：可安装桥接插件、图层读写、锁定图层保护、真实 KRA/ORA 往返验收。
+3. **V0.3.x 图像生成 Provider**：本地/远端 Provider、模型元数据、提示词版本、素材来源、用户审核与资产版本化。
+4. **V0.4.x 逐帧动画生产**：关键帧/中间帧工作流、帧间一致性、逐帧审核、局部返工与版本回滚。
+5. **V0.5.x 合成渲染**：Blender/FFmpeg 适配、音画同步、渲染队列、暂停/取消/恢复、成品校验。
+6. **V0.6.x 桌面工作台**：跨平台 GUI、项目/镜头/帧/资产浏览、人工接管与操作确认。
+7. **V0.7.x 质量与执行引擎**：自动质检、资源调度、故障恢复、安全隔离和审计闭环。
+8. **V1.0.0 正式发布**：端到端样例项目、跨平台安装验收、性能/故障测试、文档与安装包完整交付。
+
+所有阶段都必须保留用户随时暂停、接管、锁定资产和拒绝 AI 输出的最高权限。未通过真实软件验收的集成不得标记为完成。
+
+
+## 10. 2026-12-15 补丁复核补充
+
+- ZIP 原始包 SHA-256：`ec5a879b85c0133f5111eaf1fc26bea306290ed616f20ff18946bc538f83ef69`。
+- 修订版本地 ZIP：`AI-Animation-Studio-V0.2.2-FrameOps-Integration-REV1.zip`；测试报告已修正，明确 25 项测试的隔离测试边界。
+- 独立测试：`python -m pytest -q tests` → **25 passed**；`python -m compileall -q studio tests` → 通过。
+- 测试环境使用临时 shim 补足未随 overlay ZIP 提供的上游模块；shim 未包含在补丁中。因此本结果只证明 FrameOps 补丁自带逻辑测试通过，不证明完整仓库集成通过。
+- 直接在 overlay ZIP 上运行 pytest 的首次收集失败，原因是 overlay 不包含上游 `studio.frames`；这属于补丁包结构预期，不应隐藏。
+- 下一门禁：在本分支完整仓库执行新增测试和全部上游测试，审查差异、运行 CLI 冒烟，再完成故障/性能/跨平台验收。
+
+
+## 11. V0.2.2 仓库原生实现同步（2026-12-15）
+
+### 已提交到 `feature/v0.2.2-frameops-code`
+- [x] 新增 `studio/frameops.py`：持久化 FrameOps 作业、逐帧检查点、SHA-256 与尺寸校验、分批执行、暂停保护、取消请求、失败帧重试、FPS 计划/审批记录、批次差异比较。
+- [x] 新增 `tests/test_frameops.py`：覆盖作业持久化、分批恢复、哈希失败与重试、暂停/取消、FPS 审批、批次差异、路径越界和终态幂等。
+- [x] `studio/cli.py` 新增命令：`frame-ops-create-verify`、`frame-ops-run`、`frame-ops-resume`、`frame-ops-retry`、`frame-ops-cancel`、`frame-fps-plan`、`frame-fps-approve`、`frame-batch-diff`。
+- [x] `studio/core.py` 初始化环境报告增加 FrameOps 能力状态。
+- [x] `pyproject.toml` 版本号更新为 0.2.2。
+- [x] README、TEST-REPORT、ACCEPTANCE 同步更新。
+- [x] 新增 `.github/workflows/tests.yml`，配置 Python 3.10/3.12 × Ubuntu/Windows 自动测试矩阵；按用户要求不安排 macOS。
+- [x] GitHub Actions run #9：Ubuntu 与 Windows 的 Python 3.10/3.12 四个矩阵单元全部通过，每个单元全量测试 43 passed，compileall 通过。
+- [x] 新增的 12 项 FrameOps 测试及上游全量测试已在四个矩阵单元通过。
+- [x] 本轮将 CI 操作系统矩阵收敛为 Ubuntu/Windows，移除 macOS；新配置提交后等待新一轮 Actions 确认。
+- [ ] 进程/机器中断恢复、SQLite 锁、磁盘满、多进程竞态、大批次压力和 Windows/Linux 实机测试仍未执行。
+
+### 实现边界
+- FrameOps 目前是验证/管理层，不会修改源图像，不会写入 OpenToonz 场景。
+- FPS 审批只保存用户确认，不执行实际帧率转换。
+- 每次 `frame-ops-run` 最多处理一个配置批次；仍有待处理帧时，需再次执行 `frame-ops-resume` 或 `frame-ops-run`。
+- 当前实现是按 HANDOVER 验收要求重建的仓库原生实现，并非从此前本地 overlay ZIP 逐字节恢复；此前 25 passed 仍仅属于隔离补丁测试结果。
+- 代码 PR #2 已包含本轮提交；CI 与完整仓库验收仍是合并前门禁。
+
+### 下一步执行顺序
+1. 干净 checkout 本分支，安装项目与 pytest 依赖。
+2. 执行 `python -m compileall -q studio tests`、`python -m pytest -q tests/test_frameops.py`、`python -m pytest -q`。
+3. 修复全部集成失败后，执行 CLI 冒烟与故障/性能测试。
+4. 完成三平台验证后，再考虑 PR #2 合并。
+
+
+## 12. CI 范围调整（2026-12-15）
+
+- [x] 按用户明确要求，GitHub Actions 不再测试 macOS。
+- [x] `.github/workflows/tests.yml` 的操作系统矩阵调整为 Ubuntu 与 Windows，Python 版本保持 3.10/3.12（共 4 个 CI 单元）。
+- [x] 已有 run #9 的 Ubuntu/Windows 四个单元全部通过，均为全量测试 43 passed；但该 run 使用旧矩阵配置。
+- [ ] 本次移除 macOS 的新 workflow 提交需要触发并完成新一轮 CI，确认四个目标单元均成功。
+- [ ] 后续每完成一个开发/修复/测试事项，必须在同一轮提交中更新本文件：勾选已完成项、记录验证结果、明确剩余任务和下一步；不得只更新 README 或 PR 描述而遗漏 HANDOVER。
+- [ ] 剩余工程验收：进程/机器中断恢复、SQLite 锁竞争、磁盘满、多进程竞态、大批次性能、Windows/Linux 实机验证、FPS 转换执行器与帧资产生命周期关联。
+
+
+### 本轮执行记录（CI 矩阵调整后）
+- [x] 已移除 macOS runner，CI 现在只运行 Ubuntu/Windows × Python 3.10/3.12。
+- [x] 已同步更新 `docs/TEST-REPORT-V0.2.2-REV1.md`、`docs/ACCEPTANCE.md` 与 PR #2 描述。
+- [x] 新配置已触发 GitHub Actions run `49415399434`。
+- [ ] 新 run 当前排队中；待四个 Ubuntu/Windows job 全部完成并记录实际测试结果。
+
+
+### 2026-12-15 — FrameOps 并发领取保护（待 CI 验证）
+- [x] 发现 `run_job` 原先无原子领取门禁：两个进程可能同时把同一 READY 作业切为 RUNNING，并读取相同 PENDING 检查点。
+- [x] `studio/frameops.py` 改为 SQLite 条件更新（仅 `status='READY' AND cancel_requested=0` 可领取）；更新行数不是 1 时拒绝启动，避免重复 runner 同时处理帧。
+- [x] `tests/test_frameops.py` 新增重入 runner 回归测试，模拟第二个 runner 在首个 runner 执行帧时抢占同一作业。
+- [ ] 新增回归测试尚待 GitHub Actions 验证；不能提前记为测试通过。
+- [ ] 此保护属于作业级原子领取，不等于完整的多进程暂停/取消/人工接管竞态证明；仍需独立进程与故障注入测试。
+- [ ] 后续继续验证 SQLite 锁等待、进程崩溃后 RUNNING 作业恢复策略、磁盘满和大批次内存。
+
+
+### 2026-12-15 — 首轮并发保护 CI 失败修复
+- [x] 首轮新 CI（run `49415629792`）在 Ubuntu/Python 3.10 暴露 2 项失败：取消请求在启动前应直接完成取消；新增重入测试错误解包 `setup_batch` 返回值。
+- [x] 修正 `run_job`：发现持久化取消请求时，先将作业置为 `CANCELLED` 并写审计事件，再返回；不会尝试领取作业。
+- [x] 修正重入测试 fixture，按四项返回值正确接收。
+- [ ] 修复提交后的新 CI 结果待验证；旧 run 的失败仍保留为历史证据，不覆盖、不隐藏。
+
+- [x] 修复提交已触发新 GitHub Actions run `49415743723`，矩阵为 Ubuntu/Windows × Python 3.10/3.12（4 jobs）；当前状态 `queued`，等待结果。
+
+
+### 2026-12-15 — FrameOps 进程锁与崩溃恢复（CI 待验证）
+- [x] 新增每个 FrameOps 作业独立的 OS 文件锁：POSIX 使用 `flock`，Windows 使用 `msvcrt.locking`；锁在 runner 进程退出/崩溃时由操作系统释放。
+- [x] `run_job` 在整个批次执行期间持有作业锁；同一作业被其他进程重复启动时返回明确错误。
+- [x] `resume_job` 必须先取得同一作业锁，再检查状态；仅锁可取得时才把遗留 `RUNNING` 改回 `READY`，活跃 runner 持锁时不允许恢复覆盖。
+- [x] 崩溃时尚未提交的当前帧仍保持 `PENDING`，恢复后重新验证该帧；已经提交的帧检查点不会重复回滚。
+- [x] 恢复时保留用户已提交的取消请求：检测到取消请求就落为 `CANCELLED`，不清除取消意图。
+- [x] SQLite 连接显式配置 10 秒 busy timeout，减少短暂写锁竞争导致的瞬时失败。
+- [x] 新增跨进程锁占用/进程终止后恢复测试，以及 SQLite 写锁等待测试。
+- [ ] 新增跨进程与锁等待测试需等待 Ubuntu/Windows × Python 3.10/3.12 CI 通过后再标记验收。
+- [ ] OS advisory lock 在本地工作区验证；网络文件系统/共享盘锁语义不在本轮实测范围。
+- [ ] 仍需补磁盘满、超大批次性能/内存、暂停/取消多进程边界竞态测试。
+
+
+### 2026-12-15 — 取消边界竞态补强（CI 待验证）
+- [x] 批次最终状态现在使用单条 SQLite 条件更新决议取消请求，避免最后一帧处理完成与 `cancel_job` 同时发生时，`COMPLETED` 覆盖用户取消。
+- [x] 新增“最后一帧验证期间到达取消请求”的回归测试，预期作业最终为 `CANCELLED`，已验证帧保留检查点，剩余帧保持 `PENDING`。
+- [x] 新增遗留 `RUNNING + cancel_requested=1` 的恢复测试，恢复操作保留取消意图并终结为 `CANCELLED`。
+- [x] 调整 Runner 状态测试，不依赖 Windows/POSIX 对同进程重复文件锁的不同实现细节；真正跨进程互斥由子进程测试覆盖。
+- [ ] 上述更新后的全矩阵 CI 尚待通过；未通过前不标记验收完成。
+
+
+### 2026-12-15 — Atomic runner claim regression CI result
+- [x] 修复后的 run `49415743723` 四个 CI 单元全部成功：Ubuntu/Python 3.10、Ubuntu/Python 3.12、Windows/Python 3.10、Windows/Python 3.12。
+- [x] Ubuntu/Python 3.10 日志确认全量测试 **44 passed**；其余三个矩阵单元结论均为 `success`。
+- [x] 该结果验证原子领取、启动前取消处理及重入 Runner 回归测试；不代表本轮新增的 OS 文件锁、进程崩溃恢复、SQLite busy-timeout 已通过。
+- [ ] 新增进程级锁/崩溃恢复/SQLite 写锁测试由后续 run `49416448066` 验证；该 run 当前排队中。
+
+
+### 2026-12-15 — 恢复期间取消请求不丢失
+- [x] `resume_job` 的状态变更加入 `cancel_requested=0` 条件，并移除无条件清零取消标记；取消请求若与恢复同时到达，将被原子检测并转为 `CANCELLED`。
+- [x] `run_job` 在 Runner 状态校验前优先处理已存在的取消请求；取消请求可在项目暂停期间完成终结，不被暂停保护挡住。
+- [x] 新增取消请求与恢复状态更新交错测试，以及项目暂停期间取消的测试。
+- [ ] 这组最新竞态补丁尚待新 CI 矩阵验证；请以 run `49416448066` 及其后续提交触发的最新 run 为准。
+
+
+### 2026-12-15 — 磁盘满故障注入与 500 帧基准测试（CI 待验证）
+- [x] 新增磁盘满故障注入：模拟 SQLite 在逐帧检查点提交时抛出 `OperationalError: database or disk is full`。
+- [x] 验证检查点事务回滚后当前帧仍为 `PENDING`、作业保留 `RUNNING`，恢复 DB 写入后可通过 `resume_job` 重新校验。
+- [x] 新增 500 帧合成批次的分批恢复/内存基线测试：batch size 50，峰值内存门槛 128 MiB，执行时间门槛 30 秒（CI 环境回归阈值，不等同生产基准报告）。
+- [ ] 上述测试待新 CI 通过；磁盘满目前属于 SQLite 异常注入，不是物理磁盘分区耗尽实测。
+- [ ] 500 张 1×1 合成 PNG 仅用于基线回归；真实高分辨率图像、大批量图片和不同磁盘性能仍需独立性能测试。
+
+
+### CI 状态更新 — 2026-12-15
+- [x] run `49415743723` 与 `49415840242` 的 Ubuntu/Windows × Python 3.10/3.12 四个 CI job 均已全部成功；各自已核对的全量测试日志为 **44 passed**。
+- [ ] 当前包含 OS 文件锁、崩溃恢复、取消竞态、SQLite busy timeout、磁盘满故障注入及 500 帧基线的新版本，最新 run 为 `49416927547`（四个 Ubuntu/Windows × Python 3.10/3.12 job），状态 `queued`，尚不能标记通过。
+- [ ] 更早的中间 run `49416222448`、`49416448066`、`49416770831` 属于前序提交；验收以最新代码 run `49416927547` 及其后续必要重跑为准。
+
+
+### 2026-12-15 — 失败帧重试并发安全
+- [x] `retry_failed` 现在在修改检查点前获取与 Runner 相同的作业级 OS 锁，防止并发 Runner 执行时重置 FAILED 帧。
+- [x] 已增加 CANCELLED/COMPLETED 作业不可通过重试入口复活/改写的状态门禁。
+- [x] 新增跨进程测试：活跃进程持锁时重试被拒绝且 FAILED 状态不变；进程退出释放锁后允许重试并完成。
+- [x] 新增取消终态不可通过 `retry_failed` 复活的回归测试。
+- [ ] 当前扩展测试集待新 CI 矩阵验证。
+
+
+### 2026-12-15 — 重试操作尊重取消意图
+- [x] `retry_failed` 在修改 FAILED 检查点前检查持久化取消请求；若取消已提交，则将作业终结为 `CANCELLED` 并保留 FAILED 检查点，不再把帧重置为 PENDING。
+- [x] 新增回归测试覆盖“FAILED 作业已有取消请求时执行 retry”场景。
+- [ ] 最新代码提交触发的 Ubuntu/Windows × Python 3.10/3.12 CI 仍待完成。
+
+
+### 2026-12-15 — 进程恢复与 SQLite 锁 CI 验证结果
+- [x] run `49416448066` 的 Ubuntu/Windows × Python 3.10/3.12 四个 job 全部 `success`。
+- [x] Ubuntu/Python 3.10 全量测试日志：**48 passed**。
+- [x] 本轮 CI 覆盖 OS 级作业锁、活跃进程互斥、终止子进程后恢复 RUNNING 作业、SQLite 10 秒 busy timeout/短暂写锁等待，以及当时已纳入的帧级/最终阶段取消测试。
+- [ ] 后续加入的“取消与 resume 状态更新竞态”“项目暂停时取消”“磁盘满异常注入”“500 帧基准”“retry_failed 作业锁与终态保护”不属于 run `49416448066` 的验证范围，必须等待更新后的 run。
+
+
+### 最新代码验证任务（2026-12-15）
+- [x] `retry_failed` 作业锁、取消意图优先级和 CANCELLED/COMPLETED 终态保护已提交；相关回归测试已加入 `tests/test_frameops.py`。
+- [x] 最新代码测试提交 `51ebf4ddf79a8f9632e17ac7522d680bb341e348` 已触发 GitHub Actions run `49417335714`。
+- [ ] run `49417335714` 当前四个 jobs 均为 `queued`：Ubuntu/Python 3.10、Ubuntu/Python 3.12、Windows/Python 3.10、Windows/Python 3.12；尚无最新代码的 CI 通过结论。
+- [ ] run `49417335714` 完成后必须核对四个 job 及全量测试日志，并将结果追加到本文件。
+
+
+### 2026-12-15 — 空闲作业即时取消与领取边界竞态
+- [x] 修复 Runner 原子领取失败时的取消处理：在同一 SQLite 连接/事务中终结 `CANCELLED`，不再嵌套打开第二个写连接，避免 SQLite 自锁/写锁冲突。
+- [x] 新增“作业读取后、原子领取前收到取消”的回归测试，确认不会处理任何帧且最终状态为 `CANCELLED`。
+- [x] `cancel_job` 对非运行中作业（READY/PAUSED/FAILED）立即原子设置 `CANCELLED`；对 RUNNING 作业只记录取消请求，由 Runner 在安全帧边界/最终提交阶段处理。
+- [x] 新增空闲 FAILED 作业取消立即终结测试，并调整项目暂停状态下取消的测试。
+- [ ] 本轮新增测试尚待最新 Ubuntu/Windows × Python 3.10/3.12 CI 运行验证。
+
+
+### 2026-12-15 — 帧批次导入数据库原子性修复
+- [x] 修复 `import_frame_batch` 的分阶段提交缺陷：此前先写入 `frames` 并修改 `shots`，之后才创建 manifest/preview 与 `frame_batches` 记录；若后续步骤失败，会留下孤立帧记录并错误修改 Shot FPS/范围。
+- [x] 现在先完成文件复制、哈希校验、manifest 与 preview，再在单个 SQLite 事务中写入全部 `frames`、更新 `shots`、写入 `frame_batches`。
+- [x] 新增数据库注册阶段故障注入测试：模拟插入 `frame_batches` 失败，验证 frames/batches 均回滚、Shot FPS 不变、源文件保留、项目工作区不残留复制帧。
+- [ ] 新导入事务回归测试尚待最新 CI 矩阵验证。
+
+
+### 2026-12-15 — Windows 文件锁初始化字节修正
+- [x] 修正 Windows `msvcrt.locking` 锁文件初始化字节，明确写入单个 NUL 字节后再锁定首字节，避免写入字面反斜杠字符序列。
+- [ ] Windows/Python 3.10 与 3.12 CI 将验证本次修正；最新完整矩阵 run `49418640773` 仍处于排队状态，后续提交也会触发新的 run。
+
+
+### 2026-12-15 — Windows 锁文件字节回归测试
+- [x] 新增 Windows 专属测试：在真实 Windows CI 中获取并释放作业锁后，检查 `.frameops-locks/*.lock` 文件内容恰好为一个 NUL 字节；Ubuntu 上按平台跳过。
+- [x] 测试已提交，确保 Windows 3.10/3.12 矩阵能直接验证 `msvcrt.locking` 的一字节锁文件初始化。
+- [ ] 最新代码测试提交 `9fe7b5c29d01f19243c5892b1ff0c643a16b6ef9` 的四项 CI 结果待确认。
+
+
+### 最新 CI 触发记录 — 2026-12-15
+- [x] 包含 Windows 单字节锁文件回归测试的提交 `9fe7b5c29d01f19243c5892b1ff0c643a16b6ef9` 已触发 run `49418815273`。
+- [ ] run `49418815273` 四个 Ubuntu/Windows × Python 3.10/3.12 jobs 在最近一次检查时均为 `queued`；等待执行并逐项核对测试日志。
+- [ ] 早先 run `49418640773` 同样仍为 queued；最终验收以最新代码 run `49418815273` 或之后针对最新提交的 run 为准。
+- [x] PR #2 描述已同步新增的原子导入、取消/重试安全、Windows 锁文件测试与当前 CI 证据；PR 继续保持 Open，未合并。
+
+
+### 2026-12-15 — FrameOps 与帧资产版本生命周期整合（CI 待验证）
+- [x] 帧批次导入现在为每张帧图创建独立的 assets 记录，类型为 FRAME，并关联 project_id、shot_id、文件路径、SHA-256 和初始版本号。
+- [x] 同一事务内写入 frames.asset_id、assets 和 asset_versions，避免帧记录与资产版本记录部分成功。
+- [x] 批次回滚时仅按该批次帧的 shot_id + frame_no + path 精确删除帧记录，不触碰其他路径/版本；关联资产保留为 ARCHIVED，资产与版本路径同步指向归档目录，哈希和版本历史保留。
+- [x] 扩展测试覆盖帧资产关联、初始版本/哈希记录、归档回滚后资产版本仍可定位，以及导入事务失败时资产和版本记录一并回滚。
+- [ ] 本次代码与测试提交后需通过最新 Ubuntu/Windows × Python 3.10/3.12 全量 CI；在完成前不标记验收通过。
+- [ ] 后续仍需补充资产修订后恢复指定历史版本的显式 API，以及 Shot FPS/范围在批次回滚时的历史元数据恢复策略。
+
+
+### Latest CI after frame-asset lifecycle integration — 2026-12-15
+- [x] Frame asset lifecycle code, regression tests, HANDOVER, TEST-REPORT and ACCEPTANCE have been committed to the feature branch.
+- [x] Newest PR workflow run for current head ee8a3c282f56eb2d64acca5a2d30417e2ccdc187 is 49420482548.
+- [ ] Run 49420482548 is queued; all four Ubuntu/Windows × Python 3.10/3.12 cells must complete before the new asset lifecycle is accepted.
+- [ ] PR #2 remains open. User has authorized merging, but the merge is deferred until the latest required CI is green; no checks are bypassed.
+
+
+### CI head synchronization correction — 2026-12-15
+- [x] After the previous handover/PR metadata commit, GitHub created a new head commit: ebe1b033255230fa15f97f6fb2f55a05a2f7334e.
+- [x] Current-head PR workflow run is 49420540371; push workflow run is 49420530028.
+- [ ] Both runs were queued at last check; the four-cell Ubuntu/Windows × Python 3.10/3.12 matrix has not completed.
+- [ ] Earlier run 49420482548 is superseded for final acceptance because the PR head advanced afterward.
+
+
+### 2026-12-15 — 可逆帧批次与历史资产版本恢复（CI 待验证）
+- [x] 数据库增加 frame_batches.previous_fps / previous_frame_start / previous_frame_end，并提供对既有 SQLite 数据库的增量迁移；旧数据库无需删除或重建。
+- [x] 新导入批次在同一事务中记录导入前 Shot FPS/帧范围，供后续准确回滚。
+- [x] 批次回滚采用 LIFO 顺序：若存在更晚导入且仍为 IMPORTED 的批次，则拒绝回滚较旧批次，提示先回滚更新的批次。
+- [x] 回滚事务使用 SQLite BEGIN IMMEDIATE 再次检查批次顺序和 Shot 元数据，避免检查与提交之间被其他写入竞态覆盖。
+- [x] 仅当 Shot 当前 FPS/帧范围仍等于本批次导入后的值时才允许回滚；若用户后来手动修改，则拒绝覆盖。
+- [x] 合法回滚会恢复本批次导入前的 FPS/帧范围；逐层回滚多个批次可依次恢复每一层历史状态。
+- [x] 若帧资产在导入后创建了新版本，批次归档只迁移原始批次文件的版本路径，保留当前修订版本的路径/哈希，不把资产当前指针错误改回旧文件。
+- [x] 新增 Studio.restore_asset_version 与 CLI asset-restore：检查锁定状态、历史版本是否存在、文件是否存在及 SHA-256 是否匹配；恢复动作以递增版本号新增历史记录，不回退版本序号、不覆盖文件。
+- [x] 新增回归测试：连续批次 LIFO 回滚及 Shot 元数据恢复、人工改动保护、修订资产的归档路径保护、历史版本哈希/锁定/缺失保护、旧数据库增量迁移、CLI 参数解析。
+- [ ] 当前代码与测试提交后的 Ubuntu/Windows × Python 3.10/3.12 全量 CI 尚未完成；不得提前标记通过。
+- [ ] 旧版批次在迁移前没有 previous_* 值，因此不能自动恢复当时的 Shot 前态；回滚旧批次时保留现有 Shot 元数据，不猜测恢复值。
+
+
+### 2026-12-15 — 导入/回滚/资产恢复并发边界复核（CI 待验证）
+- [x] 帧批次登记在写入帧/资产/版本数据前获取 SQLite BEGIN IMMEDIATE，并重新读取 Shot 快照、项目状态及现有帧号。
+- [x] 若文件准备期间 Shot 元数据或项目控制状态改变，拒绝提交并清理临时批次目录，避免将过期快照写入新批次。
+- [x] 若另一个并发操作已导入相同指纹批次，返回 ALREADY_IMPORTED 并清理重复准备目录。
+- [x] 批次回滚在文件归档后、数据库修改前再次取得写事务锁，并重查项目状态、批次状态、最新批次顺序和 Shot 当前元数据；若期间状态变化则将目录移回原处。
+- [x] 历史资产恢复在写事务中重新检查资产锁定状态、当前版本号和目标历史版本记录，避免并发修订被旧快照覆盖。
+- [x] 新增测试覆盖文件准备期间 Shot 元数据发生变化时拒绝导入，并确认不会留下帧、资产、批次或工作区临时文件。
+- [ ] 上述并发边界补丁尚待最新 Ubuntu/Windows × Python 3.10/3.12 CI 验证。
+
+
+### CI 队列治理 — 2026-12-15
+- [x] .github/workflows/tests.yml 增加 concurrency group，按 workflow/event/ref 分组，并启用 cancel-in-progress。
+- [x] 同一分支同一事件的新提交会替代过期排队/运行的旧矩阵，减少多次逐文件提交导致的重复 CI 积压。
+- [x] 测试矩阵仍严格为 Ubuntu + Windows × Python 3.10/3.12；没有加入 macOS。
+- [ ] 本次 workflow 变更后必须核对当前 HEAD 的 push 与 PR Actions 状态；过期 run 的取消不等于最新 run 通过。
+
+
+### CI 触发去重策略补充 — 2026-12-15
+- [x] Feature 分支不再同时触发 push 和 pull_request 两套相同矩阵；feature 分支通过 PR 事件验证，main 分支在合并后的 push 事件验证。
+- [x] Ubuntu/Windows × Python 3.10/3.12 矩阵保持不变；macOS 仍不参与 CI。
+- [ ] 当前 PR run 49422033363 对应头提交 35eba526cabc858a1b57c726d0b19a054afe12da，仍为 queued；四项 job 未完成。
