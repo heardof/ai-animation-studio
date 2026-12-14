@@ -81,3 +81,5 @@ The GitHub Actions matrix is now limited to Ubuntu and Windows on Python 3.10 an
 ## CI regression and correction — 2026-12-15
 
 The first run after adding the atomic claim (`49415629792`) exposed two failures on Ubuntu/Python 3.10: pre-start cancellation was rejected instead of finalized, and the new test unpacked the four-value fixture incorrectly. Both were corrected in subsequent commits: pending cancellation is now finalized to CANCELLED before claim, and the fixture unpacking is corrected. A new CI run is required; no pass is claimed yet.
+
+Corrected commits triggered fresh GitHub Actions run `49415743723` with four Ubuntu/Windows × Python 3.10/3.12 jobs. At report update time the run was queued; results are pending.
