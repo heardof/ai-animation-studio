@@ -457,3 +457,17 @@
 - [x] Current-head PR workflow run is 49420540371; push workflow run is 49420530028.
 - [ ] Both runs were queued at last check; the four-cell Ubuntu/Windows × Python 3.10/3.12 matrix has not completed.
 - [ ] Earlier run 49420482548 is superseded for final acceptance because the PR head advanced afterward.
+
+
+### 2026-12-15 — 可逆帧批次与历史资产版本恢复（CI 待验证）
+- [x] 数据库增加 frame_batches.previous_fps / previous_frame_start / previous_frame_end，并提供对既有 SQLite 数据库的增量迁移；旧数据库无需删除或重建。
+- [x] 新导入批次在同一事务中记录导入前 Shot FPS/帧范围，供后续准确回滚。
+- [x] 批次回滚采用 LIFO 顺序：若存在更晚导入且仍为 IMPORTED 的批次，则拒绝回滚较旧批次，提示先回滚更新的批次。
+- [x] 回滚事务使用 SQLite BEGIN IMMEDIATE 再次检查批次顺序和 Shot 元数据，避免检查与提交之间被其他写入竞态覆盖。
+- [x] 仅当 Shot 当前 FPS/帧范围仍等于本批次导入后的值时才允许回滚；若用户后来手动修改，则拒绝覆盖。
+- [x] 合法回滚会恢复本批次导入前的 FPS/帧范围；逐层回滚多个批次可依次恢复每一层历史状态。
+- [x] 若帧资产在导入后创建了新版本，批次归档只迁移原始批次文件的版本路径，保留当前修订版本的路径/哈希，不把资产当前指针错误改回旧文件。
+- [x] 新增 Studio.restore_asset_version 与 CLI asset-restore：检查锁定状态、历史版本是否存在、文件是否存在及 SHA-256 是否匹配；恢复动作以递增版本号新增历史记录，不回退版本序号、不覆盖文件。
+- [x] 新增回归测试：连续批次 LIFO 回滚及 Shot 元数据恢复、人工改动保护、修订资产的归档路径保护、历史版本哈希/锁定/缺失保护、旧数据库增量迁移、CLI 参数解析。
+- [ ] 当前代码与测试提交后的 Ubuntu/Windows × Python 3.10/3.12 全量 CI 尚未完成；不得提前标记通过。
+- [ ] 旧版批次在迁移前没有 previous_* 值，因此不能自动恢复当时的 Shot 前态；回滚旧批次时保留现有 Shot 元数据，不猜测恢复值。
