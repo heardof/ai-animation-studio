@@ -150,3 +150,8 @@ Cancellation of an idle READY/PAUSED/FAILED job now immediately transitions it t
 ### Atomic frame-batch registration
 
 Frame import previously committed `frames` rows and Shot FPS/range before writing the manifest and `frame_batches` record. A later filesystem or database error could leave orphaned rows and mutated Shot metadata. Import now prepares copied files, manifest and previews first, then inserts all frame rows, updates Shot metadata and inserts the batch record in one SQLite transaction. A fault-injection test verifies complete rollback and preservation of source files. CI pending.
+
+
+### Windows lock-file initialization
+
+Corrected the Windows lock-file bootstrap to write a single NUL byte before locking byte zero with `msvcrt.locking`. The latest full matrix run `49418640773` was queued at the time of this note; Windows 3.10/3.12 execution remains pending.
