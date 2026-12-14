@@ -59,3 +59,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Re-run all Ubuntu/Windows × Python 3.10/3.12 CI jobs after these corrections; acceptance remains pending.
 
 - [ ] Corrected code is being re-tested in GitHub Actions run `49415743723` (four Ubuntu/Windows × Python 3.10/3.12 jobs; queued at update time).
+
+
+## FrameOps process recovery and SQLite contention — validation pending
+
+- [x] Add OS-level per-job runner lock (POSIX `flock`, Windows `msvcrt.locking`).
+- [x] Require lock acquisition before stale `RUNNING` recovery; live processes cannot be pre-empted by another resume command.
+- [x] Preserve cancellation requests during recovery.
+- [x] Set explicit SQLite busy timeout to 10 seconds.
+- [x] Add subprocess termination/recovery and short SQLite writer-lock waiting regression tests.
+- [ ] Pass updated Ubuntu/Windows × Python 3.10/3.12 CI before accepting the feature.
+- [ ] Disk-full behavior, long-running frame edge cases, multi-process pause/cancel races, and large-batch performance/memory remain unaccepted.
+- [ ] Network-mounted workspace locking has not been tested.
