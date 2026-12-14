@@ -98,3 +98,8 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Add synthetic 500-frame bounded-processing test with memory/time regression ceilings.
 - [ ] Pass full Ubuntu/Windows × Python 3.10/3.12 CI.
 - [ ] Physical disk exhaustion and production-resolution batch benchmarks remain open; synthetic tests do not replace them.
+
+
+### Current CI gate
+- [x] Earlier atomic-runner baseline runs `49415743723` and `49415840242`: all four requested matrix cells succeeded (44 passed in checked Ubuntu logs).
+- [ ] Expanded process recovery / cancellation / SQLite / disk-fault / 500-frame tests: latest run `49416927547`, queued at last check. Do not accept until all four cells pass.
