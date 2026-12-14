@@ -309,3 +309,6 @@ Earlier atomic runner-claim checks passed in all four CI cells (runs `4941574372
 
 
 Failed-frame retries are serialized by the same per-job OS lock as normal runs and recovery. Cancelled and completed jobs cannot be revived through `frame-ops-retry`.
+
+
+A pending cancellation request takes precedence over failed-frame retry. The job is finalized as `CANCELLED` and failed checkpoint evidence is left unchanged.
