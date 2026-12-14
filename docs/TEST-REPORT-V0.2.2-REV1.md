@@ -83,3 +83,13 @@ The GitHub Actions matrix is now limited to Ubuntu and Windows on Python 3.10 an
 The first run after adding the atomic claim (`49415629792`) exposed two failures on Ubuntu/Python 3.10: pre-start cancellation was rejected instead of finalized, and the new test unpacked the four-value fixture incorrectly. Both were corrected in subsequent commits: pending cancellation is now finalized to CANCELLED before claim, and the fixture unpacking is corrected. A new CI run is required; no pass is claimed yet.
 
 Corrected commits triggered fresh GitHub Actions run `49415743723` with four Ubuntu/Windows × Python 3.10/3.12 jobs. At report update time the run was queued; results are pending.
+
+
+## FrameOps process crash recovery and SQLite contention — 2026-12-15
+
+- Added per-job OS advisory lock files. POSIX uses `flock`; Windows uses `msvcrt.locking`. The lock is held for the full bounded run and is released by the operating system when the process exits.
+- `resume_job` now acquires the same lock before recovering a persisted `RUNNING` state. A live runner holding the lock cannot be taken over; after a crashed process releases the lock, pending checkpoints can be resumed.
+- User cancellation intent is preserved during recovery. A pending cancellation is finalized as `CANCELLED` rather than cleared.
+- SQLite connections now set a 10-second busy timeout explicitly.
+- Added subprocess-termination recovery and short writer-lock waiting tests. These commits are awaiting the updated CI matrix; this report does not yet claim they pass.
+- The lock strategy is intended for a local workspace/database. Network filesystems and shared-folder lock semantics remain unverified.
