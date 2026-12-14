@@ -23,7 +23,7 @@ Therefore, 25 passed is a patch-level isolated result, not an integrated reposit
 - Review all source changes and run the complete upstream test suite.
 - Run `git diff --check` and CLI smoke tests.
 - Test interruption/restart, SQLite lock contention, low disk space, pause/cancel/user-override races, and large batches.
-- Validate Windows, macOS, and Linux.
+- Validate Windows and Linux (macOS is out of scope per user direction).
 - Validate real OpenToonz import/save/reopen/playback separately; this patch does not write OpenToonz scenes or execute FPS conversion.
 
 
@@ -49,10 +49,10 @@ Workflow run: `49414169499` (commit `04b5e502a550b7f6c9c1d6c2ca4a88abebe3e7e8`).
 
 - Ubuntu / Python 3.12: **success** — package installation, compileall, and full `python -m pytest -q` completed successfully.
 - Ubuntu / Python 3.10: **success** — compileall and full test suite completed successfully.
-- Windows / Python 3.10: in progress; Windows / Python 3.12: test suite in progress.
-- macOS / Python 3.10 and 3.12: queued at the time of this report update.
+- Windows / Python 3.10: **success** — full test suite completed successfully.
+- Windows / Python 3.12: **success** — full test suite completed successfully.
 
-Four of six matrix cells have now passed. Each completed cell reported **43 passed**; both macOS jobs remain queued. Cross-platform matrix acceptance remains pending until all six jobs finish successfully.
+All four Ubuntu/Windows matrix cells passed; each reported **43 passed**. macOS is excluded from the supported CI matrix by user direction.
 
 
 Runtime version reporting and CLI help text were subsequently updated to 0.2.2 in follow-up commits. Those later commits did not yet have a separate Actions run visible when this report was revised.
@@ -63,4 +63,9 @@ Runtime version reporting and CLI help text were subsequently updated to 0.2.2 i
 - Ubuntu / Python 3.12: **43 passed**.
 - Windows / Python 3.10: **43 passed**.
 - Windows / Python 3.12: **43 passed**.
-- macOS / Python 3.10 and 3.12: queued at the latest poll.
+- macOS: intentionally excluded from CI by user direction.
+
+
+## CI scope change — 2026-12-15
+
+The GitHub Actions matrix is now limited to Ubuntu and Windows on Python 3.10 and 3.12 (four jobs total). macOS jobs are intentionally not part of this project's requested validation scope. The prior run #9 already passed all four Ubuntu/Windows cells (43 passed each); a fresh run using the updated workflow configuration is required to confirm the new workflow commit.
