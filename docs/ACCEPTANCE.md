@@ -33,7 +33,8 @@ V0.2.0 的只读场景检查与映射计划代码达到本版本范围；OpenToo
 - [x] CLI entry points and focused automated tests added.
 
 ### Not yet accepted
-- [ ] Execute the new FrameOps tests and the complete upstream suite in a clean checkout.
+- [x] Clean GitHub Actions checkout: full suite **43 passed** on Ubuntu/Python 3.10, Ubuntu/Python 3.12, Windows/Python 3.10 and Windows/Python 3.12.
+- [ ] macOS/Python 3.10 and 3.12 matrix jobs are still queued; wait for both to finish.
 - [ ] Run interruption/restart, SQLite lock contention, disk-full and multi-process race tests.
 - [ ] Large-batch performance and memory tests.
 - [ ] Windows / macOS / Linux validation.
