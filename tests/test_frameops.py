@@ -411,3 +411,65 @@ def test_synthetic_500_frame_batch_memory_and_resume_baseline(tmp_path):
     assert result["verified_frames"] == 500
     assert peak < 128 * 1024 * 1024
     assert elapsed < 30
+
+
+def test_retry_failed_cannot_mutate_while_another_process_owns_job(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a", batch_size=25)
+    with studio.db.connect() as con:
+        con.execute(
+            "UPDATE frame_ops_checkpoints SET status='FAILED' WHERE job_id=? AND frame_no=1",
+            (job["id"],),
+        )
+        con.execute(
+            "UPDATE frame_ops_jobs SET status='FAILED',failed_frames=1 WHERE id=?",
+            (job["id"],),
+        )
+
+    context = multiprocessing.get_context("spawn")
+    started = context.Event()
+    process = context.Process(
+        target=_crash_holding_job_lock,
+        args=(str(studio.db.path), job["id"], started),
+    )
+    process.start()
+    try:
+        assert started.wait(10), "child runner did not acquire the job lock"
+        with pytest.raises(FrameOpsError, match="already being processed"):
+            retry_failed(studio, job["id"], frame_no=1)
+        checkpoint = studio.db.one(
+            "SELECT status FROM frame_ops_checkpoints WHERE job_id=? AND frame_no=1",
+            (job["id"],),
+        )
+        assert checkpoint["status"] == "FAILED"
+    finally:
+        process.terminate()
+        process.join(10)
+        if process.is_alive():
+            process.kill()
+            process.join(5)
+
+    result = retry_failed(studio, job["id"], frame_no=1)
+    assert result["status"] == "COMPLETED"
+    assert result["verified_frames"] == 2
+
+
+def test_cancelled_job_cannot_be_revived_by_retry_failed(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    with studio.db.connect() as con:
+        con.execute(
+            "UPDATE frame_ops_checkpoints SET status='FAILED' WHERE job_id=? AND frame_no=1",
+            (job["id"],),
+        )
+        con.execute(
+            "UPDATE frame_ops_jobs SET status='CANCELLED',failed_frames=1 WHERE id=?",
+            (job["id"],),
+        )
+    with pytest.raises(FrameOpsError, match="Cancelled jobs cannot be retried"):
+        retry_failed(studio, job["id"], frame_no=1)
+    checkpoint = studio.db.one(
+        "SELECT status FROM frame_ops_checkpoints WHERE job_id=? AND frame_no=1",
+        (job["id"],),
+    )
+    assert checkpoint["status"] == "FAILED"
