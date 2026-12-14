@@ -286,3 +286,8 @@ A FrameOps job is claimed through a conditional SQLite state update before a bat
 FrameOps cancellation behavior: if a cancellation request already exists before a batch starts, the runner finalizes the job as `CANCELLED` without claiming or processing any frame. Requests arriving during execution are observed at frame boundaries. The atomic runner-claim regression is still awaiting a clean CI pass.
 
 Latest FrameOps runner-claim/cancellation fixes are under CI validation in GitHub Actions run `49415743723` (Ubuntu/Windows × Python 3.10/3.12).
+
+
+### FrameOps process ownership and recovery
+
+FrameOps holds an OS-level lock per job while a runner is active (`flock` on POSIX and `msvcrt.locking` on Windows). A second process cannot run or resume the same job while that lock is held. If a process exits unexpectedly, the OS releases the lock; `frame-ops-resume` can then recover the persisted `RUNNING` job and continue from committed frame checkpoints. A frame interrupted before its checkpoint commit is verified again from the beginning. SQLite connections use a 10-second busy timeout. This locking approach has not yet been verified on network filesystems/shared folders.
