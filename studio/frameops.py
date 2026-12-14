@@ -328,6 +328,15 @@ def resume_job(studio, job_id: str, batch_size: int | None = None) -> dict:
             raise PermissionError("Project is paused, under user control, cancelled or blocked")
         if job["status"] == "CANCELLED":
             raise FrameOpsError("Cancelled jobs cannot be resumed; create a new verification job")
+        if job["cancel_requested"]:
+            with studio.db.connect() as con:
+                con.execute(
+                    "UPDATE frame_ops_jobs SET status='CANCELLED',updated_at=? WHERE id=? AND cancel_requested=1",
+                    (now(), job_id),
+                )
+            log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancelled", "frame_ops_job", job_id,
+                      {"recovered_cancel_request": True})
+            return get_job(studio, job_id)
         if job["status"] not in {"READY", "PAUSED", "RUNNING"}:
             raise FrameOpsError(
                 f"Job cannot be resumed from {job['status']}; retry failed frames instead"
