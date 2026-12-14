@@ -494,3 +494,13 @@
 - [x] Feature 分支不再同时触发 push 和 pull_request 两套相同矩阵；feature 分支通过 PR 事件验证，main 分支在合并后的 push 事件验证。
 - [x] Ubuntu/Windows × Python 3.10/3.12 矩阵保持不变；macOS 仍不参与 CI。
 - [ ] 当前 PR run 49422033363 对应头提交 35eba526cabc858a1b57c726d0b19a054afe12da，仍为 queued；四项 job 未完成。
+
+
+## PR #2 合并记录 — 2026-12-15
+- [x] PR #2 已由仓库所有者授权并成功 Squash Merge 至 main。
+- [x] 合并提交：f9356ad2727865863a1a52becbe3d1075707e2a5。
+- [x] 主分支已核实指向该合并提交；PR 状态为 CLOSED / MERGED。
+- [ ] 合并前最新 PR-head Actions run 49422130436 在合并时为 queued，不能记作通过。
+- [ ] 合并后的 main push workflow 需完成 Ubuntu/Windows × Python 3.10/3.12 四个 job，并检查全量测试日志；其结果以 GitHub Actions 最新 main run 为准。
+- [ ] 仍开放的工程验收：真实 FPS 转换执行器及备份/回滚、物理磁盘耗尽、生产分辨率/大批次性能、网络文件系统锁验证、Windows/Linux 手工实机 CLI 验收、真实 OpenToonz 场景读写。
+- [ ] 旧版批次因迁移前没有 previous_* 快照，无法推断当时 Shot 前态；回滚旧批次时保留当前 Shot 元数据。
