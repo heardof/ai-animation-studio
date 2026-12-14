@@ -416,3 +416,8 @@
 - [x] 现在先完成文件复制、哈希校验、manifest 与 preview，再在单个 SQLite 事务中写入全部 `frames`、更新 `shots`、写入 `frame_batches`。
 - [x] 新增数据库注册阶段故障注入测试：模拟插入 `frame_batches` 失败，验证 frames/batches 均回滚、Shot FPS 不变、源文件保留、项目工作区不残留复制帧。
 - [ ] 新导入事务回归测试尚待最新 CI 矩阵验证。
+
+
+### 2026-12-15 — Windows 文件锁初始化字节修正
+- [x] 修正 Windows `msvcrt.locking` 锁文件初始化字节，明确写入单个 NUL 字节后再锁定首字节，避免写入字面反斜杠字符序列。
+- [ ] Windows/Python 3.10 与 3.12 CI 将验证本次修正；最新完整矩阵 run `49418640773` 仍处于排队状态，后续提交也会触发新的 run。
