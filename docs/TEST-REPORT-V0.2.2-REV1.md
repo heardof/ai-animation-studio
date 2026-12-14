@@ -93,3 +93,8 @@ Corrected commits triggered fresh GitHub Actions run `49415743723` with four Ubu
 - SQLite connections now set a 10-second busy timeout explicitly.
 - Added subprocess-termination recovery and short writer-lock waiting tests. These commits are awaiting the updated CI matrix; this report does not yet claim they pass.
 - The lock strategy is intended for a local workspace/database. Network filesystems and shared-folder lock semantics remain unverified.
+
+
+### Cancellation finalization race — 2026-12-15
+
+Batch finalization now makes a single conditional SQLite update that chooses `CANCELLED` whenever `cancel_requested=1`, preventing a late cancellation request from being overwritten by `COMPLETED`. Added regression coverage for cancellation during the last frame and for preserving a pending cancellation request while recovering a stale `RUNNING` job. The tests are committed; CI is pending.
