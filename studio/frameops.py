@@ -623,11 +623,11 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
             raise FrameOpsError(f"Source frame hash mismatch: {path}")
         source_paths.append(path)
     source_numbers = [int(item["frame_no"]) for item in source_items]
-    number_placeholders = ",".join("?" for _ in source_numbers)
-    source_rows = studio.db.rows(
-        f"SELECT * FROM frames WHERE shot_id=? AND frame_no IN ({number_placeholders}) ORDER BY frame_no",
-        (source_batch["shot_id"], *source_numbers),
+    source_number_set = set(source_numbers)
+    all_shot_rows = studio.db.rows(
+        "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (source_batch["shot_id"],)
     )
+    source_rows = [row for row in all_shot_rows if int(row["frame_no"]) in source_number_set]
     source_rows_by_no = {int(row["frame_no"]): row for row in source_rows}
     if len(source_rows_by_no) != len(source_items):
         raise FrameOpsError("Database frame rows do not match the source batch manifest")
@@ -639,15 +639,14 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
                             len(source_items), int(plan["source_fps"]), int(plan["target_fps"]), plan["strategy"]
                         ))))
     )
-    collisions = studio.db.rows(
-        f"SELECT frame_no FROM frames WHERE shot_id=? AND frame_no IN ({','.join('?' for _ in output_numbers_preview)}) "
-        f"AND frame_no NOT IN ({number_placeholders})",
-        (source_batch["shot_id"], *output_numbers_preview, *source_numbers),
-    )
+    other_frame_numbers = {
+        int(row["frame_no"]) for row in all_shot_rows
+        if int(row["frame_no"]) not in source_number_set
+    }
+    collisions = sorted(set(output_numbers_preview).intersection(other_frame_numbers))
     if collisions:
         raise FrameOpsError(
-            "FPS output frame numbers collide with another active batch: "
-            + str(sorted(int(row["frame_no"]) for row in collisions))
+            "FPS output frame numbers collide with another active batch: " + str(collisions)
         )
     source_assets = []
     for item, path in zip(source_items, source_paths):
@@ -803,19 +802,26 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
             ).fetchone()
             if pending_job:
                 raise FrameOpsError(f"FrameOps job {pending_job['id']} became active during FPS conversion")
-            current_frames = con.execute(
-                f"SELECT * FROM frames WHERE shot_id=? AND frame_no IN ({number_placeholders}) ORDER BY frame_no",
-                (plan["shot_id"], *source_numbers),
-            ).fetchall()
-            if [dict(row) for row in current_frames] != source_rows_snapshot:
+            current_all_frames = [
+                dict(row) for row in con.execute(
+                    "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (plan["shot_id"],)
+                ).fetchall()
+            ]
+            current_frames = [
+                row for row in current_all_frames if int(row["frame_no"]) in source_number_set
+            ]
+            if current_frames != source_rows_snapshot:
                 raise FrameOpsError("Source frame records changed while FPS output files were being prepared")
-            collisions = con.execute(
-                f"SELECT frame_no FROM frames WHERE shot_id=? AND frame_no IN ({','.join('?' for _ in output_numbers)}) "
-                f"AND frame_no NOT IN ({number_placeholders})",
-                (plan["shot_id"], *output_numbers, *source_numbers),
-            ).fetchall()
+            current_other_numbers = {
+                int(row["frame_no"]) for row in current_all_frames
+                if int(row["frame_no"]) not in source_number_set
+            }
+            collisions = sorted(set(output_numbers).intersection(current_other_numbers))
             if collisions:
-                raise FrameOpsError("FPS output frame numbers were claimed by another batch during preparation")
+                raise FrameOpsError(
+                    "FPS output frame numbers were claimed by another batch during preparation: "
+                    + str(collisions)
+                )
             for asset_snapshot in source_assets:
                 current_asset = con.execute(
                     "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
@@ -1031,22 +1037,28 @@ def rollback_fps_conversion(studio, plan_id: str) -> dict:
             if active:
                 raise FrameOpsError(f"FrameOps job {active['id']} is active")
             output_numbers = [int(row["frame_no"]) for row in backup["output_frames"]]
-            output_placeholders = ",".join("?" for _ in output_numbers)
-            current_output_rows = con.execute(
-                f"SELECT * FROM frames WHERE shot_id=? AND frame_no IN ({output_placeholders}) ORDER BY frame_no",
-                (plan["shot_id"], *output_numbers),
-            ).fetchall()
-            if [dict(row) for row in current_output_rows] != backup["output_frames"]:
+            output_number_set = set(output_numbers)
+            current_all_frames = [
+                dict(row) for row in con.execute(
+                    "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (plan["shot_id"],)
+                ).fetchall()
+            ]
+            current_output_rows = [
+                row for row in current_all_frames if int(row["frame_no"]) in output_number_set
+            ]
+            if current_output_rows != backup["output_frames"]:
                 raise FrameOpsError("Converted frame rows changed after FPS conversion")
-            source_numbers = [int(row["frame_no"]) for row in backup["source_frames"]]
-            source_placeholders = ",".join("?" for _ in source_numbers)
-            conflicts = con.execute(
-                f"SELECT frame_no FROM frames WHERE shot_id=? AND frame_no IN ({source_placeholders}) "
-                f"AND frame_no NOT IN ({output_placeholders})",
-                (plan["shot_id"], *source_numbers, *output_numbers),
-            ).fetchall()
+            source_numbers = {int(row["frame_no"]) for row in backup["source_frames"]}
+            other_frame_numbers = {
+                int(row["frame_no"]) for row in current_all_frames
+                if int(row["frame_no"]) not in output_number_set
+            }
+            conflicts = sorted(source_numbers.intersection(other_frame_numbers))
             if conflicts:
-                raise FrameOpsError("Original frame numbers were reused after conversion; rollback cannot safely restore")
+                raise FrameOpsError(
+                    "Original frame numbers were reused after conversion; rollback cannot safely restore: "
+                    + str(conflicts)
+                )
             for asset_snapshot in backup["source_assets"]:
                 current_asset = con.execute(
                     "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
