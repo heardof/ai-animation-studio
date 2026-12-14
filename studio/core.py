@@ -164,10 +164,27 @@ class Studio:
         digest = sha256_file(source)
         if historical["sha256"] and digest != historical["sha256"]:
             raise ValueError("Historical asset file hash does not match its version record")
-        restored_version = asset["version"] + 1
         timestamp = now()
         change_reason = (reason or "").strip() or f"Restored from historical version {requested_version}"
         with self.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current_asset = con.execute(
+                "SELECT version,locked FROM assets WHERE id=?", (asset_id,)
+            ).fetchone()
+            current_history = con.execute(
+                "SELECT path,sha256 FROM asset_versions WHERE asset_id=? AND version=?",
+                (asset_id, requested_version),
+            ).fetchone()
+            if not current_asset:
+                raise ValueError("Asset not found")
+            if current_asset["locked"]:
+                raise PermissionError("USER_LOCKED asset cannot be restored; unlock explicitly first")
+            if current_asset["version"] != asset["version"]:
+                raise ValueError("Asset version changed during restore; reload the asset and retry")
+            if (not current_history or current_history["path"] != historical["path"]
+                    or current_history["sha256"] != historical["sha256"]):
+                raise ValueError("Historical version record changed during restore; reload and retry")
+            restored_version = current_asset["version"] + 1
             con.execute(
                 "UPDATE assets SET path=?,version=?,sha256=?,status='REVIEWING',updated_at=? WHERE id=?",
                 (str(source), restored_version, digest, timestamp, asset_id),
