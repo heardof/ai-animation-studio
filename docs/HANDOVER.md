@@ -488,3 +488,9 @@
 - [x] 同一分支同一事件的新提交会替代过期排队/运行的旧矩阵，减少多次逐文件提交导致的重复 CI 积压。
 - [x] 测试矩阵仍严格为 Ubuntu + Windows × Python 3.10/3.12；没有加入 macOS。
 - [ ] 本次 workflow 变更后必须核对当前 HEAD 的 push 与 PR Actions 状态；过期 run 的取消不等于最新 run 通过。
+
+
+### CI 触发去重策略补充 — 2026-12-15
+- [x] Feature 分支不再同时触发 push 和 pull_request 两套相同矩阵；feature 分支通过 PR 事件验证，main 分支在合并后的 push 事件验证。
+- [x] Ubuntu/Windows × Python 3.10/3.12 矩阵保持不变；macOS 仍不参与 CI。
+- [ ] 当前 PR run 49422033363 对应头提交 35eba526cabc858a1b57c726d0b19a054afe12da，仍为 queued；四项 job 未完成。
