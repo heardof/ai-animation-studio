@@ -231,9 +231,9 @@
 ### 本次 GitHub 同步状态
 - [x] GitHub App 安装已检测到，账户为 `heardof`，仓库选择范围为 all。
 - [x] 成功创建分支 `feature/v0.2.2-frameops-handover`。
-- [ ] FrameOps 源码补丁尚未同步到该分支。
-- [ ] HANDOVER 更新提交尚待写入及验证。
-- [ ] Pull Request 尚未创建。
+- [ ] FrameOps 源码补丁尚未同步到该分支（本轮已核验本地 ZIP，尚未提交源文件）。
+- [x] HANDOVER 更新已提交到源码准备分支；详见第 10 节。
+- [x] 文档同步 PR #1 已创建（尚未确认合并）；源码 PR 需待代码真正同步后创建。
 
 ## 9. 后续版本必须完成的阶段门禁
 
