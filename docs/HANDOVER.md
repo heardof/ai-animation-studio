@@ -345,3 +345,10 @@
 - [x] 新增遗留 `RUNNING + cancel_requested=1` 的恢复测试，恢复操作保留取消意图并终结为 `CANCELLED`。
 - [x] 调整 Runner 状态测试，不依赖 Windows/POSIX 对同进程重复文件锁的不同实现细节；真正跨进程互斥由子进程测试覆盖。
 - [ ] 上述更新后的全矩阵 CI 尚待通过；未通过前不标记验收完成。
+
+
+### 2026-12-15 — Atomic runner claim regression CI result
+- [x] 修复后的 run `49415743723` 四个 CI 单元全部成功：Ubuntu/Python 3.10、Ubuntu/Python 3.12、Windows/Python 3.10、Windows/Python 3.12。
+- [x] Ubuntu/Python 3.10 日志确认全量测试 **44 passed**；其余三个矩阵单元结论均为 `success`。
+- [x] 该结果验证原子领取、启动前取消处理及重入 Runner 回归测试；不代表本轮新增的 OS 文件锁、进程崩溃恢复、SQLite busy-timeout 已通过。
+- [ ] 新增进程级锁/崩溃恢复/SQLite 写锁测试由后续 run `49416448066` 验证；该 run 当前排队中。
