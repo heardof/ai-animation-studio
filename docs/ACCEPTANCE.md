@@ -141,3 +141,7 @@ The feature branch contains an initial repository-native implementation. It is n
 
 - [x] Windows lock-file initialization writes one NUL byte before acquiring the one-byte `msvcrt.locking` lock.
 - [ ] Confirm both Windows Python matrix cells pass after this correction.
+
+
+- [x] Windows-only CI regression asserts the per-job lock file contains exactly one NUL byte after lock acquisition/release.
+- [ ] Validate the assertion in both Windows Python 3.10 and 3.12 jobs.
