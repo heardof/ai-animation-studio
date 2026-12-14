@@ -193,6 +193,14 @@ def test_fps_plan_requires_explicit_confirmation_and_does_not_execute_until_comm
     assert studio.db.one("SELECT status FROM frame_batches WHERE id='batch_a'")["status"] == "IMPORTED"
 
 
+def test_fps_source_index_mapping_is_nearest_center_and_directional():
+    from studio.frameops import _fps_output_sources
+
+    assert _fps_output_sources(4, 24, 12, "drop-frames") == [0, 2]
+    assert _fps_output_sources(2, 24, 30, "duplicate-frames") == [0, 1, 1]
+    assert _fps_output_sources(2, 24, 24, "keep-frame-numbers") == [0, 1]
+
+
 def test_fps_plan_rejects_invalid_target_and_strategy_direction(tmp_path):
     studio, _, _, _ = setup_batch(tmp_path)
     with pytest.raises(FrameOpsError, match="no-op"):
