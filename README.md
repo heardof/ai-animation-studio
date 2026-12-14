@@ -297,3 +297,6 @@ FrameOps cancellation wins over normal batch completion: if a cancellation reque
 
 
 The atomic runner-claim regression passed all four Ubuntu/Windows × Python 3.10/3.12 CI jobs in run `49415743723` (44 tests passed in the Ubuntu/Python 3.10 job). Later OS-level recovery-lock and SQLite contention changes are still in CI validation.
+
+
+During recovery, a concurrent user cancellation is never cleared by the resume path. Existing cancellation requests are finalized before READY-state checks, including when a project is paused.
