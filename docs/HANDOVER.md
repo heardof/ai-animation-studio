@@ -450,3 +450,10 @@
 - [x] Newest PR workflow run for current head ee8a3c282f56eb2d64acca5a2d30417e2ccdc187 is 49420482548.
 - [ ] Run 49420482548 is queued; all four Ubuntu/Windows × Python 3.10/3.12 cells must complete before the new asset lifecycle is accepted.
 - [ ] PR #2 remains open. User has authorized merging, but the merge is deferred until the latest required CI is green; no checks are bypassed.
+
+
+### CI head synchronization correction — 2026-12-15
+- [x] After the previous handover/PR metadata commit, GitHub created a new head commit: ebe1b033255230fa15f97f6fb2f55a05a2f7334e.
+- [x] Current-head PR workflow run is 49420540371; push workflow run is 49420530028.
+- [ ] Both runs were queued at last check; the four-cell Ubuntu/Windows × Python 3.10/3.12 matrix has not completed.
+- [ ] Earlier run 49420482548 is superseded for final acceptance because the PR head advanced afterward.
