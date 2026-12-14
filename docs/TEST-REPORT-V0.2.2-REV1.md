@@ -178,3 +178,11 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Added tests for LIFO rollback, metadata restoration/protection, revised-asset path preservation, historical hash/lock/missing-version guards, legacy database migration, and CLI parsing.
 - **Status:** source and tests committed; current-head CI is required before acceptance. No pass is claimed yet.
 - **Legacy limitation:** existing batch rows migrated from older schemas have no previous Shot metadata snapshot; rollback preserves their current Shot metadata instead of guessing an earlier value.
+
+
+## Concurrent state rechecks — CI pending
+- Batch registration now acquires a SQLite write reservation and rechecks the Shot snapshot, project control state, duplicate fingerprint, and frame-number collisions immediately before inserting related records.
+- Rollback repeats project status, batch status/order, and Shot metadata checks under a write transaction after the archive move; failures restore the batch directory to its original location.
+- Historical version restore rechecks lock state, current asset version, and the historical version record inside a write transaction to avoid overwriting concurrent revisions.
+- Added a regression test for Shot metadata changing during file preparation; import must reject and clean its temporary batch directory.
+- **Status:** code committed; new current-head CI remains the acceptance gate.
