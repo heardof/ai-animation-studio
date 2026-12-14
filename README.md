@@ -2,7 +2,7 @@
 
 一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
 
-> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 目前仅支持程序发现/版本探测，未实现场景自动化。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
+> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 支持程序发现/版本探测及 V0.2.0 `.tnz` 只读检查/映射计划，原生场景写入尚未实现。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
 
 ## 1. 环境要求
 
@@ -68,8 +68,8 @@ aianim --root ./workspace shot-create PROJECT_ID "开场镜头" --sequence 1 --f
 | Krita 安全适配 | 部分实现 | 生成分层 ORA 模板；可通过 Krita CLI 将工程副本导出 PNG；未实现自动绘画 |
 | OpenToonz | 部分实现 | 可发现可执行程序并尝试版本探测；场景/曝光表自动化未实现 |
 | 逐帧批次管理 | 已实现 V0.1.4 基础版 | 支持 PNG/JPEG/TIFF/WebP/BMP（Pillow 可选）、帧号/缺帧/尺寸校验、哈希、联系表、GIF 预览、批次清单、幂等导入与归档回滚 |
-| OpenToonz 自动化 | 未实现 | 当前仅工具探测 |
-| 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |
+| OpenToonz 场景 | 部分实现 | 只读场景检查与映射计划；原生场景写入未实现 |
+| 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |\n| FrameOps 作业 | 已实现基础版 | 持久化检查点、分批校验、失败重试、暂停保护、取消请求、审计 |\n| FPS 转换 | 计划/审批 | 当前不改写帧内容，转换执行器待实现 |\n| 帧批次差异 | 已实现基础版 | 比较新增、删除、哈希变化及尺寸变化 |
 | 多模型并行 Agent | 未实现 | 当前为任务与岗位基础设施 |
 | 桌面 GUI | 未实现 | 当前提供 CLI |
 
@@ -93,7 +93,7 @@ aianim --root ./workspace frame-batch-inspect ./frames/shot_0001.png ./frames/sh
 aianim --root ./workspace frame-batch-import PROJECT_ID SHOT_ID ./frames/shot_0001.png ./frames/shot_0002.png --fps 24
 aianim --root ./workspace frame-batch-list PROJECT_ID
 aianim --root ./workspace frame-batch-preview ./workspace/projects/PROJECT_ID/shots/SHOT_ID/frame_batches/BATCH_ID/frame-batch-manifest.json
-aianim --root ./workspace frame-batch-rollback BATCH_ID
+aianim --root ./workspace frame-batch-rollback BATCH_ID\naianim --root ./workspace frame-ops-create-verify BATCH_ID --batch-size 25\naianim --root ./workspace frame-ops-run JOB_ID --batch-size 25\naianim --root ./workspace frame-ops-resume JOB_ID\naianim --root ./workspace frame-ops-retry JOB_ID --frame-no 12\naianim --root ./workspace frame-ops-cancel JOB_ID\naianim --root ./workspace frame-fps-plan BATCH_ID 12 --strategy resample\naianim --root ./workspace frame-fps-approve FPS_PLAN_ID --confirm\naianim --root ./workspace frame-batch-diff OLD_BATCH_ID NEW_BATCH_ID
 aianim --root ./workspace defect-add PROJECT_ID MAJOR character "角色比例发生明显漂移"
 aianim --root ./workspace quality PROJECT_ID
 aianim --root ./workspace logs
@@ -136,7 +136,7 @@ AI-Animation-Studio-V0.1/
 
 ## 9. 下一阶段路线
 
-- V0.2.2：FrameOps 帧校验、检查点、批量执行/恢复、失败重试、人工接管保护与审计（本地集成包已交付；源码尚待同步进仓库）。
+- V0.2.2：FrameOps 持久化检查点、分批帧校验、恢复/重试、取消请求、人工接管保护、FPS 计划审批和批次差异比较（源码已同步到当前分支；完整仓库测试与跨平台验收仍待完成）。
 - V0.2.3：OpenToonz 真实场景导入、曝光表映射、预览、备份/回滚与实机验收。
 - V0.2.4：Krita 桥接插件、图层读写和锁定图层保护。
 - V0.3.x：图像生成 Provider、可编辑资产、提示词/模型元数据与人工审核。
