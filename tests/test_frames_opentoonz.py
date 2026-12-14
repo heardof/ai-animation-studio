@@ -152,6 +152,63 @@ def test_batch_idempotency_and_rollback_archive(tmp_path):
     assert a.is_file()
 
 
+def test_batch_rollback_is_lifo_and_restores_shot_metadata(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Batch order")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=24, frame_start=1, frame_end=1)
+    first_source = valid_png(tmp_path / "frame_0001.png")
+    second_source = valid_png(tmp_path / "frame_0002.png", color=(0, 255, 0, 255))
+
+    first = import_frame_batch(
+        studio, project["id"], shot["id"], [first_source],
+        fps=12, expected_start=1, expected_end=1,
+    )
+    second = import_frame_batch(
+        studio, project["id"], shot["id"], [second_source],
+        fps=30, expected_start=2, expected_end=2,
+    )
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (30, 2, 2)
+
+    with pytest.raises(FrameBatchError, match="Rollback newer imported batch"):
+        rollback_frame_batch(studio, first["batch_id"])
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (30, 2, 2)
+
+    rollback_frame_batch(studio, second["batch_id"])
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (12, 1, 1)
+
+    rollback_frame_batch(studio, first["batch_id"])
+    current = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)
+    )
+    assert (current["fps"], current["frame_start"], current["frame_end"]) == (24, 1, 1)
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
+
+
+def test_batch_rollback_refuses_untracked_shot_metadata_edit(tmp_path):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Metadata guard")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=24, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+    result = import_frame_batch(studio, project["id"], shot["id"], [source])
+    with studio.db.connect() as con:
+        con.execute("UPDATE shots SET fps=48 WHERE id=?", (shot["id"],))
+    with pytest.raises(FrameBatchError, match="metadata changed"):
+        rollback_frame_batch(studio, result["batch_id"])
+    assert Path(result["manifest"]).parent.is_dir()
+    assert studio.db.one(
+        "SELECT status FROM frame_batches WHERE id=?", (result["batch_id"],)
+    )["status"] == "IMPORTED"
+
+
 def test_rollback_respects_user_control(tmp_path):
     studio = Studio(tmp_path / "workspace")
     project = studio.create_project("Control")
