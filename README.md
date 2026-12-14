@@ -315,3 +315,6 @@ A pending cancellation request takes precedence over failed-frame retry. The job
 
 
 The per-job OS lock, crash recovery, and SQLite short-writer-lock tests passed all four Ubuntu/Windows × Python 3.10/3.12 CI jobs in run `49416448066` (48 passed in the checked Ubuntu/Python 3.10 log). Newer disk-fault, scale and retry concurrency tests remain under validation.
+
+
+The latest retry-lock/cancellation-precedence test commit is under CI run `49417335714` (four Ubuntu/Windows × Python 3.10/3.12 jobs, queued at last check). The added retry and disk/scale tests are not yet reported as passing.
