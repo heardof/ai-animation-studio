@@ -327,3 +327,6 @@ Frame-batch import now commits frame rows, Shot metadata and the batch record in
 
 
 The Windows per-job lock initializes a one-byte lock file before acquiring the `msvcrt.locking` byte-range lock; cross-platform behavior remains gated by Windows CI.
+
+
+Windows CI includes a platform-specific assertion that the per-job lock file is initialized with exactly one NUL byte before the `msvcrt.locking` byte-range lock is acquired.
