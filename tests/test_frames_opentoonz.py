@@ -217,6 +217,34 @@ def test_batch_rollback_is_lifo_and_restores_shot_metadata(tmp_path):
     assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
 
 
+def test_import_rechecks_shot_metadata_after_file_preparation(tmp_path, monkeypatch):
+    studio = Studio(tmp_path / "workspace")
+    project = studio.create_project("Shot changed during import")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=24, frame_start=1, frame_end=1)
+    source = valid_png(tmp_path / "frame_0001.png")
+
+    def change_shot_before_registration(manifest_path):
+        with studio.db.connect() as con:
+            con.execute("UPDATE shots SET fps=48 WHERE id=?", (shot["id"],))
+        return {}
+
+    monkeypatch.setattr("studio.frames.create_batch_preview", change_shot_before_registration)
+    with pytest.raises(FrameBatchError, match="Shot metadata changed while preparing"):
+        import_frame_batch(studio, project["id"], shot["id"], [source], fps=12)
+
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM frame_batches WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.rows("SELECT * FROM assets WHERE shot_id=?", (shot["id"],)) == []
+    assert studio.db.one(
+        "SELECT fps FROM shots WHERE id=?", (shot["id"],)
+    )["fps"] == 48
+    assert source.is_file()
+    project_batch_dirs = list(
+        (studio.root / studio.config["projects_dir"] / project["id"]).rglob("frame-batch-manifest.json")
+    )
+    assert project_batch_dirs == []
+
+
 def test_batch_rollback_refuses_untracked_shot_metadata_edit(tmp_path):
     studio = Studio(tmp_path / "workspace")
     project = studio.create_project("Metadata guard")
