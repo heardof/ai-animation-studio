@@ -140,3 +140,8 @@ Run `49416448066` completed all four Ubuntu/Windows × Python 3.10/3.12 jobs suc
 ### Latest retry-safety validation
 
 Commit `51ebf4ddf79a8f9632e17ac7522d680bb341e348` triggered run `49417335714` for Ubuntu/Windows × Python 3.10/3.12. All four jobs were queued at the time of this update. This run is intended to validate serialized retries, cancelled-job immutability, and cancellation precedence alongside the disk-full and 500-frame tests. No result is claimed yet.
+
+
+### Idle cancellation and runner-claim race
+
+Cancellation of an idle READY/PAUSED/FAILED job now immediately transitions it to `CANCELLED`; a RUNNING job retains its state with `cancel_requested=1` so the runner can stop at a safe checkpoint boundary. The atomic claim failure path finalizes cancellation on the existing SQLite connection instead of opening a nested writer connection. Regression tests cover cancellation immediately before claim, idle FAILED cancellation, and cancellation while the project is paused. CI pending.
