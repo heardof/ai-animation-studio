@@ -17,3 +17,28 @@
 
 ## 验收结论
 V0.2.0 的只读场景检查与映射计划代码达到本版本范围；OpenToonz 原生场景写入和实机集成尚未达到验收条件。
+
+
+## V0.2.2 FrameOps — implementation status on feature/v0.2.2-frameops-code
+
+### Implemented in repository source
+- [x] Persistent FrameOps job and per-frame checkpoint tables (created additively at runtime).
+- [x] SHA-256 and image-dimension verification against imported batch manifests.
+- [x] Bounded batch processing with persisted VERIFIED / FAILED / PENDING states.
+- [x] Resume pending checkpoints; retry failed frames after source repair.
+- [x] Pause / user override / cancelled / blocked project guard.
+- [x] Persistent cancellation request and audit events.
+- [x] FPS conversion plan and explicit approval record; approval does not claim conversion execution.
+- [x] Batch comparison for added, removed, modified hash/dimensions and unchanged frames.
+- [x] CLI entry points and focused automated tests added.
+
+### Not yet accepted
+- [ ] Execute the new FrameOps tests and the complete upstream suite in a clean checkout.
+- [ ] Run interruption/restart, SQLite lock contention, disk-full and multi-process race tests.
+- [ ] Large-batch performance and memory tests.
+- [ ] Windows / macOS / Linux validation.
+- [ ] Implement and test actual FPS conversion with backup and rollback.
+- [ ] Verify frame status/version changes are fully reconciled with the existing frame/asset lifecycle.
+
+### Acceptance statement
+The feature branch contains an initial repository-native implementation. It is not yet a release acceptance: test execution, clean-environment integration, stress/fault tests and cross-platform verification remain open.
