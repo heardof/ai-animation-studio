@@ -164,3 +164,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] CLI exposes asset-restore and regression tests cover migration, rollback order, metadata guards and asset version restoration.
 - [ ] Pass all four current Ubuntu/Windows × Python 3.10/3.12 CI cells.
 - [ ] Historical legacy batches lack previous metadata snapshots and cannot restore an unknowable pre-import Shot state; this limitation is documented.
+
+
+### Concurrent state rechecks — CI pending
+- [x] Batch import rechecks Shot snapshot, project state, active duplicate and frame collisions under a SQLite write transaction.
+- [x] Rollback rechecks project control state, active batch order, and Shot metadata before DB commit.
+- [x] Historical asset restore rejects stale asset/version snapshots under a write transaction.
+- [x] Regression test added for stale Shot metadata during batch preparation.
+- [ ] Validate all four Ubuntu/Windows × Python 3.10/3.12 CI cells.
