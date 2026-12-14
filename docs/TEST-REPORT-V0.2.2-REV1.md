@@ -125,3 +125,8 @@ The earlier atomic-claim baseline runs `49415743723` and `49415840242` both comp
 ### Failed-frame retry concurrency
 
 `retry_failed` now acquires the same per-job OS lock before mutating checkpoints. It refuses to retry a `CANCELLED` or `COMPLETED` job. Added cross-process coverage verifying active-runner exclusion, preservation of FAILED checkpoints while the lock is held, successful retry after process termination, and rejection of cancelled-job revival. CI validation pending.
+
+
+### Retry/cancellation precedence
+
+`retry_failed` now finalizes an already-persisted cancellation request before changing FAILED checkpoints. The FAILED evidence remains intact and the job becomes `CANCELLED`. Added a regression test for this path. CI validation pending.
