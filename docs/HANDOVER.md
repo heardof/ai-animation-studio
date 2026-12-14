@@ -215,10 +215,11 @@
 - [x] 帧批次差异比较能力。
 - [x] 操作审计记录。
 - [x] 对应 CLI：`frame-ops-create-verify`、`frame-ops-run`、`frame-ops-resume`、`frame-ops-retry`、`frame-fps-plan`、`frame-fps-approve`、`frame-batch-diff`。
-- [x] 本地交付测试报告记录 25/25 项自动化测试通过。
+- [x] FrameOps 补丁自带测试在隔离测试环境中 25 passed（使用临时兼容 shim 提供上游 `studio.frames.image_dimensions` 与 `studio.util` 接口）。
+- [ ] 尚未在完整仓库中运行全量测试；不得将上述 25 项局部测试视为集成验收。
 
 ### 必须继续完成
-- [ ] 将 V0.2.2 补丁源码、测试和文档真正提交到 GitHub 分支；本次提交仅更新 HANDOVER，不代表 FrameOps 源码已同步。
+- [ ] 将 V0.2.2 补丁源码与测试真正拆入 GitHub 的 `studio/`、`tests/` 目录；当前代码分支已创建，但尚未写入应用源码。
 - [ ] 在干净环境按 README 安装依赖并重新运行全量测试，核对测试数量和报告。
 - [ ] 验证进程中断、机器重启、数据库锁、磁盘空间不足等情况下的检查点恢复。
 - [ ] 验证取消、暂停、人工接管与恢复之间不存在竞态或绕过保护。
@@ -232,8 +233,9 @@
 - [x] GitHub App 安装已检测到，账户为 `heardof`，仓库选择范围为 all。
 - [x] 成功创建分支 `feature/v0.2.2-frameops-handover`。
 - [ ] FrameOps 源码补丁尚未同步到该分支。
-- [ ] HANDOVER 更新提交尚待写入及验证。
-- [ ] Pull Request 尚未创建。
+- [x] 文档交接 PR #1 已创建并保持 Open（尚未合并）。
+- [x] 本代码分支 `feature/v0.2.2-frameops-code` 已从文档交接分支建立。
+- [ ] 本代码分支尚未提交 FrameOps 应用源码，尚未创建代码 PR。
 
 ## 9. 后续版本必须完成的阶段门禁
 
@@ -247,3 +249,13 @@
 8. **V1.0.0 正式发布**：端到端样例项目、跨平台安装验收、性能/故障测试、文档与安装包完整交付。
 
 所有阶段都必须保留用户随时暂停、接管、锁定资产和拒绝 AI 输出的最高权限。未通过真实软件验收的集成不得标记为完成。
+
+
+## 10. 2026-12-15 补丁复核补充
+
+- ZIP 原始包 SHA-256：`ec5a879b85c0133f5111eaf1fc26bea306290ed616f20ff18946bc538f83ef69`。
+- 修订版本地 ZIP：`AI-Animation-Studio-V0.2.2-FrameOps-Integration-REV1.zip`；测试报告已修正，明确 25 项测试的隔离测试边界。
+- 独立测试：`python -m pytest -q tests` → **25 passed**；`python -m compileall -q studio tests` → 通过。
+- 测试环境使用临时 shim 补足未随 overlay ZIP 提供的上游模块；shim 未包含在补丁中。因此本结果只证明 FrameOps 补丁自带逻辑测试通过，不证明完整仓库集成通过。
+- 直接在 overlay ZIP 上运行 pytest 的首次收集失败，原因是 overlay 不包含上游 `studio.frames`；这属于补丁包结构预期，不应隐藏。
+- 下一门禁：把补丁应用到 V0.2.0 基线的完整仓库，审查差异并运行全部上游测试，再提交源码 PR。
