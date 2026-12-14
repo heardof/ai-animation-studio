@@ -88,7 +88,8 @@ aianim --root ./workspace task-update TASK_ID COMPLETED --deliverable "docs/stor
 aianim --root ./workspace asset-add PROJECT_ID character-design ./character.png
  aianim --root ./workspace asset-lock ASSET_ID
 aianim --root ./workspace asset-lock ASSET_ID --unlock
-aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"\naianim --root ./workspace asset-restore ASSET_ID 1 --reason "restore approved version 1"
+aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"
+aianim --root ./workspace asset-restore ASSET_ID 1 --reason "restore approved version 1"
 aianim --root ./workspace frame-add SHOT_ID 1 ./frames/0001.png --width 1920 --height 1080
 aianim --root ./workspace frame-check SHOT_ID
 aianim --root ./workspace opentoonz-check
