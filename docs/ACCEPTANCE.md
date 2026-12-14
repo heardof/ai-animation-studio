@@ -103,3 +103,10 @@ The feature branch contains an initial repository-native implementation. It is n
 ### Current CI gate
 - [x] Earlier atomic-runner baseline runs `49415743723` and `49415840242`: all four requested matrix cells succeeded (44 passed in checked Ubuntu logs).
 - [ ] Expanded process recovery / cancellation / SQLite / disk-fault / 500-frame tests: latest run `49416927547`, queued at last check. Do not accept until all four cells pass.
+
+
+### Retry operation concurrency and terminal-state safety — CI pending
+- [x] Failed-frame retry takes the per-job OS lock before changing checkpoint state.
+- [x] CANCELLED and COMPLETED jobs cannot be revived through the retry API.
+- [x] Added live-process lock exclusion, post-process-exit retry, and cancelled-job immutability tests.
+- [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI validation pending.
