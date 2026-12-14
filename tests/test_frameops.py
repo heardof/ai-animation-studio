@@ -257,6 +257,54 @@ def test_fps_conversion_resamples_creates_a_new_batch_and_can_be_rolled_back(tmp
     assert Path(rolled_back["archive"]).is_dir()
 
 
+def test_fps_conversion_database_failure_keeps_source_batch_intact(tmp_path, monkeypatch):
+    studio, _, shot, manifest = setup_batch(tmp_path, fps=24)
+    attach_batch_frame_rows(studio, manifest)
+    original_frames = studio.db.rows(
+        "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],)
+    )
+    original_assets = studio.db.rows(
+        "SELECT * FROM assets WHERE shot_id=? ORDER BY id", (shot["id"],)
+    )
+    plan = create_fps_plan(studio, "batch_a", 12, "resample")
+    approve_fps_plan(studio, plan["id"], True)
+    original_connect = studio.db.connect
+
+    @contextmanager
+    def fail_output_batch_insert():
+        with original_connect() as connection:
+            class ConnectionProxy:
+                def execute(self, sql, params=()):
+                    if sql.lstrip().upper().startswith("INSERT INTO FRAME_BATCHES"):
+                        raise RuntimeError("simulated converted batch registration failure")
+                    return connection.execute(sql, params)
+
+                def __getattr__(self, name):
+                    return getattr(connection, name)
+
+            yield ConnectionProxy()
+
+    monkeypatch.setattr(studio.db, "connect", fail_output_batch_insert)
+    with pytest.raises(RuntimeError, match="simulated converted batch registration failure"):
+        execute_fps_plan(studio, plan["id"])
+    monkeypatch.setattr(studio.db, "connect", original_connect)
+
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id='batch_a'")["status"] == "IMPORTED"
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],)) == original_frames
+    assert studio.db.rows("SELECT * FROM assets WHERE shot_id=? ORDER BY id", (shot["id"],)) == original_assets
+    assert studio.db.one("SELECT fps FROM shots WHERE id=?", (shot["id"],))["fps"] == 24
+    assert studio.db.one(
+        "SELECT status,error_text FROM frame_ops_fps_plans WHERE id=?", (plan["id"],)
+    )["status"] == "APPROVED"
+    assert "simulated converted batch registration failure" in studio.db.one(
+        "SELECT error_text FROM frame_ops_fps_plans WHERE id=?", (plan["id"],)
+    )["error_text"]
+    batch_dirs = list(
+        (studio.root / studio.config["projects_dir"]).rglob("frame-batch-manifest.json")
+    )
+    assert len(batch_dirs) == 1
+
+
 def test_fps_conversion_keep_frame_numbers_changes_rate_without_sampling(tmp_path):
     studio, _, shot, manifest = setup_batch(tmp_path, fps=24)
     attach_batch_frame_rows(studio, manifest)
