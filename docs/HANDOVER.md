@@ -481,3 +481,10 @@
 - [x] 历史资产恢复在写事务中重新检查资产锁定状态、当前版本号和目标历史版本记录，避免并发修订被旧快照覆盖。
 - [x] 新增测试覆盖文件准备期间 Shot 元数据发生变化时拒绝导入，并确认不会留下帧、资产、批次或工作区临时文件。
 - [ ] 上述并发边界补丁尚待最新 Ubuntu/Windows × Python 3.10/3.12 CI 验证。
+
+
+### CI 队列治理 — 2026-12-15
+- [x] .github/workflows/tests.yml 增加 concurrency group，按 workflow/event/ref 分组，并启用 cancel-in-progress。
+- [x] 同一分支同一事件的新提交会替代过期排队/运行的旧矩阵，减少多次逐文件提交导致的重复 CI 积压。
+- [x] 测试矩阵仍严格为 Ubuntu + Windows × Python 3.10/3.12；没有加入 macOS。
+- [ ] 本次 workflow 变更后必须核对当前 HEAD 的 push 与 PR Actions 状态；过期 run 的取消不等于最新 run 通过。
