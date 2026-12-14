@@ -764,6 +764,11 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
             "source_batch": source_batch_snapshot, "source_shot": shot_snapshot,
             "source_frames": source_rows_snapshot, "source_assets": source_assets,
             "output_frames": output_frame_rows, "output_asset_ids": output_asset_ids,
+            "output_assets": [
+                {"id": item["asset_id"], "path": item["project_path"], "version": 1,
+                 "sha256": item["sha256"], "locked": 0, "status": "AI_DRAFT"}
+                for item in output_items
+            ],
         }
         backup_path = batch_dir / "fps-rollback-backup.json"
         backup_bytes = json.dumps(backup, ensure_ascii=False, indent=2).encode("utf-8")
@@ -822,6 +827,11 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
                     "FPS output frame numbers were claimed by another batch during preparation: "
                     + str(collisions)
                 )
+            for item, source_path in zip(source_items, source_paths):
+                if _sha256(source_path) != item.get("sha256"):
+                    raise FrameOpsError(
+                        f"Source frame changed while FPS output files were being prepared: {source_path}"
+                    )
             for asset_snapshot in source_assets:
                 current_asset = con.execute(
                     "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
@@ -971,6 +981,22 @@ def rollback_fps_conversion(studio, plan_id: str) -> dict:
     if hashlib.sha256(backup_bytes).hexdigest() != plan["backup_sha256"]:
         raise FrameOpsError("FPS rollback backup hash mismatch; refusing to restore")
     backup = json.loads(backup_bytes.decode("utf-8"))
+    # Verify both sides of the conversion before moving the generated batch.
+    # Never restore DB references to missing or modified source images.
+    _, source_manifest = _read_manifest(source_batch)
+    for item in source_manifest["frames"]:
+        source_path = _safe_frame_path(studio, source_batch, item["project_path"])
+        if _sha256(source_path) != item.get("sha256"):
+            raise FrameOpsError(f"Original source frame changed after conversion: {source_path}")
+    output_batch_manifest_path, output_manifest = _read_manifest(output_batch)
+    output_asset_snapshots = {asset["id"]: asset for asset in backup["output_assets"]}
+    for item in output_manifest["frames"]:
+        output_path = _safe_frame_path(studio, output_batch, item["project_path"])
+        if _sha256(output_path) != item.get("sha256"):
+            raise FrameOpsError(f"Converted output frame changed after conversion: {output_path}")
+        asset_snapshot = output_asset_snapshots.get(item.get("asset_id"))
+        if not asset_snapshot or asset_snapshot["path"] != str(output_path):
+            raise FrameOpsError(f"Converted output asset snapshot is missing for frame {item['frame_no']}")
     output_dir = Path(output_batch["manifest_path"]).expanduser().resolve().parent
     archive_dir = output_dir.parent / "archive" / f"fps-{plan_id}"
     archive_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -1072,20 +1098,28 @@ def rollback_fps_conversion(studio, plan_id: str) -> dict:
                     raise FrameOpsError(
                         f"Source asset {asset_snapshot['id']} changed after conversion; refusing rollback"
                     )
-            for output_asset_id in backup["output_asset_ids"]:
+            for output_asset_snapshot in backup["output_assets"]:
                 output_asset = con.execute(
-                    "SELECT path,version,sha256,status FROM assets WHERE id=?", (output_asset_id,)
+                    "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
+                    (output_asset_snapshot["id"],),
                 ).fetchone()
-                if not output_asset or output_asset["status"] != "AI_DRAFT":
-                    raise FrameOpsError(f"Converted output asset {output_asset_id} changed after conversion")
+                if (not output_asset
+                        or output_asset["path"] != output_asset_snapshot["path"]
+                        or output_asset["version"] != output_asset_snapshot["version"]
+                        or output_asset["sha256"] != output_asset_snapshot["sha256"]
+                        or output_asset["locked"] != output_asset_snapshot["locked"]
+                        or output_asset["status"] != output_asset_snapshot["status"]):
+                    raise FrameOpsError(
+                        f"Converted output asset {output_asset_snapshot['id']} changed after conversion"
+                    )
                 archived_asset_path = output_asset["path"].replace(str(output_dir), str(archive_dir))
                 con.execute(
                     "UPDATE assets SET status='ARCHIVED',path=?,updated_at=? WHERE id=?",
-                    (archived_asset_path, now(), output_asset_id),
+                    (archived_asset_path, now(), output_asset_snapshot["id"]),
                 )
                 con.execute(
                     "UPDATE asset_versions SET path=? WHERE asset_id=? AND path=?",
-                    (archived_asset_path, output_asset_id, output_asset["path"]),
+                    (archived_asset_path, output_asset_snapshot["id"], output_asset["path"]),
                 )
             for row in backup["output_frames"]:
                 con.execute("DELETE FROM frames WHERE id=? AND shot_id=?", (row["id"], row["shot_id"]))
