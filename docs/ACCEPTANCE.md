@@ -84,3 +84,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Run `49415743723`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded.
 - [x] Ubuntu/Python 3.10 full suite: 44 passed.
 - [ ] The later process-lock, crash-recovery and SQLite busy-timeout implementation remains pending CI validation in run `49416448066`.
+
+
+### Cancellation/resume state race — CI pending
+- [x] Resume state update is conditional on `cancel_requested=0`; it no longer clears cancellation intent.
+- [x] Cancellation is finalized before runner READY-state checks and remains actionable when the project is paused.
+- [x] Added tests for cancellation racing with resume and cancellation while project is paused.
+- [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI validation is pending.
