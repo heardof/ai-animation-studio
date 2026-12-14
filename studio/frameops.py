@@ -113,6 +113,10 @@ def _ensure_schema(studio) -> None:
         for column, definition in fps_migrations.items():
             if column not in fps_columns:
                 con.execute(f"ALTER TABLE frame_ops_fps_plans ADD COLUMN {column} {definition}")
+        # Preserve explicitly approved plans created by the pre-executor version.
+        con.execute(
+            "UPDATE frame_ops_fps_plans SET status='APPROVED' WHERE approved=1 AND status='PLANNED'"
+        )
         con.execute("CREATE INDEX IF NOT EXISTS idx_frame_ops_jobs_batch ON frame_ops_jobs(batch_id)")
         con.execute("CREATE INDEX IF NOT EXISTS idx_frame_ops_checkpoints_status ON frame_ops_checkpoints(job_id,status)")
 
@@ -604,6 +608,14 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
 
     source_manifest_path, source_manifest = _read_manifest(source_batch)
     source_items = sorted(source_manifest["frames"], key=lambda item: int(item["frame_no"]))
+    expected_source_numbers = list(
+        range(int(source_batch["frame_start"]), int(source_batch["frame_end"]) + 1)
+    )
+    actual_source_numbers = [int(item["frame_no"]) for item in source_items]
+    if actual_source_numbers != expected_source_numbers:
+        raise FrameOpsError(
+            "FPS conversion requires a complete, contiguous source batch; fill missing frames first"
+        )
     source_paths = []
     for item in source_items:
         path = _safe_frame_path(studio, source_batch, item["project_path"])
