@@ -34,6 +34,11 @@ class Studio:
                 "frame_batch_import":"IMPLEMENTED_COMMON_RASTER_COPY_HASH_AND_IDEMPOTENCY",
                 "frame_batch_preview":"IMPLEMENTED_CONTACT_SHEET_AND_GIF_WHEN_PILLOW_AVAILABLE",
                 "frame_batch_lifecycle":"IMPLEMENTED_LIST_AND_ARCHIVE_ROLLBACK",
+                "frameops_checkpoints":"IMPLEMENTED_PERSISTENT_PER_FRAME_CHECKPOINTS",
+                "frameops_verification":"IMPLEMENTED_SHA256_AND_DIMENSION_CHECKS",
+                "frameops_resume_retry_cancel":"IMPLEMENTED_WITH_PROJECT_PAUSE_GUARD",
+                "frameops_batch_diff":"IMPLEMENTED_ADDED_REMOVED_HASH_AND_DIMENSION_DIFF",
+                "frameops_fps_conversion":"PLAN_AND_APPROVAL_ONLY_EXECUTOR_NOT_IMPLEMENTED",
                 "native_drawing_automation":"PARTIAL_KRITA_EXPORT_ONLY",
                 "automatic_inbetweening":"NOT_IMPLEMENTED","multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
         path=self.root/"logs"/"environment-report.json"
