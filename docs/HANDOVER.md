@@ -394,3 +394,10 @@
 - [x] Ubuntu/Python 3.10 全量测试日志：**48 passed**。
 - [x] 本轮 CI 覆盖 OS 级作业锁、活跃进程互斥、终止子进程后恢复 RUNNING 作业、SQLite 10 秒 busy timeout/短暂写锁等待，以及当时已纳入的帧级/最终阶段取消测试。
 - [ ] 后续加入的“取消与 resume 状态更新竞态”“项目暂停时取消”“磁盘满异常注入”“500 帧基准”“retry_failed 作业锁与终态保护”不属于 run `49416448066` 的验证范围，必须等待更新后的 run。
+
+
+### 最新代码验证任务（2026-12-15）
+- [x] `retry_failed` 作业锁、取消意图优先级和 CANCELLED/COMPLETED 终态保护已提交；相关回归测试已加入 `tests/test_frameops.py`。
+- [x] 最新代码测试提交 `51ebf4ddf79a8f9632e17ac7522d680bb341e348` 已触发 GitHub Actions run `49417335714`。
+- [ ] run `49417335714` 当前四个 jobs 均为 `queued`：Ubuntu/Python 3.10、Ubuntu/Python 3.12、Windows/Python 3.10、Windows/Python 3.12；尚无最新代码的 CI 通过结论。
+- [ ] run `49417335714` 完成后必须核对四个 job 及全量测试日志，并将结果追加到本文件。
