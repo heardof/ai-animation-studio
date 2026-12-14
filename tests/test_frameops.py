@@ -1,5 +1,7 @@
 import hashlib
 import json
+import multiprocessing
+import sqlite3
 import struct
 from pathlib import Path
 
@@ -10,6 +12,24 @@ from studio.frameops import (
     FrameOpsError, approve_fps_plan, cancel_job, create_fps_plan,
     create_verify_job, diff_batches, get_job, resume_job, retry_failed, run_job,
 )
+
+
+
+def _crash_holding_job_lock(db_path, job_id, started):
+    import time
+    import studio.frameops as frameops
+
+    class DummyDB:
+        path = Path(db_path)
+
+    class DummyStudio:
+        db = DummyDB()
+
+    with frameops._job_lock(DummyStudio(), job_id):
+        with sqlite3.connect(db_path) as con:
+            con.execute("UPDATE frame_ops_jobs SET status='RUNNING' WHERE id=?", (job_id,))
+        started.set()
+        time.sleep(30)
 
 
 def png_header(width=1, height=1):
@@ -216,3 +236,33 @@ def test_runner_rejects_reentrant_claim(tmp_path, monkeypatch):
     assert observed == [True]
     assert result["verified_frames"] == 1
     assert result["status"] == "READY"
+
+
+def test_stale_running_job_recovers_only_after_runner_process_exits(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a", batch_size=1)
+
+    context = multiprocessing.get_context("spawn")
+    started = context.Event()
+    process = context.Process(
+        target=_crash_holding_job_lock,
+        args=(str(studio.db.path), job["id"], started),
+    )
+    process.start()
+    try:
+        assert started.wait(10), "child runner did not acquire the job lock"
+        with pytest.raises(FrameOpsError, match="already being processed"):
+            resume_job(studio, job["id"], batch_size=1)
+    finally:
+        process.terminate()
+        process.join(10)
+        if process.is_alive():
+            process.kill()
+            process.join(5)
+
+    assert process.exitcode is not None
+    recovered = resume_job(studio, job["id"], batch_size=1)
+    assert recovered["status"] == "READY"
+    assert recovered["verified_frames"] == 1
+    completed = resume_job(studio, job["id"], batch_size=1)
+    assert completed["status"] == "COMPLETED"
