@@ -145,3 +145,8 @@ Commit `51ebf4ddf79a8f9632e17ac7522d680bb341e348` triggered run `49417335714` fo
 ### Idle cancellation and runner-claim race
 
 Cancellation of an idle READY/PAUSED/FAILED job now immediately transitions it to `CANCELLED`; a RUNNING job retains its state with `cancel_requested=1` so the runner can stop at a safe checkpoint boundary. The atomic claim failure path finalizes cancellation on the existing SQLite connection instead of opening a nested writer connection. Regression tests cover cancellation immediately before claim, idle FAILED cancellation, and cancellation while the project is paused. CI pending.
+
+
+### Atomic frame-batch registration
+
+Frame import previously committed `frames` rows and Shot FPS/range before writing the manifest and `frame_batches` record. A later filesystem or database error could leave orphaned rows and mutated Shot metadata. Import now prepares copied files, manifest and previews first, then inserts all frame rows, updates Shot metadata and inserts the batch record in one SQLite transaction. A fault-injection test verifies complete rollback and preservation of source files. CI pending.
