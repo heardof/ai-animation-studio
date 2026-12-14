@@ -41,3 +41,14 @@ Known scope limits:
 - FPS approval persists an explicit user decision but does not execute frame-rate conversion.
 - FrameOps verifies imported frame files; it does not modify image content or write OpenToonz scenes.
 - The CLI processes at most one configured batch per invocation; call resume/run again to process later chunks.
+
+
+## GitHub Actions matrix run #9
+
+Workflow run: `49414169499` (commit `04b5e502a550b7f6c9c1d6c2ca4a88abebe3e7e8`).
+
+- Ubuntu / Python 3.12: **success** — package installation, compileall, and full `python -m pytest -q` completed successfully.
+- Windows / Python 3.10 and 3.12: in progress at the time of this report update.
+- Ubuntu / Python 3.10 and macOS / Python 3.10 and 3.12: queued at the time of this report update.
+
+This is a passing full-suite result for one matrix cell only. Cross-platform matrix acceptance remains pending until all six jobs finish successfully.
