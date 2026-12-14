@@ -24,7 +24,7 @@ Therefore, 25 passed is a patch-level isolated result, not an integrated reposit
 - Run `git diff --check` and CLI smoke tests.
 - Test interruption/restart, SQLite lock contention, low disk space, pause/cancel/user-override races, and large batches.
 - Validate Windows and Linux (macOS is out of scope per user direction).
-- Validate real OpenToonz import/save/reopen/playback separately; this patch does not write OpenToonz scenes or execute FPS conversion.
+- Validate real OpenToonz import/save/reopen/playback separately; V0.2.2 itself did not write OpenToonz scenes or execute FPS conversion. The latter is now implemented in the V0.2.3 section below; OpenToonz scene writing remains open.
 
 
 ## Repository integration update — 2026-12-15
@@ -38,7 +38,7 @@ The branch now contains a first-party FrameOps implementation:
 Important: the original local overlay ZIP was not available in this execution workspace, so this is a repository-native reimplementation from the handover acceptance requirements, not a byte-for-byte application of that ZIP. The previous isolated 25-pass result remains a historical patch-only result. The newly added repository tests and the full upstream suite have not yet been executed in a clean checkout. Do not treat this commit as full integration acceptance.
 
 Known scope limits:
-- FPS approval persists an explicit user decision but does not execute frame-rate conversion.
+- In the initial V0.2.2 baseline, FPS approval persisted consent only. V0.2.3 adds explicit execution and rollback; see the implementation section below.
 - FrameOps verifies imported frame files; it does not modify image content or write OpenToonz scenes.
 - The CLI processes at most one configured batch per invocation; call resume/run again to process later chunks.
 
@@ -205,7 +205,7 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - The main branch was verified to point to the merge commit and PR state is MERGED.
 - Latest PR-head run 49422130436 was queued at merge time; it is not recorded as a pass.
 - Post-merge main CI must complete the Ubuntu/Windows × Python 3.10/3.12 matrix and the full pytest suite before release acceptance.
-- Known open acceptance items remain listed in docs/HANDOVER.md: actual FPS conversion with backup/rollback, physical disk exhaustion, production-scale image performance, network filesystem locking, manual Windows/Linux validation and real OpenToonz scene read/write.
+- Remaining acceptance items are physical disk exhaustion, production-scale image performance, network filesystem locking, manual Windows/Linux validation and real OpenToonz scene read/write. The FPS conversion executor is implemented in V0.2.3, with current PR CI pending.
 
 
 ## V0.2.3 FPS conversion executor — pending CI
