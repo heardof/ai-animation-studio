@@ -324,3 +324,6 @@ Cancelling an idle FrameOps job (READY, PAUSED or FAILED) finalizes it immediate
 
 
 Frame-batch import now commits frame rows, Shot metadata and the batch record in one SQLite transaction after files, hashes, manifest and previews are prepared. A failed registration rolls back relational state and removes the copied batch directory without touching source files.
+
+
+The Windows per-job lock initializes a one-byte lock file before acquiring the `msvcrt.locking` byte-range lock; cross-platform behavior remains gated by Windows CI.
