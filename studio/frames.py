@@ -109,6 +109,28 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
     project = studio.db.one("SELECT status FROM projects WHERE id=?", (batch["project_id"],))
     if project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"}:
         raise PermissionError("Project is paused, under user control, cancelled or blocked")
+    # Rollbacks must follow reverse import order (LIFO), otherwise a newer
+    # batch's Shot metadata could be overwritten by an older batch.
+    later_batch = studio.db.one(
+        """SELECT id FROM frame_batches
+        WHERE shot_id=? AND status='IMPORTED'
+          AND rowid > (SELECT rowid FROM frame_batches WHERE id=?)
+        LIMIT 1""",
+        (batch["shot_id"], batch_id),
+    )
+    if later_batch:
+        raise FrameBatchError(
+            f"Rollback newer imported batch {later_batch['id']} before {batch_id}"
+        )
+    shot_state = studio.db.one(
+        "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (batch["shot_id"],)
+    )
+    if (shot_state["fps"], shot_state["frame_start"], shot_state["frame_end"]) != (
+        batch["fps"], batch["frame_start"], batch["frame_end"]
+    ):
+        raise FrameBatchError(
+            "Shot FPS/frame range changed after this batch; refusing to overwrite newer metadata"
+        )
     manifest_path = Path(batch["manifest_path"])
     batch_dir = manifest_path.parent
     archive_dir = batch_dir.parent / "archive" / batch_id
@@ -119,6 +141,30 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
     os.replace(batch_dir, archive_dir)
     try:
         with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current_batch = con.execute("SELECT * FROM frame_batches WHERE id=?", (batch_id,)).fetchone()
+            later_batch = con.execute(
+                """SELECT id FROM frame_batches
+                WHERE shot_id=? AND status='IMPORTED'
+                  AND rowid > (SELECT rowid FROM frame_batches WHERE id=?)
+                LIMIT 1""",
+                (batch["shot_id"], batch_id),
+            ).fetchone()
+            current_shot = con.execute(
+                "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (batch["shot_id"],)
+            ).fetchone()
+            if not current_batch or current_batch["status"] != "IMPORTED":
+                raise FrameBatchError("Batch state changed before rollback could commit")
+            if later_batch:
+                raise FrameBatchError(
+                    f"Rollback newer imported batch {later_batch['id']} before {batch_id}"
+                )
+            if (current_shot["fps"], current_shot["frame_start"], current_shot["frame_end"]) != (
+                batch["fps"], batch["frame_start"], batch["frame_end"]
+            ):
+                raise FrameBatchError(
+                    "Shot metadata changed during rollback; refusing to overwrite it"
+                )
             archived_manifest = archive_dir / manifest_path.name
             manifest = json.loads(archived_manifest.read_text(encoding="utf-8"))
             for item in manifest["frames"]:
@@ -151,6 +197,14 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
             archived_manifest.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
             con.execute("UPDATE frame_batches SET status='ROLLED_BACK',manifest_path=?,preview_path='',updated_at=? WHERE id=?",
                         (str(archived_manifest), now(), batch_id))
+            if (batch["previous_fps"] is not None
+                    and batch["previous_frame_start"] is not None
+                    and batch["previous_frame_end"] is not None):
+                con.execute(
+                    "UPDATE shots SET fps=?,frame_start=?,frame_end=? WHERE id=?",
+                    (batch["previous_fps"], batch["previous_frame_start"],
+                     batch["previous_frame_end"], batch["shot_id"]),
+                )
     except Exception:
         os.replace(archive_dir, batch_dir)
         raise
@@ -279,9 +333,13 @@ def import_frame_batch(studio, project_id: str, shot_id: str, files: list[str | 
                 (rate, start, end, shot_id),
             )
             con.execute(
-                "INSERT INTO frame_batches(id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,manifest_path,preview_path,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                """INSERT INTO frame_batches
+                (id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,
+                 manifest_path,preview_path,created_at,updated_at,previous_fps,previous_frame_start,previous_frame_end)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (batch_id, project_id, shot_id, "IMPORTED", rate, start, end, len(copied), fingerprint,
-                 str(manifest_path), preview_info.get("contact_sheet", ""), now(), now()),
+                 str(manifest_path), preview_info.get("contact_sheet", ""), now(), now(),
+                 shot["fps"], shot["frame_start"], shot["frame_end"]),
             )
         from .util import log_event
         log_event(studio.db, "ASSET", "user", "frame_batch_imported", "shot", shot_id,
