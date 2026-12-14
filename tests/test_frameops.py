@@ -1,6 +1,7 @@
 import hashlib
 import json
 import multiprocessing
+import os
 import sqlite3
 import time
 import tracemalloc
@@ -522,3 +523,16 @@ def test_cancel_between_runner_read_and_atomic_claim_is_finalized(tmp_path, monk
     assert result["status"] == "CANCELLED"
     assert result["verified_frames"] == 0
     assert all(item["status"] == "PENDING" for item in result["checkpoints"])
+
+
+def test_windows_lock_file_contains_exactly_one_nul_byte(tmp_path):
+    if os.name != "nt":
+        pytest.skip("Windows-specific msvcrt lock-file assertion")
+    import studio.frameops as frameops
+
+    studio, _, _, _ = setup_batch(tmp_path)
+    with frameops._job_lock(studio, "windows-lock-byte-test"):
+        pass
+    lock_files = list((studio.db.path.parent / ".frameops-locks").glob("*.lock"))
+    assert len(lock_files) == 1
+    assert lock_files[0].read_bytes() == b"\\0"
