@@ -2,6 +2,9 @@ import hashlib
 import json
 import multiprocessing
 import sqlite3
+import time
+import tracemalloc
+from contextlib import contextmanager
 import struct
 import threading
 from pathlib import Path
@@ -356,3 +359,55 @@ def test_cancel_request_is_finalized_even_when_project_is_paused(tmp_path):
     result = resume_job(studio, job["id"])
     assert result["status"] == "CANCELLED"
     assert result["verified_frames"] == 0
+
+
+def test_disk_full_during_checkpoint_commit_preserves_pending_frame(tmp_path, monkeypatch):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a", batch_size=1)
+    original_connect = studio.db.connect
+
+    @contextmanager
+    def fail_checkpoint_write():
+        with original_connect() as connection:
+            class ConnectionProxy:
+                def execute(self, sql, params=()):
+                    if sql.lstrip().startswith("UPDATE frame_ops_checkpoints SET status="):
+                        raise sqlite3.OperationalError("database or disk is full")
+                    return connection.execute(sql, params)
+
+                def __getattr__(self, name):
+                    return getattr(connection, name)
+
+            yield ConnectionProxy()
+
+    monkeypatch.setattr(studio.db, "connect", fail_checkpoint_write)
+    with pytest.raises(sqlite3.OperationalError, match="database or disk is full"):
+        run_job(studio, job["id"], batch_size=1)
+
+    monkeypatch.setattr(studio.db, "connect", original_connect)
+    interrupted = get_job(studio, job["id"])
+    assert interrupted["status"] == "RUNNING"
+    assert interrupted["checkpoints"][0]["status"] == "PENDING"
+
+    recovered = resume_job(studio, job["id"], batch_size=1)
+    assert recovered["verified_frames"] == 1
+    assert recovered["status"] == "READY"
+
+
+def test_synthetic_500_frame_batch_memory_and_resume_baseline(tmp_path):
+    frames = {number: png_header() for number in range(1, 501)}
+    studio, _, _, _ = setup_batch(tmp_path, frames)
+    tracemalloc.start()
+    started = time.perf_counter()
+    job = create_verify_job(studio, "batch_a", batch_size=50)
+    result = run_job(studio, job["id"], batch_size=50)
+    while result["status"] == "READY":
+        result = resume_job(studio, job["id"], batch_size=50)
+    elapsed = time.perf_counter() - started
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+
+    assert result["status"] == "COMPLETED"
+    assert result["verified_frames"] == 500
+    assert peak < 128 * 1024 * 1024
+    assert elapsed < 30
