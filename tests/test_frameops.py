@@ -322,3 +322,27 @@ def test_resume_preserves_pending_cancel_request_on_stale_job(tmp_path):
     result = resume_job(studio, job["id"])
     assert result["status"] == "CANCELLED"
     assert result["verified_frames"] == 0
+
+
+def test_cancel_arriving_during_resume_is_not_cleared(tmp_path, monkeypatch):
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a")
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_ops_jobs SET status='RUNNING' WHERE id=?", (job["id"],))
+
+    original_one = studio.db.one
+    injected = {"done": False}
+
+    def cancel_after_resume_read(sql, params=()):
+        result = original_one(sql, params)
+        if (not injected["done"] and "SELECT * FROM frame_ops_jobs WHERE id=?" in sql
+                and params == (job["id"],)):
+            injected["done"] = True
+            cancel_job(studio, job["id"])
+        return result
+
+    monkeypatch.setattr(studio.db, "one", cancel_after_resume_read)
+    result = resume_job(studio, job["id"])
+    assert injected["done"]
+    assert result["status"] == "CANCELLED"
+    assert result["checkpoints"][0]["status"] == "PENDING"
