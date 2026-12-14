@@ -192,3 +192,9 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Workflow now enables concurrency cancellation for stale runs sharing the same workflow, event and ref, so the most recent branch revision supersedes obsolete queued/running matrix attempts.
 - The validation matrix is unchanged: Ubuntu and Windows with Python 3.10 and 3.12; macOS remains excluded.
 - The workflow change itself requires a new current-head Actions run; stale-run cancellation is not a test pass.
+
+
+## CI trigger deduplication
+- Feature branches are now validated by the pull_request workflow only; push validation is retained for main after merge, avoiding duplicate identical matrices for every feature-branch commit.
+- Ubuntu/Windows × Python 3.10/3.12 remains the complete matrix; macOS is excluded.
+- Current PR run 49422033363 (head 35eba526cabc858a1b57c726d0b19a054afe12da) is queued; no test pass is claimed.
