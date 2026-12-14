@@ -302,8 +302,20 @@ def _run_job_locked(studio, job_id: str, batch_size: int | None = None) -> dict:
             "FROM frame_ops_checkpoints WHERE job_id=?", (job_id,))
         status = "COMPLETED" if not counts["pending"] and not counts["failed"] else (
             "FAILED" if not counts["pending"] and counts["failed"] else "READY")
+        # Resolve a late cancellation atomically with finalization so a request
+        # arriving after the last frame cannot be overwritten by COMPLETED.
         with studio.db.connect() as con:
-            con.execute("UPDATE frame_ops_jobs SET status=?,updated_at=? WHERE id=?", (status, now(), job_id))
+            con.execute(
+                """UPDATE frame_ops_jobs
+                SET status=CASE WHEN cancel_requested=1 THEN 'CANCELLED' ELSE ? END,
+                    updated_at=?
+                WHERE id=? AND status='RUNNING'""",
+                (status, now(), job_id),
+            )
+        final_status = studio.db.one("SELECT status FROM frame_ops_jobs WHERE id=?", (job_id,))["status"]
+        if final_status == "CANCELLED":
+            log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancelled", "frame_ops_job", job_id,
+                      {"cancelled_during_finalization": True})
     log_event(studio.db, "FRAMEOPS", "system", "frame_ops_run_batch", "frame_ops_job",
               job_id, {"processed": processed, "manifest": str(manifest_path)})
     return get_job(studio, job_id)
