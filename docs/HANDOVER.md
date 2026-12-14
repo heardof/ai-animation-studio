@@ -306,3 +306,12 @@
 - [x] 已同步更新 `docs/TEST-REPORT-V0.2.2-REV1.md`、`docs/ACCEPTANCE.md` 与 PR #2 描述。
 - [x] 新配置已触发 GitHub Actions run `49415399434`。
 - [ ] 新 run 当前排队中；待四个 Ubuntu/Windows job 全部完成并记录实际测试结果。
+
+
+### 2026-12-15 — FrameOps 并发领取保护（待 CI 验证）
+- [x] 发现 `run_job` 原先无原子领取门禁：两个进程可能同时把同一 READY 作业切为 RUNNING，并读取相同 PENDING 检查点。
+- [x] `studio/frameops.py` 改为 SQLite 条件更新（仅 `status='READY' AND cancel_requested=0` 可领取）；更新行数不是 1 时拒绝启动，避免重复 runner 同时处理帧。
+- [x] `tests/test_frameops.py` 新增重入 runner 回归测试，模拟第二个 runner 在首个 runner 执行帧时抢占同一作业。
+- [ ] 新增回归测试尚待 GitHub Actions 验证；不能提前记为测试通过。
+- [ ] 此保护属于作业级原子领取，不等于完整的多进程暂停/取消/人工接管竞态证明；仍需独立进程与故障注入测试。
+- [ ] 后续继续验证 SQLite 锁等待、进程崩溃后 RUNNING 作业恢复策略、磁盘满和大批次内存。
