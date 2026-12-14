@@ -312,3 +312,6 @@ Failed-frame retries are serialized by the same per-job OS lock as normal runs a
 
 
 A pending cancellation request takes precedence over failed-frame retry. The job is finalized as `CANCELLED` and failed checkpoint evidence is left unchanged.
+
+
+The per-job OS lock, crash recovery, and SQLite short-writer-lock tests passed all four Ubuntu/Windows × Python 3.10/3.12 CI jobs in run `49416448066` (48 passed in the checked Ubuntu/Python 3.10 log). Newer disk-fault, scale and retry concurrency tests remain under validation.
