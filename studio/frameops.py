@@ -1,11 +1,13 @@
-"""FrameOps: resumable, auditable frame-batch verification and planning.
+"""FrameOps: resumable verification, auditable retiming and batch lifecycle operations.
 
-This module deliberately verifies and plans; it never edits source frames or OpenToonz
-scenes. Every execution checkpoint is persisted in SQLite before the next frame begins.
+FPS conversion is copy-on-write: source images remain untouched while a derived frame
+batch becomes active. Sampling can drop or repeat existing drawings; it never claims
+to synthesize in-between artwork or modify OpenToonz scenes.
 """
 from __future__ import annotations
 
 import hashlib
+import math
 import json
 import os
 import shutil
@@ -505,7 +507,10 @@ def _fps_output_sources(frame_count: int, source_fps: int, target_fps: int, stra
     # Sample each destination frame at its temporal midpoint. This is nearest-frame
     # retiming: it can drop or repeat drawings, but does not synthesize in-betweens.
     return [
-        min(frame_count - 1, int((index + 0.5) * source_fps / target_fps))
+        max(0, min(
+            frame_count - 1,
+            int(math.ceil((index + 0.5) * source_fps / target_fps - 1.0)),
+        ))
         for index in range(output_count)
     ]
 
