@@ -3,6 +3,7 @@ import json
 import multiprocessing
 import sqlite3
 import struct
+import threading
 from pathlib import Path
 
 import pytest
@@ -266,3 +267,38 @@ def test_stale_running_job_recovers_only_after_runner_process_exits(tmp_path):
     assert recovered["verified_frames"] == 1
     completed = resume_job(studio, job["id"], batch_size=1)
     assert completed["status"] == "COMPLETED"
+
+
+def _hold_sqlite_writer_lock(db_path, acquired, release):
+    connection = sqlite3.connect(db_path, timeout=5.0, isolation_level=None)
+    try:
+        connection.execute("BEGIN IMMEDIATE")
+        acquired.set()
+        release.wait(5)
+        connection.rollback()
+    finally:
+        connection.close()
+
+
+def test_sqlite_busy_timeout_waits_for_short_writer_lock(tmp_path):
+    studio, _, _, _ = setup_batch(tmp_path)
+    acquired = threading.Event()
+    release = threading.Event()
+    holder = threading.Thread(
+        target=_hold_sqlite_writer_lock,
+        args=(str(studio.db.path), acquired, release),
+        daemon=True,
+    )
+    holder.start()
+    try:
+        assert acquired.wait(5), "lock holder did not acquire SQLite write lock"
+        timer = threading.Timer(0.2, release.set)
+        timer.start()
+        with studio.db.connect() as con:
+            assert con.execute("PRAGMA busy_timeout").fetchone()[0] == 10000
+            con.execute("UPDATE projects SET updated_at=updated_at WHERE id=?",
+                        (studio.db.one("SELECT id FROM projects LIMIT 1")["id"],))
+    finally:
+        release.set()
+        holder.join(5)
+    assert not holder.is_alive()
