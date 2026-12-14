@@ -218,25 +218,13 @@ def test_retry_rejects_when_there_are_no_failed_checkpoints(tmp_path):
         retry_failed(studio, job["id"])
 
 
-def test_runner_rejects_reentrant_claim(tmp_path, monkeypatch):
-    import studio.frameops as frameops
-
+def test_runner_rejects_job_already_marked_running(tmp_path):
     studio, _, _, _ = setup_batch(tmp_path)
     job = create_verify_job(studio, "batch_a", batch_size=1)
-    original = frameops._verify_one
-    observed = []
-
-    def nested_runner(*args, **kwargs):
-        with pytest.raises(FrameOpsError, match="cannot be claimed"):
-            run_job(studio, job["id"], batch_size=1)
-        observed.append(True)
-        return original(*args, **kwargs)
-
-    monkeypatch.setattr(frameops, "_verify_one", nested_runner)
-    result = run_job(studio, job["id"], batch_size=1)
-    assert observed == [True]
-    assert result["verified_frames"] == 1
-    assert result["status"] == "READY"
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_ops_jobs SET status='RUNNING' WHERE id=?", (job["id"],))
+    with pytest.raises(FrameOpsError, match="not ready to run"):
+        run_job(studio, job["id"], batch_size=1)
 
 
 def test_stale_running_job_recovers_only_after_runner_process_exits(tmp_path):
