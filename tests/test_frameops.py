@@ -490,3 +490,26 @@ def test_retry_does_not_mutate_failed_checkpoints_after_cancel_request(tmp_path)
     result = retry_failed(studio, job["id"], frame_no=1)
     assert result["status"] == "CANCELLED"
     assert result["checkpoints"][0]["status"] == "FAILED"
+
+
+def test_cancel_between_runner_read_and_atomic_claim_is_finalized(tmp_path, monkeypatch):
+    import studio.frameops as frameops
+
+    studio, _, _, _ = setup_batch(tmp_path)
+    job = create_verify_job(studio, "batch_a", batch_size=1)
+    original_get_batch = frameops._get_batch
+    injected = {"done": False}
+
+    def cancel_before_claim(studio_arg, batch_id):
+        batch = original_get_batch(studio_arg, batch_id)
+        if not injected["done"]:
+            injected["done"] = True
+            cancel_job(studio_arg, job["id"])
+        return batch
+
+    monkeypatch.setattr(frameops, "_get_batch", cancel_before_claim)
+    result = run_job(studio, job["id"], batch_size=1)
+    assert injected["done"]
+    assert result["status"] == "CANCELLED"
+    assert result["verified_frames"] == 0
+    assert all(item["status"] == "PENDING" for item in result["checkpoints"])
