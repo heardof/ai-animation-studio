@@ -518,14 +518,8 @@ def create_fps_plan(studio, batch_id: str, target_fps: int, strategy: str) -> di
         raise FrameOpsError(f"strategy must be one of: {', '.join(sorted(FPS_STRATEGIES))}")
     # Validate direction before approval so the plan cannot be approved with
     # a strategy that cannot execute for this source/target ratio.
-    with studio.db.connect() as con:
-        count = con.execute(
-            "SELECT COUNT(*) FROM frames WHERE shot_id=?", (batch["shot_id"],)
-        ).fetchone()[0]
-    # Legacy/imported batches may have no frame rows only in synthetic fixtures;
-    # use manifest length for the sizing preview but execution still requires DB rows.
     manifest_path, manifest = _read_manifest(batch)
-    frame_count = count or len(manifest["frames"])
+    frame_count = len(manifest["frames"])
     output_sources = _fps_output_sources(frame_count, int(batch["fps"]), target_fps, strategy)
     plan_id = "fps_" + uuid.uuid4().hex[:12]
     with studio.db.connect() as con:
@@ -616,12 +610,33 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
         if _sha256(path) != item.get("sha256"):
             raise FrameOpsError(f"Source frame hash mismatch: {path}")
         source_paths.append(path)
+    source_numbers = [int(item["frame_no"]) for item in source_items]
+    number_placeholders = ",".join("?" for _ in source_numbers)
     source_rows = studio.db.rows(
-        "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (source_batch["shot_id"],)
+        f"SELECT * FROM frames WHERE shot_id=? AND frame_no IN ({number_placeholders}) ORDER BY frame_no",
+        (source_batch["shot_id"], *source_numbers),
     )
     source_rows_by_no = {int(row["frame_no"]): row for row in source_rows}
     if len(source_rows_by_no) != len(source_items):
         raise FrameOpsError("Database frame rows do not match the source batch manifest")
+    output_numbers_preview = (
+        [int(item["frame_no"]) for item in source_items]
+        if plan["strategy"] == "keep-frame-numbers"
+        else list(range(int(source_batch["frame_start"]),
+                        int(source_batch["frame_start"]) + len(_fps_output_sources(
+                            len(source_items), int(plan["source_fps"]), int(plan["target_fps"]), plan["strategy"]
+                        ))))
+    )
+    collisions = studio.db.rows(
+        f"SELECT frame_no FROM frames WHERE shot_id=? AND frame_no IN ({','.join('?' for _ in output_numbers_preview)}) "
+        f"AND frame_no NOT IN ({number_placeholders})",
+        (source_batch["shot_id"], *output_numbers_preview, *source_numbers),
+    )
+    if collisions:
+        raise FrameOpsError(
+            "FPS output frame numbers collide with another active batch: "
+            + str(sorted(int(row["frame_no"]) for row in collisions))
+        )
     source_assets = []
     for item, path in zip(source_items, source_paths):
         frame_row = source_rows_by_no.get(int(item["frame_no"]))
@@ -771,10 +786,18 @@ def execute_fps_plan(studio, plan_id: str) -> dict:
             if pending_job:
                 raise FrameOpsError(f"FrameOps job {pending_job['id']} became active during FPS conversion")
             current_frames = con.execute(
-                "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (plan["shot_id"],)
+                f"SELECT * FROM frames WHERE shot_id=? AND frame_no IN ({number_placeholders}) ORDER BY frame_no",
+                (plan["shot_id"], *source_numbers),
             ).fetchall()
             if [dict(row) for row in current_frames] != source_rows_snapshot:
                 raise FrameOpsError("Source frame records changed while FPS output files were being prepared")
+            collisions = con.execute(
+                f"SELECT frame_no FROM frames WHERE shot_id=? AND frame_no IN ({','.join('?' for _ in output_numbers)}) "
+                f"AND frame_no NOT IN ({number_placeholders})",
+                (plan["shot_id"], *output_numbers, *source_numbers),
+            ).fetchall()
+            if collisions:
+                raise FrameOpsError("FPS output frame numbers were claimed by another batch during preparation")
             for asset_snapshot in source_assets:
                 current_asset = con.execute(
                     "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
@@ -989,11 +1012,23 @@ def rollback_fps_conversion(studio, plan_id: str) -> dict:
             ).fetchone()
             if active:
                 raise FrameOpsError(f"FrameOps job {active['id']} is active")
+            output_numbers = [int(row["frame_no"]) for row in backup["output_frames"]]
+            output_placeholders = ",".join("?" for _ in output_numbers)
             current_output_rows = con.execute(
-                "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (plan["shot_id"],)
+                f"SELECT * FROM frames WHERE shot_id=? AND frame_no IN ({output_placeholders}) ORDER BY frame_no",
+                (plan["shot_id"], *output_numbers),
             ).fetchall()
             if [dict(row) for row in current_output_rows] != backup["output_frames"]:
                 raise FrameOpsError("Converted frame rows changed after FPS conversion")
+            source_numbers = [int(row["frame_no"]) for row in backup["source_frames"]]
+            source_placeholders = ",".join("?" for _ in source_numbers)
+            conflicts = con.execute(
+                f"SELECT frame_no FROM frames WHERE shot_id=? AND frame_no IN ({source_placeholders}) "
+                f"AND frame_no NOT IN ({output_placeholders})",
+                (plan["shot_id"], *source_numbers, *output_numbers),
+            ).fetchall()
+            if conflicts:
+                raise FrameOpsError("Original frame numbers were reused after conversion; rollback cannot safely restore")
             for asset_snapshot in backup["source_assets"]:
                 current_asset = con.execute(
                     "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
