@@ -8,7 +8,7 @@ from .krita import create_ora_template, export_document, probe_krita
 from .opentoonz import probe_opentoonz
 from .opentoonz_scene import inspect_scene, create_mapping_plan
 from .frames import inspect_frame_files, import_frame_batch, create_batch_preview, list_frame_batches, rollback_frame_batch
-from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, diff_batches
+from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, execute_fps_plan, rollback_fps_conversion, diff_batches
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
@@ -70,8 +70,12 @@ def build_parser():
     fp=sub.add_parser("frame-fps-plan",help="Create a non-destructive FPS conversion plan")
     fp.add_argument("batch_id"); fp.add_argument("target_fps",type=int)
     fp.add_argument("--strategy",choices=["keep-frame-numbers","resample","drop-frames","duplicate-frames"],default="keep-frame-numbers")
-    fpa=sub.add_parser("frame-fps-approve",help="Approve an FPS plan; does not execute conversion")
+    fpa=sub.add_parser("frame-fps-approve",help="Approve an FPS plan for explicit execution")
     fpa.add_argument("plan_id"); fpa.add_argument("--confirm",action="store_true",required=True)
+    fpe=sub.add_parser("frame-fps-execute",help="Execute an approved FPS plan and create a reversible output batch")
+    fpe.add_argument("plan_id")
+    fpr=sub.add_parser("frame-fps-rollback",help="Restore the source batch and archive converted output")
+    fpr.add_argument("plan_id")
     fd=sub.add_parser("frame-batch-diff",help="Compare two imported frame batches")
     fd.add_argument("left_batch_id"); fd.add_argument("right_batch_id")
     q=sub.add_parser("quality"); q.add_argument("project_id")
@@ -98,6 +102,8 @@ def main(argv=None):
     elif cmd=="frame-ops-cancel": out=cancel_job(s,args.job_id)
     elif cmd=="frame-fps-plan": out=create_fps_plan(s,args.batch_id,args.target_fps,args.strategy)
     elif cmd=="frame-fps-approve": out=approve_fps_plan(s,args.plan_id,args.confirm)
+    elif cmd=="frame-fps-execute": out=execute_fps_plan(s,args.plan_id)
+    elif cmd=="frame-fps-rollback": out=rollback_fps_conversion(s,args.plan_id)
     elif cmd=="frame-batch-diff": out=diff_batches(s,args.left_batch_id,args.right_batch_id)
     elif cmd=="krita-check": out=probe_krita(args.executable)
     elif cmd=="krita-template":
