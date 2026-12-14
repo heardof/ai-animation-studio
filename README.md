@@ -69,7 +69,10 @@ aianim --root ./workspace shot-create PROJECT_ID "开场镜头" --sequence 1 --f
 | OpenToonz | 部分实现 | 可发现可执行程序并尝试版本探测；场景/曝光表自动化未实现 |
 | 逐帧批次管理 | 已实现 V0.1.4 基础版 | 支持 PNG/JPEG/TIFF/WebP/BMP（Pillow 可选）、帧号/缺帧/尺寸校验、哈希、联系表、GIF 预览、批次清单、幂等导入与归档回滚 |
 | OpenToonz 场景 | 部分实现 | 只读场景检查与映射计划；原生场景写入未实现 |
-| 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |\n| FrameOps 作业 | 已实现基础版 | 持久化检查点、分批校验、失败重试、暂停保护、取消请求、审计 |\n| FPS 转换 | 计划/审批 | 当前不改写帧内容，转换执行器待实现 |\n| 帧批次差异 | 已实现基础版 | 比较新增、删除、哈希变化及尺寸变化 |
+| 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |
+| FrameOps 作业 | 已实现基础版 | 持久化检查点、分批校验、失败重试、暂停保护、取消请求、审计 |
+| FPS 转换 | 计划/审批 | 当前不改写帧内容，转换执行器待实现 |
+| 帧批次差异 | 已实现基础版 | 比较新增、删除、哈希变化及尺寸变化 |
 | 多模型并行 Agent | 未实现 | 当前为任务与岗位基础设施 |
 | 桌面 GUI | 未实现 | 当前提供 CLI |
 
@@ -93,7 +96,15 @@ aianim --root ./workspace frame-batch-inspect ./frames/shot_0001.png ./frames/sh
 aianim --root ./workspace frame-batch-import PROJECT_ID SHOT_ID ./frames/shot_0001.png ./frames/shot_0002.png --fps 24
 aianim --root ./workspace frame-batch-list PROJECT_ID
 aianim --root ./workspace frame-batch-preview ./workspace/projects/PROJECT_ID/shots/SHOT_ID/frame_batches/BATCH_ID/frame-batch-manifest.json
-aianim --root ./workspace frame-batch-rollback BATCH_ID\naianim --root ./workspace frame-ops-create-verify BATCH_ID --batch-size 25\naianim --root ./workspace frame-ops-run JOB_ID --batch-size 25\naianim --root ./workspace frame-ops-resume JOB_ID\naianim --root ./workspace frame-ops-retry JOB_ID --frame-no 12\naianim --root ./workspace frame-ops-cancel JOB_ID\naianim --root ./workspace frame-fps-plan BATCH_ID 12 --strategy resample\naianim --root ./workspace frame-fps-approve FPS_PLAN_ID --confirm\naianim --root ./workspace frame-batch-diff OLD_BATCH_ID NEW_BATCH_ID
+aianim --root ./workspace frame-batch-rollback BATCH_ID
+aianim --root ./workspace frame-ops-create-verify BATCH_ID --batch-size 25
+aianim --root ./workspace frame-ops-run JOB_ID --batch-size 25
+aianim --root ./workspace frame-ops-resume JOB_ID
+aianim --root ./workspace frame-ops-retry JOB_ID --frame-no 12
+aianim --root ./workspace frame-ops-cancel JOB_ID
+aianim --root ./workspace frame-fps-plan BATCH_ID 12 --strategy resample
+aianim --root ./workspace frame-fps-approve FPS_PLAN_ID --confirm
+aianim --root ./workspace frame-batch-diff OLD_BATCH_ID NEW_BATCH_ID
 aianim --root ./workspace defect-add PROJECT_ID MAJOR character "角色比例发生明显漂移"
 aianim --root ./workspace quality PROJECT_ID
 aianim --root ./workspace logs
