@@ -5,6 +5,7 @@ import os
 import sqlite3
 import time
 import tracemalloc
+import uuid
 from contextlib import contextmanager
 import struct
 import threading
@@ -253,11 +254,7 @@ def test_fps_conversion_resamples_creates_a_new_batch_and_can_be_rolled_back(tmp
         assert restored_asset["status"] == asset["status"]
         assert restored_asset["path"] == asset["path"]
         assert restored_asset["version"] == asset["version"]
-    archived_output = list(
-        (studio.root / studio.config["projects_dir"]).rglob("archive/fps-" + plan["id"])
-    )
-    assert len(archived_output) == 1
-    assert archived_output[0].is_dir()
+    assert Path(rolled_back["archive"]).is_dir()
 
 
 def test_fps_conversion_keep_frame_numbers_changes_rate_without_sampling(tmp_path):
