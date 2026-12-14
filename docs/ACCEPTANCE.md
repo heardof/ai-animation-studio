@@ -51,3 +51,9 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Add regression test for a re-entrant second runner attempting to claim the same job.
 - [ ] GitHub Actions validation of the new regression test is pending.
 - [ ] Separate-process race tests, pause/cancel takeover races, crash recovery, lock contention and disk-full tests remain open.
+
+
+### CI correction record — 2026-12-15
+- [x] Corrected pre-start cancellation handling to finalize the job as CANCELLED before attempting an atomic claim.
+- [x] Corrected the re-entrant runner test fixture unpacking.
+- [ ] Re-run all Ubuntu/Windows × Python 3.10/3.12 CI jobs after these corrections; acceptance remains pending.
