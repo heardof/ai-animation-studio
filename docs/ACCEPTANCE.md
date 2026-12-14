@@ -78,3 +78,9 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression test: cancellation arrives while the final processed frame is being verified.
 - [x] Regression test: stale `RUNNING` job with `cancel_requested=1` recovers to `CANCELLED` without clearing user intent.
 - [ ] Re-run full Ubuntu/Windows × Python 3.10/3.12 matrix; acceptance remains pending until all four jobs pass.
+
+
+### Atomic runner claim CI evidence
+- [x] Run `49415743723`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded.
+- [x] Ubuntu/Python 3.10 full suite: 44 passed.
+- [ ] The later process-lock, crash-recovery and SQLite busy-timeout implementation remains pending CI validation in run `49416448066`.
