@@ -171,9 +171,26 @@ def run_job(studio, job_id: str, batch_size: int | None = None) -> dict:
     limit = int(batch_size or job["batch_size"])
     if not 1 <= limit <= 1000:
         raise FrameOpsError("batch_size must be between 1 and 1000")
+    # Claim the job with a compare-and-set update. Without this guard two CLI
+    # processes can both read PENDING checkpoints and process the same frame.
+    # The claim is intentionally short; pause/cancel are observed at frame boundaries.
     with studio.db.connect() as con:
-        con.execute("UPDATE frame_ops_jobs SET status='RUNNING',batch_size=?,updated_at=? WHERE id=?",
-                    (limit, now(), job_id))
+        cur = con.execute(
+            """UPDATE frame_ops_jobs SET status='RUNNING',batch_size=?,updated_at=?
+            WHERE id=? AND status='READY' AND cancel_requested=0""",
+            (limit, now(), job_id),
+        )
+        if cur.rowcount != 1:
+            latest = con.execute("SELECT status,cancel_requested FROM frame_ops_jobs WHERE id=?",
+                                 (job_id,)).fetchone()
+            if latest is None:
+                raise FrameOpsError(f"FrameOps job not found: {job_id}")
+            if latest["cancel_requested"]:
+                raise FrameOpsError("Cancellation has been requested; job cannot start another batch")
+            raise FrameOpsError(
+                f"Job cannot be claimed (current status: {latest['status']}); "
+                "another runner may already own it"
+            )
     processed = 0
     for checkpoint in studio.db.rows(
         "SELECT * FROM frame_ops_checkpoints WHERE job_id=? AND status='PENDING' ORDER BY frame_no",
