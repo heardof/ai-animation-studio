@@ -25,3 +25,19 @@ Therefore, 25 passed is a patch-level isolated result, not an integrated reposit
 - Test interruption/restart, SQLite lock contention, low disk space, pause/cancel/user-override races, and large batches.
 - Validate Windows, macOS, and Linux.
 - Validate real OpenToonz import/save/reopen/playback separately; this patch does not write OpenToonz scenes or execute FPS conversion.
+
+
+## Repository integration update — 2026-12-15
+
+The branch now contains a first-party FrameOps implementation:
+
+- `studio/frameops.py`: persistent job/checkpoint schema, SHA-256 and image-dimension verification, bounded batch execution, pause/user-override guard, cancel request, failed-checkpoint retry, FPS plan/approval records, and batch diff.
+- `studio/cli.py`: exposes `frame-ops-create-verify`, `frame-ops-run`, `frame-ops-resume`, `frame-ops-retry`, `frame-ops-cancel`, `frame-fps-plan`, `frame-fps-approve`, and `frame-batch-diff`.
+- `tests/test_frameops.py`: adds focused tests for persistence, batch checkpoints, resume, retry, pause/cancel, FPS approval, diff, path traversal protection, and terminal-state idempotency.
+
+Important: the original local overlay ZIP was not available in this execution workspace, so this is a repository-native reimplementation from the handover acceptance requirements, not a byte-for-byte application of that ZIP. The previous isolated 25-pass result remains a historical patch-only result. The newly added repository tests and the full upstream suite have not yet been executed in a clean checkout. Do not treat this commit as full integration acceptance.
+
+Known scope limits:
+- FPS approval persists an explicit user decision but does not execute frame-rate conversion.
+- FrameOps verifies imported frame files; it does not modify image content or write OpenToonz scenes.
+- The CLI processes at most one configured batch per invocation; call resume/run again to process later chunks.
