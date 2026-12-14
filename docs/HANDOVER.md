@@ -401,3 +401,11 @@
 - [x] 最新代码测试提交 `51ebf4ddf79a8f9632e17ac7522d680bb341e348` 已触发 GitHub Actions run `49417335714`。
 - [ ] run `49417335714` 当前四个 jobs 均为 `queued`：Ubuntu/Python 3.10、Ubuntu/Python 3.12、Windows/Python 3.10、Windows/Python 3.12；尚无最新代码的 CI 通过结论。
 - [ ] run `49417335714` 完成后必须核对四个 job 及全量测试日志，并将结果追加到本文件。
+
+
+### 2026-12-15 — 空闲作业即时取消与领取边界竞态
+- [x] 修复 Runner 原子领取失败时的取消处理：在同一 SQLite 连接/事务中终结 `CANCELLED`，不再嵌套打开第二个写连接，避免 SQLite 自锁/写锁冲突。
+- [x] 新增“作业读取后、原子领取前收到取消”的回归测试，确认不会处理任何帧且最终状态为 `CANCELLED`。
+- [x] `cancel_job` 对非运行中作业（READY/PAUSED/FAILED）立即原子设置 `CANCELLED`；对 RUNNING 作业只记录取消请求，由 Runner 在安全帧边界/最终提交阶段处理。
+- [x] 新增空闲 FAILED 作业取消立即终结测试，并调整项目暂停状态下取消的测试。
+- [ ] 本轮新增测试尚待最新 Ubuntu/Windows × Python 3.10/3.12 CI 运行验证。
