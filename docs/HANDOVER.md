@@ -268,6 +268,7 @@
 - [x] 新增 `studio/frameops.py`：持久化 FrameOps 作业、逐帧检查点、SHA-256 与尺寸校验、分批执行、暂停保护、取消请求、失败帧重试、FPS 计划/审批记录、批次差异比较。
 - [x] 新增 `tests/test_frameops.py`：覆盖作业持久化、分批恢复、哈希失败与重试、暂停/取消、FPS 审批、批次差异、路径越界和终态幂等。
 - [x] `studio/cli.py` 新增命令：`frame-ops-create-verify`、`frame-ops-run`、`frame-ops-resume`、`frame-ops-retry`、`frame-ops-cancel`、`frame-fps-plan`、`frame-fps-approve`、`frame-batch-diff`。
+- [x] `studio/core.py` 初始化环境报告增加 FrameOps 能力状态。
 - [x] `pyproject.toml` 版本号更新为 0.2.2。
 - [x] README、TEST-REPORT、ACCEPTANCE 同步更新。
 - [x] 新增 `.github/workflows/tests.yml`，配置 Python 3.10/3.12 × Ubuntu/Windows/macOS 自动测试矩阵。
