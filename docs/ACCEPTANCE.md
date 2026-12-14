@@ -28,7 +28,7 @@ V0.2.0 的只读场景检查与映射计划代码达到本版本范围；OpenToo
 - [x] Resume pending checkpoints; retry failed frames after source repair.
 - [x] Pause / user override / cancelled / blocked project guard.
 - [x] Persistent cancellation request and audit events.
-- [x] FPS conversion plan and explicit approval record; approval does not claim conversion execution.
+- [x] Initial V0.2.2 FPS plan and approval record (execution was added later in V0.2.3).
 - [x] Batch comparison for added, removed, modified hash/dimensions and unchanged frames.
 - [x] CLI entry points and focused automated tests added.
 
@@ -38,7 +38,7 @@ V0.2.0 的只读场景检查与映射计划代码达到本版本范围；OpenToo
 - [ ] Run interruption/restart, SQLite lock contention, disk-full and multi-process race tests.
 - [ ] Large-batch performance and memory tests.
 - [ ] Windows / Linux validation (macOS excluded by user direction).
-- [ ] Implement and test actual FPS conversion with backup and rollback.
+- [x] Implement executable FPS conversion with SHA-256 backup and dedicated rollback (V0.2.3; current four-cell CI validation pending).
 - [ ] Verify frame status/version changes are fully reconciled with the existing frame/asset lifecycle.
 
 ### Acceptance statement
@@ -153,7 +153,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Batch rollback archives the frame asset and preserves its version record/path/hash while deleting only the exact batch-owned frame row.
 - [x] Regression coverage added for import, rollback and transactional failure cleanup.
 - [ ] Validate the new lifecycle behavior in all four Ubuntu/Windows × Python 3.10/3.12 CI cells.
-- [ ] Historical asset-version restore API and Shot FPS/range rollback semantics remain future acceptance items.
+- [x] Historical asset-version restore API and new-batch Shot FPS/range rollback semantics implemented; legacy batches without snapshots retain current metadata.
 
 
 ### Reversible batch metadata and asset version restore — CI pending
