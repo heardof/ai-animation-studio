@@ -535,4 +535,4 @@ def test_windows_lock_file_contains_exactly_one_nul_byte(tmp_path):
         pass
     lock_files = list((studio.db.path.parent / ".frameops-locks").glob("*.lock"))
     assert len(lock_files) == 1
-    assert lock_files[0].read_bytes() == b"\\0"
+    assert lock_files[0].read_bytes() == b"\0"
