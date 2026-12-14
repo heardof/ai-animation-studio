@@ -130,3 +130,8 @@ The earlier atomic-claim baseline runs `49415743723` and `49415840242` both comp
 ### Retry/cancellation precedence
 
 `retry_failed` now finalizes an already-persisted cancellation request before changing FAILED checkpoints. The FAILED evidence remains intact and the job becomes `CANCELLED`. Added a regression test for this path. CI validation pending.
+
+
+### Process lock / crash recovery CI result
+
+Run `49416448066` completed all four Ubuntu/Windows × Python 3.10/3.12 jobs successfully. The Ubuntu/Python 3.10 log reports **48 passed**. This validates the OS-level per-job lock, active-runner exclusion, terminated-process recovery, explicit SQLite busy timeout/short lock waiting, and cancellation cases included at that commit. Later resume/cancel race fixes, disk-full injection, 500-frame baseline and retry-lock changes are newer and are not covered by this run.
