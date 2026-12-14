@@ -453,11 +453,18 @@ def retry_failed(studio, job_id: str, frame_no: int | None = None) -> dict:
 def cancel_job(studio, job_id: str) -> dict:
     _ensure_schema(studio)
     with studio.db.connect() as con:
-        cur = con.execute("UPDATE frame_ops_jobs SET cancel_requested=1,updated_at=? WHERE id=? AND status NOT IN ('COMPLETED','CANCELLED')",
-                          (now(), job_id))
+        cur = con.execute(
+            """UPDATE frame_ops_jobs
+            SET cancel_requested=1,
+                status=CASE WHEN status='RUNNING' THEN status ELSE 'CANCELLED' END,
+                updated_at=?
+            WHERE id=? AND status NOT IN ('COMPLETED','CANCELLED')""",
+            (now(), job_id),
+        )
         if not cur.rowcount:
             raise FrameOpsError("Job not found or already terminal")
-    log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancel_requested", "frame_ops_job", job_id, {})
+    log_event(studio.db, "FRAMEOPS", "user", "frame_ops_cancel_requested", "frame_ops_job", job_id,
+              {"finalized_immediately": get_job(studio, job_id)["status"] == "CANCELLED"})
     return get_job(studio, job_id)
 
 
