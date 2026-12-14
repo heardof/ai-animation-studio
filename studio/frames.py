@@ -153,6 +153,13 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
             current_shot = con.execute(
                 "SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (batch["shot_id"],)
             ).fetchone()
+            current_project = con.execute(
+                "SELECT status FROM projects WHERE id=?", (batch["project_id"],)
+            ).fetchone()
+            if not current_project or current_project["status"] in {
+                "PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"
+            }:
+                raise PermissionError("Project entered a protected state before rollback could commit")
             if not current_batch or current_batch["status"] != "IMPORTED":
                 raise FrameBatchError("Batch state changed before rollback could commit")
             if later_batch:
