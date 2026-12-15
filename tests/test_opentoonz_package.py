@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from pathlib import Path
 from contextlib import contextmanager
 
@@ -6,6 +7,7 @@ import pytest
 from PIL import Image
 
 from studio.core import Studio
+from studio.db import Database
 from studio.frames import FrameBatchError, import_frame_batch, rollback_frame_batch
 from studio.cli import build_parser
 from studio.opentoonz_package import (
@@ -66,6 +68,19 @@ def build_package(fixture, **overrides):
     }
     args.update(overrides)
     return create_opentoonz_import_package(studio, **args)
+
+
+def test_database_migrates_existing_opentoonz_package_table(tmp_path):
+    database_path = tmp_path / "legacy-opentoonz.sqlite"
+    with sqlite3.connect(database_path) as con:
+        con.execute(
+            "CREATE TABLE opentoonz_import_packages (id TEXT PRIMARY KEY, status TEXT NOT NULL)"
+        )
+
+    Database(database_path)
+    with sqlite3.connect(database_path) as con:
+        columns = {row[1] for row in con.execute("PRAGMA table_info(opentoonz_import_packages)")}
+    assert "mapping_plan_sha256" in columns
 
 
 def test_package_stages_verified_numbered_sequence_and_mapping_plan(tmp_path):
