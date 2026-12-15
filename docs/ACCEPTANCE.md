@@ -554,3 +554,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Post-merge main push run `49465758748` must complete successfully.
 - [ ] Calibrate thresholds against real animation sequences and intentional cuts, flashes, fast movement and static backgrounds.
 - [ ] Real Provider endpoint multipart compatibility and actual visual identity consistency, GUI reference browser, OpenToonz/Krita save/reopen/playback and production art-team acceptance remain manual/future acceptance.
+
+
+## V0.3.3 — Human animation quality review
+
+- [x] Persist quality findings per Project/Shot with category, severity, frame range, detector, structured evidence and stable deduplication key.
+- [x] Persist human reviewer, decision, note and reviewed timestamp; append decision events for audit history.
+- [x] Support ACCEPTED / REJECTED / RESOLVED / WAIVED; require a note for REJECTED and WAIVED; reject decisions on non-OPEN findings.
+- [x] Generate candidates from the read-only continuity audit for duplicates, abrupt changes, missing frames, dimension mismatches and out-of-range frames.
+- [x] CLI create/list/decide/history commands; automated detection does not alter frames or make approval decisions.
+- [ ] PR Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [ ] Art-team validation of thresholds, false positives/negatives and review usability remains manual.
+- [ ] Semantic character identity, clothing, prop and pose consistency is not implemented by pixel heuristics; requires a separately validated visual model/provider.

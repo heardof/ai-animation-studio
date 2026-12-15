@@ -1,0 +1,68 @@
+import pytest
+
+from studio.core import Studio
+from studio.quality_review import (
+    QualityReviewError, create_quality_review, list_quality_reviews,
+    review_quality_finding, quality_review_history,
+)
+
+
+def _studio(tmp_path):
+    studio = Studio(tmp_path)
+    project = studio.create_project("Review queue")
+    shot = studio.create_shot(project["id"], "Test shot", 1, frame_start=1, frame_end=3)
+    Image = pytest.importorskip("PIL.Image")
+    for frame_no, color in ((1, (0, 0, 0)), (2, (0, 0, 0))):
+        path = tmp_path / ("%s.png" % frame_no)
+        Image.new("RGB", (32, 32), color).save(path)
+        studio.add_frame(shot["id"], frame_no, path, 32, 32)
+    return studio, shot
+
+
+def test_review_queue_creates_deduplicated_candidates_and_keeps_frames_unchanged(tmp_path):
+    studio, shot = _studio(tmp_path)
+    first = create_quality_review(studio, shot["id"])
+    second = create_quality_review(studio, shot["id"])
+    assert first["created_count"] >= 1
+    assert second["created_count"] == 0
+    assert first["automated_decision"] is False
+    assert studio.db.one("SELECT COUNT(*) AS n FROM frames WHERE shot_id=?",
+                         (shot["id"],))["n"] == 2
+    assert all(item["status"] == "OPEN" for item in list_quality_reviews(studio, shot["id"]))
+
+
+def test_review_requires_reviewer_and_rejection_or_waiver_note(tmp_path):
+    studio, shot = _studio(tmp_path)
+    result = create_quality_review(studio, shot["id"])
+    finding_id = result["findings"][0]["id"]
+    with pytest.raises(QualityReviewError, match="reviewer"):
+        review_quality_finding(studio, finding_id, "ACCEPTED", "")
+    with pytest.raises(QualityReviewError, match="note is required"):
+        review_quality_finding(studio, finding_id, "REJECTED", "animator")
+    with pytest.raises(QualityReviewError, match="note is required"):
+        review_quality_finding(studio, finding_id, "WAIVED", "animator")
+    reviewed = review_quality_finding(studio, finding_id, "REJECTED",
+                                      "animator", "Intentional held frame")
+    assert reviewed["status"] == "REJECTED"
+    assert len(quality_review_history(studio, finding_id)) == 2
+    with pytest.raises(QualityReviewError, match="Only OPEN"):
+        review_quality_finding(studio, finding_id, "ACCEPTED", "lead")
+
+
+def test_review_supports_accept_resolve_and_filters(tmp_path):
+    studio, shot = _studio(tmp_path)
+    result = create_quality_review(studio, shot["id"])
+    finding_id = result["findings"][0]["id"]
+    review_quality_finding(studio, finding_id, "ACCEPTED", "lead")
+    assert list_quality_reviews(studio, shot["id"], "ACCEPTED")[0]["id"] == finding_id
+    open_findings = list_quality_reviews(studio, shot["id"], "OPEN")
+    assert all(item["id"] != finding_id for item in open_findings)
+    assert all(item["status"] == "OPEN" for item in open_findings)
+
+
+def test_review_rejects_invalid_decision_and_unknown_finding(tmp_path):
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(QualityReviewError, match="decision"):
+        review_quality_finding(studio, "missing", "MAYBE", "lead")
+    with pytest.raises(QualityReviewError, match="not found"):
+        review_quality_finding(studio, "missing", "ACCEPTED", "lead")

@@ -242,6 +242,37 @@ CREATE TRIGGER IF NOT EXISTS inbetween_job_references_no_update
  BEFORE UPDATE ON inbetween_job_references
  BEGIN SELECT RAISE(ABORT, 'in-between reference snapshots are immutable'); END;
 
+CREATE TABLE IF NOT EXISTS quality_review_findings (
+ id TEXT PRIMARY KEY,
+ finding_key TEXT NOT NULL UNIQUE,
+ project_id TEXT NOT NULL REFERENCES projects(id),
+ shot_id TEXT NOT NULL REFERENCES shots(id),
+ category TEXT NOT NULL,
+ severity TEXT NOT NULL CHECK(severity IN ('INFO','WARNING','MAJOR','CRITICAL')),
+ frame_start INTEGER NOT NULL,
+ frame_end INTEGER NOT NULL,
+ evidence_json TEXT NOT NULL,
+ detector TEXT NOT NULL,
+ status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','ACCEPTED','REJECTED','RESOLVED','WAIVED')),
+ reviewer TEXT NOT NULL DEFAULT '',
+ review_note TEXT NOT NULL DEFAULT '',
+ reviewed_at TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_quality_review_shot_status
+ ON quality_review_findings(shot_id,status,created_at);
+CREATE TABLE IF NOT EXISTS quality_review_events (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ finding_id TEXT NOT NULL REFERENCES quality_review_findings(id),
+ actor TEXT NOT NULL,
+ action TEXT NOT NULL,
+ details_json TEXT NOT NULL DEFAULT '{}',
+ created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_quality_review_events_finding
+ ON quality_review_events(finding_id,id);
+
 """
 
 class Database:
