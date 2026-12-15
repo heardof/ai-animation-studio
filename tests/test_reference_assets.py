@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -137,7 +138,7 @@ def test_reference_asset_version_history_is_database_append_only(tmp_path):
     source = tmp_path / "immutable.png"
     source.write_bytes(b"immutable reference")
     asset = add_reference_asset(studio, project["id"], "prop", "Lantern", source)["asset"]
-    with pytest.raises(Exception, match="append-only"):
+    with pytest.raises(sqlite3.IntegrityError, match="append-only"):
         with studio.db.connect() as con:
             con.execute(
                 "UPDATE reference_asset_versions SET change_reason='tampered' "
