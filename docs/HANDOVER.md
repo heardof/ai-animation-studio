@@ -1,3 +1,12 @@
+# 当前开发状态 — V1.0.0 渲染交付（开发中）
+
+- [x] V1 项目只读预检已合并（PR #57，merge SHA `1c5e7369b65e13d21c6a50cf2e052288e617960f1`）。
+- [x] 项目 ZIP 导出、SHA-256 manifest 与归档回读验证已合并（PR #58，merge SHA `70330a52f4bc008dd0caa8b728e4689230a8d265`）。
+- [x] 本分支增加 FFmpeg Shot 渲染：仅处理项目内已登记帧，拒绝缺帧、帧尺寸不一致、项目外路径和符号链接；使用无 shell 参数调用 FFmpeg，生成 MP4/MOV/MKV/WebM 与包含输出哈希、编码信息和探测信息的 JSON 报告。
+- [x] CLI 命令：`render-shot <shot_id> <output_path> [--ffmpeg-path PATH] [--timeout SECONDS]`。
+- [ ] 合并前 Ubuntu/Windows × Python 3.10/3.12 CI 四项全绿。
+- [ ] 备份/恢复、安装包、Blender/音视频完整交付与跨平台实机验收仍待完成；代码 CI 不替代软件实机验收。
+
 # 当前开发状态 — V0.7.0 图像质量与可靠性审查（开发中）
 
 - [x] V0.4.1 PR #41 已 squash 合并至 main；本阶段从 main 创建分支 `feat/v0.4.2-continuity-profile-revisions`。
