@@ -532,6 +532,29 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
                 or int(exposure.get("xsheet_row", -1)) != int(package["start_row"]) + index
                 or exposure.get("level_name") != package["level_name"]):
             raise OpenToonzPackageError("Mapping plan exposure does not match package frame/column/row")
+
+    if package["script_path"]:
+        script_path = Path(package["script_path"]).resolve()
+        backup_path = Path(package["source_scene_backup_path"]).resolve()
+        if not _within(script_path, package_dir) or not script_path.is_file():
+            raise OpenToonzPackageError("Generated ToonzScript is missing or outside its package")
+        if sha256_file(script_path) != package["script_sha256"]:
+            raise OpenToonzPackageError("Generated ToonzScript SHA-256 mismatch")
+        if not _within(backup_path, package_dir) or not backup_path.is_file():
+            raise OpenToonzPackageError("Source scene backup is missing or outside its package")
+        if sha256_file(backup_path) != package["source_scene_backup_sha256"]:
+            raise OpenToonzPackageError("Source scene backup SHA-256 mismatch")
+        output_path = Path(package["output_scene_path"]).resolve()
+        project_root = Path(package["opentoonz_project_root"]).resolve()
+        if (output_path.suffix.lower() != ".tnz" or not _within(output_path, project_root)
+                or output_path == Path(manifest["target"]["scene_path"]).resolve()):
+            raise OpenToonzPackageError("Generated output scene path is not a separate .tnz inside the project")
+    if package["status"] == "IMPORTED" and package["output_scene_path"]:
+        output_path = Path(package["output_scene_path"]).resolve()
+        if not output_path.is_file():
+            raise OpenToonzPackageError("Confirmed output scene is missing")
+        if sha256_file(output_path) != package["output_scene_sha256"]:
+            raise OpenToonzPackageError("Confirmed output scene SHA-256 mismatch")
     return {
         "status": "VERIFIED",
         "package_id": package_id,
@@ -885,9 +908,9 @@ def rollback_opentoonz_import_package(studio, package_id: str, confirmed_unused:
     )
     if not package:
         raise OpenToonzPackageError("OpenToonz import package not found")
-    if package["status"] not in {"READY", "DETACHED"}:
+    if package["status"] not in {"READY", "SCRIPT_READY", "DETACHED"}:
         raise OpenToonzPackageError(
-            "Only READY (never imported) or DETACHED (manually removed) packages may be archived"
+            "Only READY, SCRIPT_READY (script not yet applied) or DETACHED packages may be archived"
         )
     verify_opentoonz_import_package(studio, package_id)
     project = studio.db.one("SELECT status FROM projects WHERE id=?", (package["project_id"],))
