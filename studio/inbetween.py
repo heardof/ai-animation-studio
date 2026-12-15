@@ -274,8 +274,8 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
     output_dir = _job_directory(studio, initial)
     with _job_lock(output_dir / ".runner.lock"):
         job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
-        if job["status"] in FINAL_JOB_STATES:
-            raise InbetweenError(f"Job is already final: {job['status']}")
+        if job["status"] in FINAL_JOB_STATES or job["status"] == "BLOCKED":
+            raise InbetweenError(f"Job is not runnable in state: {job['status']}")
         if job["cancel_requested"]:
             with studio.db.connect() as con:
                 con.execute(
@@ -314,6 +314,7 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                       "inbetween_job", job_id, {"error": str(exc)})
             raise
 
+        cancelled_before_start = False
         with studio.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
             current = con.execute(
@@ -329,20 +330,23 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                     "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
                     (now(), job_id),
                 )
-                return _snapshot(studio, job_id)
-            # Acquiring the OS lock proves any persisted RUNNING checkpoint is stale.
-            con.execute(
-                "UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=? "
-                "WHERE job_id=? AND status='RUNNING'",
-                (now(), job_id),
-            )
-            con.execute(
-                """UPDATE inbetween_jobs SET status='RUNNING',provider=?,model=?,
-                   started_at=CASE WHEN started_at='' THEN ? ELSE started_at END,
-                   last_error='',updated_at=? WHERE id=?""",
-                ("openai-compatible-image-edit", getattr(provider, "model", ""),
-                 now(), now(), job_id),
-            )
+                cancelled_before_start = True
+            else:
+                # Acquiring the OS lock proves any persisted RUNNING checkpoint is stale.
+                con.execute(
+                    "UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=? "
+                    "WHERE job_id=? AND status='RUNNING'",
+                    (now(), job_id),
+                )
+                con.execute(
+                    """UPDATE inbetween_jobs SET status='RUNNING',provider=?,model=?,
+                       started_at=CASE WHEN started_at='' THEN ? ELSE started_at END,
+                       last_error='',updated_at=? WHERE id=?""",
+                    ("openai-compatible-image-edit", getattr(provider, "model", ""),
+                     now(), now(), job_id),
+                )
+        if cancelled_before_start:
+            return _snapshot(studio, job_id)
 
         pending = studio.db.rows(
             "SELECT * FROM inbetween_job_frames WHERE job_id=? AND status='PENDING' ORDER BY frame_no",
