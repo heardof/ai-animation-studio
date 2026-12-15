@@ -5,7 +5,7 @@
 ## 1. 当前基线
 
 - 当前仓库 main 基线：**V0.2.6**（AI 中间帧 Provider 与逐帧审核 PR #6 已合入；PR #7 拒绝认证图像 API 重定向，PR #8 加固跨源图像下载重定向的凭据隔离）。
-- 当前后续开发目标：**V0.2.7 Provider 通信安全与可靠性**，优先修复文本 LLM Provider 认证请求跟随重定向的问题，并补足请求超时、响应大小与错误信息边界；真实 OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放验收仍需单独实机完成。
+- 当前后续开发目标：**V0.2.7 已批准 AI 中间帧接入 FrameOps / OpenToonz**；PR #11 已修复文本 LLM 认证请求重定向问题。真实 Provider 视觉质量和 OpenToonz GUI 导入/播放仍需单独实机验收。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
@@ -26,7 +26,7 @@
 ### B. 逐帧生产管理完善
 - [x] 支持 JPEG、TIFF、WebP、BMP 等常见栅格格式（Pillow 可选依赖；PSD 未实现）。
 - [x] 支持批次联系表和 GIF 逐帧播放预览；缩略图缓存仍待实现。
-- [x] 帧率转换支持保持帧号、最近帧重采样、降帧和复制帧策略，需明确批准后执行；每次转换保留源批次、备份帧/资产/Shot 元数据并提供专用回滚。该能力只重采样/复制既有绘图，不生成 AI 中间帧。
+- [x] 帧率转换支持保持帧号、最近帧重采样、降帧和复制帧策略，需明确批准后执行；每次转换保留源批次、备份帧/资产/Shot 元数据并提供专用回滚。FPS 转换只重采样/复制既有绘图；AI 中间帧由 V0.2.6 Provider 工作流单独负责。
 - [x] 支持批次登记、重复导入幂等保护和归档回滚；镜头版本与批次差异管理仍待实现。
 - [ ] 支持图像色彩空间、位深、透明通道、尺寸与画布基准校验。
 - [ ] 支持批次差异比较、重复帧/近似帧检测和异常帧隔离。
@@ -134,7 +134,8 @@
 | V0.2.3 | FPS 转换计划/审批/执行/回滚 | 已合入 main；四格 CI 全通过 |
 | V0.2.4 | OpenToonz +extras 栅格导入包与人工 Xsheet 工作流 | 已合入 main；真实 GUI 导入验收待做 |
 | V0.2.5 | OpenToonz 场景安全加固 | 已合入 main；PR CI 四格通过 |
-| V0.2.6 | AI 图像编辑 Provider + 中间帧检查点与逐帧审核 | 本分支实现中；CI 待验证 |
+| V0.2.7 | 已批准 AI 中间帧接入 FrameOps 与 OpenToonz +extras | 本分支开发完成；等待 CI 与合并 |
+| V0.2.6 | AI 图像编辑 Provider + 中间帧检查点与逐帧审核 | 已合入 main；PR #6 四格 CI 通过 |
 | V0.3.0 | 通用图像生成、参考资产管理与可编辑图层资产 | 待开发 |
 | V0.4.0 | 关键帧/中间帧生产与审核 | 待开发 |
 | V0.5.0 | Blender / FFmpeg 合成渲染 | 待开发 |
@@ -732,3 +733,23 @@
 - [x] 新增 LLM request helper 集成测试，校验 endpoint、timeout、Authorization 和返回内容；新增 redirect handler fail-closed 测试。
 - [ ] PR #11 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 四格 CI 全部成功后方可合并。
 - [ ] 真实 LLM endpoint 及受控 HTTP redirect integration 仍未执行；CI 使用 fake response。
+
+## V0.2.7 approved AI in-between → FrameOps → OpenToonz bridge — feature branch
+
+### 已实现
+- [x] 仅允许完整 Shot 范围、全部中间帧均为人工 APPROVED 的 AI job 导出。
+- [x] 创建只读 FrameBatch 快照，引用现有 Shot 图像路径；不复制/移动帧文件，不重复登记 FRAME assets。
+- [x] 每帧来源信息保留 job/provider/model/request ID、prompt digest、源端点 SHA-256、AI 输出 SHA-256、sidecar SHA-256 和关联 asset。
+- [x] 自动创建 FrameOps verification job；重复导出复用既有批次和校验 job。
+- [x] OpenToonz 包创建/验证强制 FrameOps COMPLETED、所有 checkpoint VERIFIED。
+- [x] 包 manifest 保留 batch origin、FrameOps job ID 和逐帧 AI provenance；最终 DB 注册事务内再次校验审批状态、文件/sidecar、Shot rows、FRAME assets/version lineage。
+- [x] AI 快照回滚只归档 manifest/contact sheet/preview，不删除或移动源帧、AI_DRAFT 文件、FRAME assets 或 asset_versions。
+- [x] CLI 新增 inbetween-batch-create JOB_ID --batch-size N。
+- [x] 回归测试覆盖端到端导出、FrameOps gate、OpenToonz package verify、幂等性、撤销批准、端点篡改、sidecar 篡改和安全归档。
+
+### 尚待验收
+- [ ] 当前 PR 必须在 Ubuntu/Windows × Python 3.10/3.12 四格 CI 全部通过；不添加 macOS job。
+- [ ] 当前仅支持完整 Shot 范围；局部时间段导出尚未实现。
+- [ ] 真实模型生成质量/动作连续性未测；本次测试使用 Fake Provider。
+- [ ] OpenToonz GUI Level Load、Xsheet 曝光、保存/重开/播放尚未实机验收；程序不写 .tnz。
+- [ ] 实际工作站上的 FrameOps 长序列、磁盘/网络文件系统与真实项目打包行为仍需验收。
