@@ -1090,21 +1090,22 @@
 - [x] 本功能边界已明确：仅复用参考配置，不提供视觉身份识别、动作迁移或镜头语义连续性判定。
 
 
-## V0.4.1 — 连续性参考配置应用预览（开发中；已基于 PR #40 合并后的 main 建立分支）
+## V0.4.1 — 连续性参考配置应用预览（PR #41 已合并）
 
 - [x] 新增只读 preview service，显示 to_add / to_promote / already_bound / unavailable / primary_conflicts。
 - [x] 预览与 apply 使用一致的同项目、审批状态和主参考冲突规则；支持 replace-primary 预览。
 - [x] 预览不写入 Shot 绑定、不更改主参考、不写审计事件。
 - [x] 新增 CLI `continuity-profile-preview`，正式 apply 仍需单独执行。
-  - [x] 显式替换模式下列出将被降级的目标主参考（primary_replacements），避免预览只显示新主参考而隐藏被替换项。
-- [x] 新增测试验证预览只读、主参考冲突、归档不可用和显式提升计划。
-- [ ] 基于 V0.4.0 合并后的 main 已重建干净分支；待创建 PR 并通过 Ubuntu / Windows × Python 3.10 / 3.12 CI。
+- [x] 显式替换模式下列出将被降级的目标主参考（primary_replacements），不会隐藏替换影响。
+- [x] 新增测试验证只读行为、审计事件不变、跨项目拒绝、参数校验、主参考冲突、归档不可用和显式提升/降级计划。
+- [x] PR #41 已 squash 合并；PR-head 四项 CI 全绿。
 - [ ] 手工验证预览结果与真实团队参考配置审批流程。
 
+### V0.4.1 — PR #41 合并记录
 
-### V0.4.0 — PR #40 合并记录
-
-- [x] PR #40 已 squash 合并：https://github.com/heardof/ai-animation-studio/pull/40
-- [x] 合并提交：`0c0209eea5258f0dc9a2cbb11daf9a91fb48f102`。
-- [x] PR-head CI run `49484989673` 四项全部成功：Ubuntu Python 3.10：296 passed / 1 skipped；Ubuntu Python 3.12：296 passed / 1 skipped；Windows Python 3.10：297 passed；Windows Python 3.12：297 passed。
-- [ ] 合并后 main push CI run `49486280581` 尚在运行，需记录最终结果。
+- [x] PR #41：https://github.com/heardof/ai-animation-studio/pull/41
+- [x] Squash merge commit：`c7cfab86ec8db63b76b5b1b9ee0df3d6bd9562a6`。
+- [x] 最终 PR head：`13379236f810107b7d3d59d95429dca1bb673737`；workflow run `49487776432` 四项全部成功。
+- [x] PR-head CI：Ubuntu Python 3.10/3.12 各 299 passed、1 skipped；Windows Python 3.10/3.12 各 300 passed。
+- [x] V0.4.0 合并后 main push run `49486280581` 四项全部成功：Ubuntu Python 3.10/3.12 各 296 passed、1 skipped；Windows Python 3.10/3.12 各 297 passed。
+- [ ] 手工验证真实团队参考配置审批流程；CI 不替代真实项目工作流验收。
