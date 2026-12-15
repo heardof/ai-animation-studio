@@ -83,6 +83,34 @@ CREATE TABLE IF NOT EXISTS defects (
  frame_no INTEGER, severity TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL,
  status TEXT NOT NULL DEFAULT 'OPEN', created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS inbetween_jobs (
+ id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+ shot_id TEXT NOT NULL REFERENCES shots(id),
+ start_frame INTEGER NOT NULL, end_frame INTEGER NOT NULL,
+ source_start_path TEXT NOT NULL, source_start_sha256 TEXT NOT NULL,
+ source_end_path TEXT NOT NULL, source_end_sha256 TEXT NOT NULL,
+ output_dir TEXT NOT NULL, prompt TEXT NOT NULL,
+ status TEXT NOT NULL, total_frames INTEGER NOT NULL,
+ completed_frames INTEGER NOT NULL DEFAULT 0,
+ provider TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
+ cancel_requested INTEGER NOT NULL DEFAULT 0,
+ last_error TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+ started_at TEXT NOT NULL DEFAULT '', completed_at TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS inbetween_job_frames (
+ job_id TEXT NOT NULL REFERENCES inbetween_jobs(id) ON DELETE CASCADE,
+ frame_no INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'PENDING',
+ attempts INTEGER NOT NULL DEFAULT 0, output_path TEXT NOT NULL DEFAULT '',
+ output_sha256 TEXT NOT NULL DEFAULT '', metadata_path TEXT NOT NULL DEFAULT '',
+ error TEXT NOT NULL DEFAULT '', review_note TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+ PRIMARY KEY(job_id, frame_no)
+);
+CREATE INDEX IF NOT EXISTS idx_inbetween_jobs_project
+ ON inbetween_jobs(project_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_inbetween_frames_status
+ ON inbetween_job_frames(job_id, status, frame_no);
 """
 
 class Database:
