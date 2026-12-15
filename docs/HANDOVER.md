@@ -762,3 +762,15 @@
 - [x] 修复 OpenToonz 包装时逐帧 provenance 误用循环残留变量的问题，确保每个输出帧继承对应源帧的 provenance。
 - [x] 快照回滚在 FrameOps verification job 仍为 READY/RUNNING/PAUSED 时拒绝执行；终态后才允许归档元数据。
 - [ ] 导出要求 Shot 所有端点帧和 AI 中间帧均在 Studio 项目存储目录内；外部端点文件须先复制入项目再登记。
+
+
+## V0.2.7 AI in-between → FrameOps/OpenToonz bridge — PR #14 merged
+- [x] PR #14 feat(animation): export approved AI in-betweens through FrameOps squash-merged into main: https://github.com/heardof/ai-animation-studio/pull/14
+- [x] Merge commit: 85d9d9fb082d9192c88877cd32274469b5c95b05.
+- [x] PR-head Actions run 49446263160 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs.
+- [x] Ubuntu/Python 3.10: 116 passed, 1 skipped; Ubuntu/Python 3.12: 116 passed, 1 skipped.
+- [x] Windows/Python 3.10: 117 passed; Windows/Python 3.12: 117 passed.
+- [x] No macOS CI jobs were added.
+- [ ] Post-merge main push CI must be checked independently.
+- [ ] Manual OpenToonz Level Load, Xsheet exposure, save/reopen/playback and real Provider visual-quality acceptance remain open.
+- [ ] Export currently requires the complete Shot range and all endpoint/generated frame files to be inside Studio project storage; external endpoint files must be copied into the project and registered before export.
