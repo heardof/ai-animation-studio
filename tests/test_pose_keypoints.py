@@ -40,7 +40,7 @@ def _studio(tmp_path):
     shot = studio.create_shot(project["id"], "pose", 1, frame_start=1, frame_end=3)
     for number in range(1, 4):
         path = tmp_path / ("frame-%s.png" % number)
-        path.write_bytes(b"frame-%s" % number)
+        path.write_bytes(("frame-%s" % number).encode("ascii"))
         studio.add_frame(shot["id"], number, path, 16, 16)
     return studio, shot
 
