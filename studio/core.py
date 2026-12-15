@@ -20,14 +20,14 @@ class Studio:
         env=detect_environment()
         tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"0.3.3","root":str(self.root),
+        report={"studio":"AI Animation Studio","version":"0.3.4","root":str(self.root),
                 "environment":env,"tools":tools,"experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
                 "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
                 "reference_asset_library":"IMPLEMENTED_VERSIONED_CHARACTER_SCENE_PROP_STYLE_WITH_APPROVAL_AND_HASHED_STORAGE",
                 "shot_reference_bindings":"IMPLEMENTED_APPROVED_ONLY_SHOT_SCOPED_REFERENCE_MANIFEST_WITH_PRIMARY_USAGE_AND_AUDIT",
                 "shot_reference_provider_conditioning":"IMPLEMENTED_HASH_VERIFIED_APPROVED_SNAPSHOT_IN_OPENAI_COMPATIBLE_IMAGE_EDIT_REQUESTS",
-                "shot_continuity_audit":"IMPLEMENTED_READ_ONLY_PHASH_AND_PIXEL_CHANGE_REVIEW_FOR_REGISTERED_SHOT_FRAMES",
+                "shot_continuity_audit":"IMPLEMENTED_PHASH_PIXEL_CHANGE_AND_THREE_FRAME_LUMINANCE_FLICKER_CANDIDATES",
                 "quality_review":"IMPLEMENTED_PERSISTENT_HUMAN_DECISIONS_WITH_APPEND_ONLY_AUDIT_HISTORY",
                 "image_spec_validation":"IMPLEMENTED_CANVAS_COLOR_MODE_BIT_DEPTH_ALPHA_AND_ICC_PROFILE_CHECKS",
                 "pause_resume":"IMPLEMENTED","frame_manifest":"IMPLEMENTED","quality_reports":"IMPLEMENTED",

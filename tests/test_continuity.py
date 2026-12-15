@@ -122,3 +122,40 @@ def test_cli_exposes_shot_continuity_audit_command(tmp_path):
     assert args.shot_id == "sht_example"
     assert args.duplicate_distance == 3
     assert args.abrupt_threshold == 0.35
+
+
+def test_audit_flags_isolated_luminance_spike_as_flicker_candidate(tmp_path):
+    studio, shot = _studio(tmp_path)
+    for frame_no, color in ((1, (0, 0, 0)), (2, (255, 255, 255)), (3, (0, 0, 0))):
+        path = _image(tmp_path / ("%s.png" % frame_no), color)
+        _register(studio, shot, frame_no, path)
+    report = audit_shot_continuity(studio, shot["id"])
+    assert len(report["flicker_candidates"]) == 1
+    assert report["flicker_candidates"][0]["frame_no"] == 2
+    assert "POSSIBLE_TEMPORAL_LUMINANCE_FLICKER" in report["flags"]
+
+
+def test_audit_does_not_flag_gradual_luminance_ramp_as_flicker(tmp_path):
+    studio, shot = _studio(tmp_path)
+    for frame_no, value in ((1, 0), (2, 64), (3, 128), (4, 192)):
+        path = _image(tmp_path / ("%s.png" % frame_no), (value, value, value))
+        _register(studio, shot, frame_no, path)
+    report = audit_shot_continuity(studio, shot["id"], abrupt_threshold=0.9)
+    assert report["flicker_candidates"] == []
+
+
+@pytest.mark.parametrize("threshold", [0.0, 0.81, float("nan"), float("inf"), True])
+def test_audit_rejects_invalid_flicker_threshold(tmp_path, threshold):
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(ContinuityAuditError, match="flicker_threshold"):
+        audit_shot_continuity(studio, shot["id"], flicker_threshold=threshold)
+
+
+def test_cli_exposes_flicker_threshold_for_quality_commands(tmp_path):
+    from studio.cli import build_parser
+    for command in ("shot-continuity-audit", "quality-review-create"):
+        args = build_parser().parse_args([
+            "--root", str(tmp_path), command, "sht_example",
+            "--flicker-threshold", "0.25",
+        ])
+        assert args.flicker_threshold == 0.25

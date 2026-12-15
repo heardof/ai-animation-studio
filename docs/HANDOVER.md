@@ -1,3 +1,15 @@
+## 当前开发状态 — V0.3.4 Temporal Flicker Audit（开发分支）
+
+- main 已包含 V0.3.3 人工质量审查工作流（PR #29 merge SHA：`f447bbba2b843ccc10be9e4cb074b33c70f82045`）。
+- V0.3.3 PR-head CI run `49466875209`：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
+- [x] 主线已加 SQLite 触发器，阻止质量审查事件历史 UPDATE/DELETE；历史查询返回 event ID。
+- [x] V0.3.4 新增三帧灰度亮度孤立尖峰检测，支持阈值配置，报告候选帧和证据指标。
+- [x] 闪烁候选接入人工审查队列，类别为 `POSSIBLE_LUMINANCE_FLICKER`；不会自动批准、拒绝或修改帧。
+- [x] 增加孤立亮帧、渐变亮度不误报、非法阈值、CLI 参数和审查队列集成测试。
+- [ ] Ubuntu/Windows × Python 3.10/3.12 PR CI 四项全绿后合并。
+- [ ] 亮度采样是启发式检测，局部区域闪烁、色相/饱和度抖动、曝光漂移和有意闪光仍需真实素材验收。
+- [ ] GUI 审查面板、逐帧预览/批注、视觉 embedding 角色/姿势语义一致性、真实 Provider 验收仍未完成。
+
 # AI Animation Studio — 后续任务总交接清单
 
 ## 当前开发状态 — V0.3.3 Quality Review（PR #29 已合并）
