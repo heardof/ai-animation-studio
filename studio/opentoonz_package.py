@@ -716,7 +716,7 @@ This archives, rather than deletes, the staged files. Do not archive a package t
                     raise OpenToonzPackageError(
                         f"Frame asset {asset_id} changed while the package was prepared"
                     )
-            for frame_no, source, digest, width, height in verified_sources:
+            for frame_no, source, digest, width, height, _provenance in verified_sources:
                 if sha256_file(source) != digest:
                     raise OpenToonzPackageError(f"Source frame changed while package was prepared: {source}")
             con.execute(
