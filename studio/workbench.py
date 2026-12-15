@@ -33,7 +33,7 @@ class Workbench(ttk.Frame):
         if self.project_id:
             for row in self.studio.db.rows('SELECT id,title,sequence_no FROM shots WHERE project_id=? ORDER BY sequence_no',(self.project_id,)): tree.insert('','end',iid=row['id'],text=f"{row['sequence_no']:04d} · {row['title']}")
     def _shot_selected(self,_event=None):
-        selected=self.shots[1].selection(); self.shot_id=selected[0] if selected else None; tree=self.batches[1]; tree.delete(*tree.get_children())
+        selected=self.shots[1].selection(); self.shot_id=selected[0] if selected else None; tree=self.batches[1]; tree.delete(*tree.get_children()); self._load_frames()
         if self.shot_id:
             for row in list_frame_batches(self.studio,self.project_id,self.shot_id): tree.insert('','end',text=f"{row['id']} · {row['status']} · {row['frame_count']} frames")
     def _load_reviews(self):
