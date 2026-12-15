@@ -38,6 +38,34 @@ def _safe_request_id(headers) -> str:
 
 
 class LLMProvider(Protocol):
+    def generate(self, messages: list[dict], config: dict | None = None) -> str: ...
+    def health_check(self) -> dict: ...
+
+
+@dataclass
+class OpenAICompatibleProvider:
+    base_url: str
+    model: str
+    api_key_env: str = "OPENAI_API_KEY"
+    timeout: int = 90
+
+    @property
+    def endpoint(self) -> str:
+        base = self.base_url.rstrip("/")
+        return base if base.endswith("/chat/completions") else base + "/chat/completions"
+
+    def _headers(self):
+        key = os.environ.get(self.api_key_env, "").strip()
+        if not key:
+            raise ProviderError(f"API key environment variable is not set: {self.api_key_env}")
+        return {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+
+    def health_check(self) -> dict:
+        return {"provider": "openai-compatible", "endpoint": self.endpoint,
+                "model": self.model, "api_key_configured": bool(os.environ.get(self.api_key_env)),
+                "network_tested": False,
+                "note": "配置检查不代表远端服务已连通；实际连通性需通过真实请求验证。"}
+
     def generate(self, messages: list[dict], config: dict | None = None) -> str:
         cfg = config or {}
         timeout = _validate_llm_timeout(self.timeout)
