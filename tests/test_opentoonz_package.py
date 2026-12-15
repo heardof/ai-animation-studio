@@ -280,7 +280,7 @@ def test_package_requires_contiguous_frames_and_safe_level_name(tmp_path):
         )
     with studio.db.connect() as con:
         con.execute("UPDATE frame_batches SET frame_count=3 WHERE id=?", (batch["batch_id"],))
-    for unsafe in ("../evil", "A/B", ".hidden", "bad:name"):
+    for unsafe in ("../evil", "A/B", ".hidden", "bad:name", "CON", "aux.lev", "LPT1"):
         with pytest.raises(OpenToonzPackageError, match="level_name"):
             create_opentoonz_import_package(
                 studio, batch["batch_id"], scene, root, unsafe
