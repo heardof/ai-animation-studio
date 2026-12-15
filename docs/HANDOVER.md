@@ -927,5 +927,19 @@
 - [x] OpenAI-compatible /images/edits 使用重复 multipart 图片字段提交参考图；基于文件内容签名识别 PNG/JPEG/WebP，而非相信扩展名。
 - [x] 每帧 sidecar 与审计事件记录 reference manifest SHA-256 和参考资产来源信息；metadata 不被注入 prompt。
 - [x] 新增作业快照、Provider 注入、篡改阻断、版本变化阻断、数量上限和 MIME 签名测试。
-- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿。
+- [x] PR #27 最终 head 的 Ubuntu / Windows × Python 3.10 / 3.12 CI 全绿。
 - [ ] 真实端点对多张 image[] / image_field_name 的兼容性、Provider 如何利用参考图及真实角色/场景一致性仍需实机验收；CI 使用 fake Provider，不发送真实请求。
+
+
+## V0.3.1 Shot reference image conditioning — PR #27 merged (2026-12-15)
+
+- [x] PR #27 squash-merged: https://github.com/heardof/ai-animation-studio/pull/27
+- [x] Merge commit: `e9a6d013f0e3b2ea1804fbe11d1d5010ec196842`.
+- [x] PR-head workflow run `49463863419` passed all four jobs:
+  - Ubuntu / Python 3.10: **180 passed, 1 skipped**.
+  - Ubuntu / Python 3.12: **180 passed, 1 skipped**.
+  - Windows / Python 3.10: **181 passed**.
+  - Windows / Python 3.12: **181 passed**.
+- [x] Per-job snapshots, strict file integrity revalidation, six-image request limit, multipart image conditioning and frame provenance passed automated tests.
+- [ ] Post-merge main push CI run `49464591847` is running; record its result separately.
+- [ ] Real image endpoint support for repeated multipart image fields, reference ordering/semantics, billing and actual visual consistency remain manual acceptance items; CI uses fake providers and no production API key.
