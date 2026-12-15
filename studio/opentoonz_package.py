@@ -129,6 +129,10 @@ def create_opentoonz_import_package(
     project_root = Path(opentoonz_project_root).expanduser().resolve()
     if not project_root.is_dir():
         raise NotADirectoryError(project_root)
+    if not _within(scene_file, project_root):
+        raise OpenToonzPackageError(
+            "Scene file must be inside the selected OpenToonz project root"
+        )
     extras_dir = project_root / "+extras"
     if extras_dir.is_symlink() or not extras_dir.is_dir():
         raise OpenToonzPackageError(
@@ -505,10 +509,20 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
         raise OpenToonzPackageError(f"Invalid OpenToonz mapping plan: {exc}") from exc
     if plan.get("package_id") != package_id or len(plan.get("exposures", [])) != len(frames):
         raise OpenToonzPackageError("OpenToonz mapping plan does not match package contents")
-    for exposure in plan["exposures"]:
+    if (int(plan.get("fps", -1)) != int(package["fps"])
+            or plan.get("target", {}).get("level_name") != package["level_name"]
+            or int(plan.get("target", {}).get("column_index", -1)) != int(package["column_index"])):
+        raise OpenToonzPackageError("OpenToonz mapping plan target/FPS differs from its package record")
+    for index, (exposure, item) in enumerate(zip(plan["exposures"], manifest["frames"])):
         path = Path(exposure.get("file_path") or "").resolve()
-        if not _within(path, package_dir) or not path.is_file():
-            raise OpenToonzPackageError("Mapping plan references a missing or out-of-package frame")
+        expected_path = (package_dir / item["relative_path"]).resolve()
+        if (not _within(path, package_dir) or not path.is_file()
+                or path != expected_path
+                or int(exposure.get("source_frame_no", -1)) != int(item["frame_no"])
+                or int(exposure.get("column_index", -1)) != int(package["column_index"])
+                or int(exposure.get("xsheet_row", -1)) != int(package["start_row"]) + index
+                or exposure.get("level_name") != package["level_name"]):
+            raise OpenToonzPackageError("Mapping plan exposure does not match package frame/column/row")
     return {
         "status": "VERIFIED",
         "package_id": package_id,
