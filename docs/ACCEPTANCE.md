@@ -814,3 +814,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Read-only project preflight checks local database, task, asset, Shot frame and review state.
 - [x] Command returns an error/warning report and does not mutate project/audit state.
 - [ ] Full render, external app round-trip, backup recovery, installation and release archive verification remain open.
+
+
+## V1.0.0 verified project archive
+
+- [x] Project files exported as ZIP with SHA-256 manifest and post-write verification.
+- [x] Symlink and project-root escape protections are covered by implementation; output atomically replaced only after verification.
+- [ ] Full render output, SQLite backup/restore and clean-machine installation are outside this archive feature and remain open.
