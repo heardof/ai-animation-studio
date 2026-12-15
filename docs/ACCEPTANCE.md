@@ -799,3 +799,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Project pause/takeover/release and review decisions use audited application services.
 - [x] PR and main push CI passed on four Ubuntu/Windows Python 3.10/3.12 jobs.
 - [ ] Manual DPI, theme, local image-format and animator workflow acceptance remains.
+
+
+## V0.7.0 — Image quality audit
+
+- [x] CLI reports possible blank and blurry images with measurable evidence.
+- [x] No source image is modified or automatically accepted/rejected.
+- [x] Input size/pixel bounds, symlink rejection and threshold validation are tested.
+- [ ] Real animation artwork threshold calibration remains open.
