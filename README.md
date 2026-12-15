@@ -541,3 +541,24 @@ aianim reference-asset-archive ASSET_ID --reason "角色设计退役"
 ```
 
 资产状态为 `DRAFT → APPROVED → ARCHIVED`；修订会创建单调递增版本并重置为 `DRAFT`，锁定资产不可修改。元数据限制 64 KiB、单文件限制 250 MiB；项目库副本通过临时文件、SHA-256 复核和原子替换写入。该版本提供本地 SQLite/CLI 管理，不代表 GUI 资产浏览器或图像语义检索已经完成。
+
+
+## V0.2.9：逐帧图像规格与画布质量校验
+
+新增图像元数据检查，支持 PNG、JPEG、TIFF、WebP、BMP。逐张报告画布宽高、像素数、格式、色彩模式/色彩空间、位深、通道、透明通道、帧数、ICC 配置文件 SHA-256/描述和 DPI。未知 ICC 不会被自动猜测成 sRGB；未嵌入配置文件会明确标记。
+
+```bash
+# 只检查并输出每张图的规格与批次规格差异
+aianim frame-image-inspect ./frames/*.png
+
+# 强制统一画布、RGB、8-bit，并要求透明通道
+aianim frame-image-validate ./frames/*.png --width 1920 --height 1080 --color-space RGB --bit-depth 8 --alpha-policy required
+
+# 强制嵌入 ICC；默认要求整批图像的规格/ICC 一致
+aianim frame-image-validate ./frames/*.png --require-icc
+
+# 有意混用图像规格时，可以显式放宽批次一致性门禁
+aianim frame-image-validate ./frames/*.png --allow-mixed-profile
+```
+
+`frame-image-validate` 的质量门禁失败时返回退出码 2，便于 CI/批处理阻止后续导入。默认不修改、不转换源图像；此功能仅检查与报告，不会擅自转换色彩空间、位深或透明通道。超出 100 MP 的单图会拒绝解码，避免意外加载超大图像。需要安装 `python -m pip install -e ".[images]"`。

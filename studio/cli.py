@@ -13,10 +13,11 @@ from .opentoonz_package import (create_opentoonz_import_package, verify_opentoon
 from .frames import inspect_frame_files, import_frame_batch, create_batch_preview, list_frame_batches, rollback_frame_batch
 from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, execute_fps_plan, rollback_fps_conversion, diff_batches
 from .reference_assets import add_reference_asset, list_reference_assets, set_reference_asset_status, revise_reference_asset, lock_reference_asset
+from .image_inspection import inspect_images, validate_images
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.8")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.9")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
@@ -81,6 +82,13 @@ def build_parser():
     m=sub.add_parser("frame-check"); m.add_argument("shot_id")
     bi=sub.add_parser("frame-batch-inspect",help="Validate a numbered raster image sequence without importing")
     bi.add_argument("files",nargs="+"); bi.add_argument("--start",type=int); bi.add_argument("--end",type=int)
+    fii=sub.add_parser("frame-image-inspect",help="Inspect image dimensions, color mode, bit depth, alpha and ICC profile")
+    fii.add_argument("files",nargs="+")
+    fiv=sub.add_parser("frame-image-validate",help="Validate frame image profile and expected canvas specifications")
+    fiv.add_argument("files",nargs="+"); fiv.add_argument("--width",type=int); fiv.add_argument("--height",type=int)
+    fiv.add_argument("--color-space",choices=["RGB","GRAYSCALE","CMYK","INDEXED","YCBCR","LAB","OTHER"])
+    fiv.add_argument("--bit-depth",type=int); fiv.add_argument("--alpha-policy",choices=["any","required","forbidden"],default="any")
+    fiv.add_argument("--require-icc",action="store_true"); fiv.add_argument("--allow-mixed-profile",action="store_true")
     b=sub.add_parser("frame-batch-import",help="Copy and register a numbered PNG sequence into a shot")
     b.add_argument("project_id"); b.add_argument("shot_id"); b.add_argument("files",nargs="+")
     b.add_argument("--fps",type=int); b.add_argument("--start",type=int); b.add_argument("--end",type=int); b.add_argument("--allow-incomplete",action="store_true")
@@ -147,6 +155,10 @@ def main(argv=None):
     elif cmd=="opentoonz-package-mark-detached": out=mark_opentoonz_package_detached(s,args.package_id,args.confirm)
     elif cmd=="opentoonz-package-rollback": out=rollback_opentoonz_import_package(s,args.package_id,args.confirm_unused)
     elif cmd=="opentoonz-package-list": out=list_opentoonz_import_packages(s,args.project_id)
+    elif cmd=="frame-image-inspect": out=inspect_images(args.files)
+    elif cmd=="frame-image-validate":
+        out=validate_images(args.files,args.width,args.height,args.color_space,args.bit_depth,
+                            args.alpha_policy,args.require_icc,not args.allow_mixed_profile)
     elif cmd=="frame-batch-inspect": out=inspect_frame_files(args.files,args.start,args.end)
     elif cmd=="frame-batch-import": out=import_frame_batch(s,args.project_id,args.shot_id,args.files,args.fps,args.start,args.end,args.allow_incomplete)
     elif cmd=="frame-batch-preview": out=create_batch_preview(args.manifest)
@@ -215,6 +227,8 @@ def main(argv=None):
     elif cmd=="logs": out=s.events()
     else: raise SystemExit("Unknown command")
     dump(out)
+    if cmd == "frame-image-validate" and not out.get("passed", False):
+        return 2
     return 0
 
 if __name__=="__main__": raise SystemExit(main())
