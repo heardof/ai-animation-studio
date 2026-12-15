@@ -636,7 +636,8 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Revalidate reference project path, file size and SHA-256 before use.
 - [x] Persist explainable human-review findings with reference and detector provenance; no automatic decisions or frame mutation.
 - [x] Add CLI entry point and regression tests.
-- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on the final PR head.
+- [x] Initial PR-head CI run 49472299833 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu: 237 passed, 1 skipped each; Windows: 238 passed each).
+- [ ] Re-run all four CI jobs after the follow-up provider/symlink/deprecation fixes and final documentation sync.
 - [ ] Validate thresholds and false positives/negatives on real animation footage.
 - [ ] Integrate and validate an actual semantic embedding provider before claiming character/clothing/prop recognition.
 - [ ] Scene/environment and pose/keypoint consistency are not covered by this first slice.
