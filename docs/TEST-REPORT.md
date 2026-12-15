@@ -79,3 +79,9 @@
 - Added a dedicated authenticated `/chat/completions` request helper using the shared redirect-rejecting handler.
 - Added tests for request-helper integration (endpoint, timeout and Authorization header) and direct rejection of a redirect target.
 - Full pytest and Ubuntu/Windows × Python 3.10/3.12 CI results are pending. No real remote LLM endpoint was called.
+
+
+## PR #7 post-merge main CI verification
+- Main push workflow run `49442023078` completed successfully on 2026-12-15.
+- Ubuntu/Python 3.10 and 3.12 each: 106 passed, 1 skipped.
+- Windows/Python 3.10 and 3.12 each: 107 passed.
