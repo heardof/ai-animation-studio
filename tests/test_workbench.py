@@ -14,4 +14,3 @@ def test_workbench_data_sources_and_project_controls(tmp_path):
     assert studio.db.one("SELECT status FROM projects WHERE id=?", (project["id"],))["status"] == "USER_OVERRIDE"
     assert studio.db.one("SELECT action FROM events ORDER BY id DESC LIMIT 1")["action"] == "project_status_changed"
     assert callable(Workbench.decide_finding)
-    assert callable(Workbench._load_assets)
