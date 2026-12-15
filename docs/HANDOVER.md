@@ -4,8 +4,8 @@
 
 ## 1. 当前基线
 
-- 当前仓库 main 基线：**V0.2.3**（FPS 转换执行器已合入；merge commit `91641cf186213ea1852849423574f1c4a0bc22bb`，之后 main 文档提交继续记录验收状态）。
-- 当前开发目标：**V0.2.4 OpenToonz 栅格导入包**；代码在 `feature/v0.2.4-opentoonz-import-package`，尚待四格 CI、PR review/merge 和真实 OpenToonz GUI 验收。
+- 当前仓库 main 基线：**V0.2.4**（OpenToonz +extras 栅格导入包已合入；merge commit `cab2f783b7115965f9f8769535c3e65bd1b5752c`）。
+- 当前后续开发目标：**V0.2.5 真实 OpenToonz GUI 实机验收/桥接增强**；V0.2.4 栅格导入包已合入 main，仍需用户在真实 OpenToonz 环境完成 Level Load、Xsheet 曝光、保存/重开/播放验收。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
@@ -583,7 +583,7 @@
 - [x] CLI commands added: opentoonz-package-frames, opentoonz-package-verify, opentoonz-package-mark-imported, opentoonz-package-mark-detached, opentoonz-package-rollback, opentoonz-package-list.
 - [x] Project/package capability report and pyproject/runtime/CLI version updated to 0.2.4.
 - [x] Automated tests added for package staging/manifest/mapping, manual lifecycle confirmations, safe archive, tampering, missing +extras, non-.tnz scene, invalid level names, DB registration fault cleanup, batch rollback protection, project pause and CLI parsing.
-- [ ] PR branch four-cell Ubuntu/Windows × Python 3.10/3.12 CI has not yet completed; do not mark acceptance before latest HEAD checks pass.
+- [x] PR #4 latest head `18b1129aa7a35e9b0a36332b9b22cb1b605efd39` 的 run `49429463825` 四格全通过：Ubuntu 3.10 87 passed/1 skipped，Ubuntu 3.12 87 passed/1 skipped，Windows 3.10 88 passed，Windows 3.12 88 passed。
 - [ ] Real OpenToonz GUI import, scene save/reopen, exposure table playback and version compatibility still require user-machine acceptance. This code creates a verified load package; it does not write .tnz.
 - [ ] Multi-format behavior is limited to common raster sequences; each sequence must use one consistent extension and one consistent canvas size.
 
@@ -596,7 +596,7 @@
 - [x] Package archive preflights project state and cleans up an empty newly created archive folder if transactional rechecks fail.
 - [x] Generic frame-batch rollback is blocked for source batches referenced by READY or IMPORTED OpenToonz packages; after detach and archive the source batch can be rolled back normally.
 - [x] Automated package suite now covers schema migration, stage/verify, manual import/detach, archive, package tamper, mapping tamper, frame batch rollback guard, foreign scene root, paused project, concurrent asset revision, DB failure cleanup, CLI parsing and reserved filenames (15 tests).
-- [ ] Latest feature HEAD must pass Ubuntu/Windows × Python 3.10/3.12 CI.
+- [x] PR #4 run `49429463825` 的四格 CI 全部通过；具体测试数记于下方合并记录。
 
 ### V0.2.4 first CI failure and correction — 2026-12-15
 - [x] PR run 49428972425 failed in Ubuntu/Python 3.10 and 3.12. Eight package-staging tests shared one root cause: after os.replace moved the staging directory to its final package path, package_manifest_path still referenced the old hidden .staging path.
@@ -604,3 +604,16 @@
 - [x] One missing +extras test supplied a scene outside the selected OpenToonz project root and correctly hit the earlier project-boundary guard; the fixture now places the .tnz scene inside the selected project root so it tests the intended missing +extras condition.
 - [x] The source scene/project containment guard remains unchanged; only the test fixture and post-rename manifest path handling were corrected.
 - [ ] Latest PR head after these fixes must pass all Ubuntu/Windows × Python 3.10/3.12 jobs; run 49428972425 remains historical failure evidence.
+
+
+## V0.2.4 PR #4 merge and CI record — 2026-12-15
+- [x] PR #4 squash-merged into main: https://github.com/heardof/ai-animation-studio/pull/4
+- [x] Merge commit: cab2f783b7115965f9f8769535c3e65bd1b5752c; main branch independently verified at this exact commit after merge.
+- [x] Tested PR head: 18b1129aa7a35e9b0a36332b9b22cb1b605efd39; GitHub Actions run 49429463825, all four matrix jobs success.
+- [x] Ubuntu / Python 3.10: 87 passed, 1 skipped.
+- [x] Ubuntu / Python 3.12: 87 passed, 1 skipped.
+- [x] Windows / Python 3.10: 88 passed.
+- [x] Windows / Python 3.12: 88 passed.
+- [ ] Post-merge main push run 49430022643 is running at the time of this record; verify all four jobs and full logs before marking post-merge CI complete.
+- [ ] Manual OpenToonz acceptance remains open: open the scene, Level → Load Level, place/expose the numbered level in Xsheet, inspect exposure timing, save, close/reopen, and play back. This software GUI work is not automated by this bridge.
+- [ ] .tnz write/scene save automation remains unimplemented; current feature only stages verified raster frames in +extras and records explicit user confirmations.
