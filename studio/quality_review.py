@@ -83,7 +83,7 @@ def create_quality_review(studio, shot_id: str, duplicate_distance: int = 2,
                  frame_start, frame_end, evidence_json, detector, status,
                  created_at, updated_at)
                 VALUES (?, ?, (SELECT project_id FROM shots WHERE id=?), ?,
-                        ?, ?, ?, ?, ?, 'continuity-v1', 'OPEN', ?, ?)""",
+                        ?, ?, ?, ?, ?, 'continuity-v3', 'OPEN', ?, ?)""",
                 (finding_id, finding_key, shot_id, shot_id, category, severity,
                  start, end, _json(evidence), timestamp, timestamp),
             )
