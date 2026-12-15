@@ -1,7 +1,7 @@
 # 当前开发状态 — V0.4.2 连续性配置版本化（开发中）
 
 - [x] V0.4.1 PR #41 已 squash 合并至 main；本阶段从 main 创建分支 `feat/v0.4.2-continuity-profile-revisions`。
-- [x] 新增 `continuity_profile_revisions`，保存配置创建、参考添加/移除时的不可变 JSON 快照、递增版本号、变更原因、时间和 SHA-256。
+- [x] 新增 `continuity_profile_revisions`，保存配置创建、参考添加/移除，以及引用资产归档/修订时的不可变 JSON 快照、递增版本号、变更原因、时间和 SHA-256。资产生命周期更新与对应快照在同一 SQLite 事务中提交。
 - [x] 新增历史列表与指定版本读取 API；读取时重新计算 SHA-256，校验失败则拒绝返回 VERIFIED。
 - [x] 新增 CLI：`continuity-profile-history`、`continuity-profile-revision`。
 - [x] 新增回归测试：版本递增、历史快照不受后续修改影响、资产后续归档不改变旧版本快照、CLI 参数解析。
