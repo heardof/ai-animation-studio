@@ -17,6 +17,7 @@ from .shot_references import bind_shot_reference, unbind_shot_reference, set_pri
 from .image_inspection import inspect_images, validate_images
 from .continuity import audit_shot_continuity
 from .quality_review import create_quality_review, create_visual_quality_review, list_quality_reviews, review_quality_finding, quality_review_history
+from .visual_embedding_provider import build_visual_embedding_provider
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
@@ -111,6 +112,7 @@ def build_parser():
     qrviz=sub.add_parser("quality-review-visual-create",help="Create human-review candidates by comparing Shot frames with approved character/prop/style references")
     qrviz.add_argument("shot_id"); qrviz.add_argument("--threshold",type=float,default=0.22)
     qrviz.add_argument("--max-frames",type=int,default=500)
+    sub.add_parser("visual-embedding-check",help="Check visual embedding provider configuration without sending a network request")
     qrl=sub.add_parser("quality-review-list",help="List persistent animation quality review findings")
     qrl.add_argument("--shot-id"); qrl.add_argument("--status",choices=["OPEN","ACCEPTED","REJECTED","RESOLVED","WAIVED"])
     qrv=sub.add_parser("quality-review-decide",help="Record a human decision for an OPEN finding")
@@ -269,7 +271,8 @@ def main(argv=None):
         out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold,args.color_drift_threshold,args.local_flicker_threshold)
     elif cmd=="quality-review-create":
         out=create_quality_review(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold,args.color_drift_threshold,args.local_flicker_threshold)
-    elif cmd=="quality-review-visual-create": out=create_visual_quality_review(s,args.shot_id,args.threshold,args.max_frames)
+    elif cmd=="quality-review-visual-create": out=create_visual_quality_review(s,args.shot_id,args.threshold,args.max_frames,build_visual_embedding_provider(s.config))
+    elif cmd=="visual-embedding-check": out=build_visual_embedding_provider(s.config).health_check()
     elif cmd=="quality-review-list":
         out=list_quality_reviews(s,args.shot_id,args.status)
     elif cmd=="quality-review-decide":
