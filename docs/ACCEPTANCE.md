@@ -338,9 +338,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Real image Provider endpoint call, response behavior and visual quality/continuity remain external acceptance items.
 
 
-## Image download redirect credential isolation
-- [x] Cross-origin redirects remove Authorization, Proxy-Authorization and Cookie headers.
-- [x] Redirect URLs containing embedded username/password credentials are rejected.
-- [x] Regression tests added for both cases.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
-- [ ] Real HTTP/CDN integration remains unverified.
+## PR #8 image download redirect credential isolation — merged
+- [x] Cross-origin redirects remove Authorization, Proxy-Authorization and Cookie headers; same-origin redirects preserve normal request behavior.
+- [x] Redirect URLs containing embedded username/password credentials or invalid ports are rejected.
+- [x] PR-head run `49442267944` passed: Ubuntu 3.10/3.12 each 108 passed, 1 skipped; Windows 3.10/3.12 each 109 passed.
+- [x] PR #8 squash-merged as `55efc0f1e11f53fe8450014f7d99986cf65127ee`.
+- [ ] Post-merge main push CI and real HTTP/CDN integration remain separate verification tasks.
+
+
+## V0.2.7 LLM Provider redirect hardening — PR #10 pending
+- [x] Text LLM authenticated `/chat/completions` requests use a redirect-rejecting transport helper.
+- [x] Regression coverage checks the helper request contract and fail-closed redirect handler behavior.
+- [ ] Final PR #10 head must pass Ubuntu/Windows × Python 3.10/3.12.
+- [ ] Controlled live HTTP redirect and authorized LLM endpoint acceptance remains unperformed.
