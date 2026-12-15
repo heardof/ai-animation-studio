@@ -208,3 +208,10 @@ The feature branch contains an initial repository-native implementation. It is n
 ### FPS PR first CI correction
 - [x] Identified and corrected the pre-existing archive directory hierarchy assertion in the revised-frame-asset rollback test.
 - [ ] Re-run and pass all four Ubuntu/Windows × Python 3.10/3.12 CI cells after the assertion correction.
+
+
+### Synthetic 500-frame CI timing threshold
+- [x] Windows/Python 3.10 first run exposed a timing-only threshold miss (36.4s vs 30s); functional assertions, 500 verified frames and peak memory limit passed.
+- [x] CI regression ceiling is now platform-aware: Ubuntu 30s, Windows 60s; memory ceiling remains 128 MiB.
+- [ ] Re-run all four Ubuntu/Windows × Python 3.10/3.12 cells after this test adjustment.
+- [ ] Production-resolution/long-sequence performance benchmarks remain separate acceptance work.
