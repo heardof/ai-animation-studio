@@ -463,3 +463,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] The four reference categories, content-addressed project-local copies, duplicate guard, status lifecycle, locking, append-only version history and CLI pass automated CI.
 - [ ] Post-merge main push CI result not yet recorded.
 - [ ] GUI asset browser, semantic image retrieval, cross-shot/FrameOps associations, copyright/source-license registration and real animation-team acceptance remain future acceptance items.
+
+
+## V0.2.9 Image specification validation — CI pending
+
+- [x] Read-only image metadata inspection for PNG/JPEG/TIFF/WebP/BMP.
+- [x] Report canvas dimensions, color mode/space, bit depth, bands, alpha, ICC profile and frame count.
+- [x] Optional canvas/color-space/bit-depth/alpha/ICC policy validation.
+- [x] Mixed-profile detection with explicit override; failed quality gates return a non-zero CLI exit.
+- [x] Regression tests added for RGB/RGBA, 16-bit PNG, ICC metadata, mixed profiles, invalid files and CLI exit behavior.
+- [ ] All four Ubuntu/Windows × Python 3.10/3.12 CI jobs pass.
+- [ ] Real CMYK/TIFF assets, large-resolution memory usage, and color-management round trips in Krita/OpenToonz remain external acceptance.
+- [ ] No automatic source conversion or visual-quality judgment is performed.
