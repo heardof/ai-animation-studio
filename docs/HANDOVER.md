@@ -1229,3 +1229,5 @@
 
 ### 使用约定
 先运行 `continuity-profile-history PROFILE_ID` 读取最新 revision，再在写操作中传入 `--expected-revision N`。若返回 Stale continuity profile revision，先重新读取历史和当前 profile，再由操作者决定如何重试；程序不会自动重放用户编辑。
+
+- [x] 增加 Ubuntu/Windows/macOS × Python 3.10/3.12 Python wheel/sdist 构建、twine 校验与 CLI 安装启动 workflow；真实矩阵通过证据待 workflow 运行后记录。
