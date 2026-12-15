@@ -119,6 +119,9 @@ def add_reference_asset(studio, project_id, category, name, source_path,
     if assets_root not in stored.parents:
         raise ValueError("Invalid reference asset destination")
     _safe_copy(source, stored)
+    if sha256_file(stored) != digest:
+        _cleanup_if_unreferenced(studio, stored)
+        raise ValueError("Source asset changed during import; retry with a stable file")
     timestamp = now()
     try:
         with studio.db.connect() as con:
@@ -237,6 +240,9 @@ def revise_reference_asset(studio, asset_id, source_path, reason):
     if assets_root not in stored.parents:
         raise ValueError("Invalid reference asset destination")
     _safe_copy(source, stored)
+    if sha256_file(stored) != digest:
+        _cleanup_if_unreferenced(studio, stored)
+        raise ValueError("Source asset changed during revision; retry with a stable file")
     timestamp = now()
     try:
         with studio.db.connect() as con:
