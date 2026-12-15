@@ -248,3 +248,8 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Archive refuses protected project state; active package references block source frame-batch rollback.
 - [x] Tests cover migration, concurrent asset change, archive guards, CLI commands and filename safety.
 - [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI is still required.
+
+### V0.2.4 first CI failure correction
+- [x] Fixed manifest path rebinding after staging directory rename to final package directory.
+- [x] Corrected the missing +extras test fixture to exercise the target validation branch while keeping scene/project containment enforced.
+- [ ] Latest corrected PR HEAD must pass all four Ubuntu/Windows × Python 3.10/3.12 jobs.
