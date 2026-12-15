@@ -9,7 +9,7 @@ from studio.continuity_profiles import (
     remove_continuity_profile_reference, delete_continuity_profile,
     get_continuity_profile, list_continuity_profiles, apply_continuity_profile,
     preview_continuity_profile_application, list_continuity_profile_revisions,
-    get_continuity_profile_revision,
+    get_continuity_profile_revision, diff_continuity_profile_revisions,
 )
 from studio.cli import build_parser
 
@@ -315,6 +315,67 @@ def test_profile_revision_cli_commands_are_available():
     revision = parser.parse_args(["continuity-profile-revision", "profile-1", "2"])
     assert history.command == "continuity-profile-history"
     assert revision.revision == 2
+
+
+def test_profile_revision_diff_reports_added_removed_and_changed_references(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    hero = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero-v1")
+    style = make_reference(studio, project["id"], tmp_path, "style", "Ink", b"ink-v1")
+    profile = create_continuity_profile(studio, project["id"], "Diff profile")
+    add_continuity_profile_reference(studio, profile["id"], hero["id"], is_primary=True)
+    add_continuity_profile_reference(studio, profile["id"], style["id"])
+    before_revise = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+
+    replacement = tmp_path / "hero-v2.png"
+    replacement.write_bytes(b"hero-v2")
+    revised = revise_reference_asset(studio, hero["id"], replacement, "Update reference")
+    after_revise = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+    assert after_revise == before_revise + 1
+
+    diff = diff_continuity_profile_revisions(studio, profile["id"], 2, after_revise)
+    assert diff["status"] == "DIFF"
+    assert diff["integrity"] == "VERIFIED"
+    assert diff["added"] == [{
+        "reference_asset_id": style["id"],
+        "category": "style",
+        "usage": "visual_style",
+        "is_primary": False,
+        "weight": 100,
+        "notes": "",
+        "name": "Ink",
+        "version": 1,
+        "sha256": style["sha256"],
+        "size_bytes": style["size_bytes"],
+        "status": "APPROVED",
+    }]
+    changed = next(item for item in diff["changed"] if item["reference_asset_id"] == hero["id"])
+    assert changed["changes"]["version"] == {"from": 1, "to": 2}
+    assert changed["changes"]["status"] == {"from": "APPROVED", "to": "DRAFT"}
+    assert changed["changes"]["sha256"]["to"] == revised["sha256"]
+
+    remove_continuity_profile_reference(studio, profile["id"], style["id"])
+    latest = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+    removed = diff_continuity_profile_revisions(studio, profile["id"], after_revise, latest)
+    assert [item["reference_asset_id"] for item in removed["removed"]] == [style["id"]]
+    assert removed["added"] == []
+    assert removed["changed"] == []
+
+
+def test_profile_revision_diff_rejects_missing_or_invalid_revisions(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    profile = create_continuity_profile(studio, project["id"], "Diff validation")
+    with pytest.raises(ContinuityProfileError, match="positive integer"):
+        diff_continuity_profile_revisions(studio, profile["id"], True, 1)
+    with pytest.raises(ContinuityProfileError, match="not found"):
+        diff_continuity_profile_revisions(studio, profile["id"], 1, 99)
+
+
+def test_profile_revision_diff_cli_command_is_available():
+    parser = build_parser()
+    args = parser.parse_args(["continuity-profile-diff", "profile-1", "2", "4"])
+    assert args.command == "continuity-profile-diff"
+    assert args.from_revision == 2
+    assert args.to_revision == 4
 
 
 
