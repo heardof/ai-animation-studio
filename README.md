@@ -863,3 +863,8 @@ Run `aianim --root ./workspace project-preflight PROJECT_ID` before packaging or
 ## V1.0 project release archive
 
 Export a project directory as a verified ZIP with a SHA-256 file manifest using `aianim --root ./workspace project-export PROJECT_ID ./release/project.zip`. The exporter refuses symlinks and paths outside project storage, caps files/total source size, verifies ZIP CRC and every archived file hash, and atomically publishes only after verification. This packages project files and metadata; it does not render video or include the studio-wide SQLite database.
+
+
+## FFmpeg Shot 渲染（V1.0 开发中）
+
+使用 `render-shot <shot_id> <output.mp4>` 渲染 Shot 中登记的连续帧。可通过 `--ffmpeg-path` 指定 FFmpeg，通过 `--timeout` 设置最长渲染秒数。成功时生成输出视频和 `<输出文件>.report.json`，报告包含输出 SHA-256、帧范围、尺寸、帧率、编码器及可用的 ffprobe 元数据。需要安装 FFmpeg；ffprobe 可选。
