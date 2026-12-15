@@ -476,3 +476,16 @@
 - Added tests for revision numbering, historical snapshot stability after later edits, archive/revise lifecycle snapshots (including cleared primary status and new asset version/hash) and CLI parsing. Profile create/add/remove and asset archive/revise operations share one SQLite transaction with their corresponding snapshots.
 - Test execution: not yet run in this environment. PR-head Ubuntu/Windows × Python 3.10/3.12 CI is required before merge.
 - Limitation: snapshots provide traceability, not restore/diff or concurrent-edit conflict handling. Deleting a profile cascades its revision history in accordance with the existing explicit profile-delete behavior.
+
+
+## V0.4.2 — continuity profile revision history (PR #42 merged)
+
+- PR #42 squash merge commit: `db51d7592ece0348ccec1549d6a94bc26036bf66`.
+- Final PR-head workflow run `49491989483` passed all four matrix jobs:
+  - Ubuntu Python 3.10: 303 passed, 1 skipped.
+  - Ubuntu Python 3.12: 303 passed, 1 skipped.
+  - Windows Python 3.10: 304 passed.
+  - Windows Python 3.12: 304 passed.
+- Coverage includes immutable snapshot creation, deterministic SHA-256 verification, revision numbering, history retrieval, profile create/add/remove atomicity, asset archive/revise atomicity, archived primary flag normalization and CLI commands.
+- Post-merge main push run `49493315791` is running; its result is tracked separately.
+- Real project workflow and team usage remain manual acceptance. Revision restore/diff and concurrent-edit conflict handling are not included.
