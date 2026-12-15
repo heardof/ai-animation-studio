@@ -75,8 +75,15 @@
 - The post-merge `push` workflow is tracked separately and must be checked independently.
 
 
-## Image download redirect credential isolation — validation pending
-- Cross-origin allow-listed image download redirects now remove Authorization, Proxy-Authorization and Cookie headers before following the redirect.
-- Redirect targets containing embedded user information are rejected.
-- Regression tests cover cross-origin header stripping and credential-bearing URL rejection.
-- Initial run `49442133563`: Ubuntu/Python 3.12 reported 1 failed, 107 passed, 1 skipped because the test expected the credential-specific rejection before allow-list matching. Validation order was corrected; the updated head must pass the full matrix.
+## PR #8 image download redirect credential isolation — merged
+- PR #8 squash-merged as `55efc0f1e11f53fe8450014f7d99986cf65127ee`.
+- Latest PR-head run `49442267944`: Ubuntu/Python 3.10 and 3.12 each **108 passed, 1 skipped**; Windows/Python 3.10 and 3.12 each **109 passed**.
+- Cross-origin allow-listed image download redirects strip Authorization, Proxy-Authorization and Cookie; redirect targets with embedded userinfo or invalid ports are rejected.
+- Tests exercise urllib redirect request objects with mocked data; no real CDN/network integration was performed. Post-merge main CI remains a separate gate.
+
+
+## V0.2.7 LLM Provider redirect hardening — PR #10 validation pending
+- Authenticated `/chat/completions` requests now use a dedicated opener with the shared redirect-rejecting handler.
+- Tests cover the configured endpoint, timeout, Authorization header, parsed response and redirect rejection.
+- The earlier PR #9 head passed four CI jobs, but PR #8 advanced `main`, requiring this follow-up branch based on the merged tree; PR #10 full matrix is pending.
+- No live LLM endpoint or production credential is used in CI.
