@@ -486,3 +486,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Windows Python 3.12: 162 passed.
 - [x] Metadata inspection, batch profile comparison, canvas/color/depth/alpha/ICC validation and non-zero failure exit code passed automated CI.
 - [ ] Real production CMYK/TIFF image assets, ICC workflow interoperability, large-resolution memory profile and Krita/OpenToonz color-management round trips remain manual acceptance.
+
+
+## V0.3.0 Shot-level reference bindings — CI pending
+
+- [x] Same-project Shot/reference binding with database-level approved-only validation.
+- [x] Category-to-usage mapping: character/identity, scene/environment, prop/prop, style/visual_style.
+- [x] One primary reference per Shot and usage; supporting references have configurable weight.
+- [x] Deterministic manifest with approved asset version, hash, path, tags, metadata and fingerprint.
+- [x] Archive exclusion and primary-slot release; unbind preserves the reference asset and its history.
+- [x] Service, SQLite trigger, and CLI parser tests added.
+- [ ] All four Ubuntu/Windows × Python 3.10/3.12 PR CI jobs pass.
+- [ ] Live Provider image conditioning, actual visual identity consistency, GUI browsing and production-art-team acceptance remain future acceptance.

@@ -893,3 +893,16 @@
 - [x] The read-only metadata inspector, strict canvas/profile validation, ICC fingerprint reporting, alpha/depth gates and non-zero CLI failure code are merged.
 - [ ] Post-merge main push matrix is tracked separately; PR-head CI is the completed four-cell merge gate.
 - [ ] Real CMYK/TIFF artwork, production ICC profiles, high-resolution resource benchmarks and Krita/OpenToonz color-management round trips remain manual acceptance.
+
+
+## V0.3.0 Shot-level reference asset bindings — implementation
+
+- [x] 新增 shot_reference_assets 关联表，记录 project/shot/reference/category/usage/primary/weight/notes 和审计时间。
+- [x] SQLite INSERT/UPDATE triggers 强制同项目、资产类别与 usage 对应、仅 APPROVED 资产可绑定；唯一索引保证每个 Shot + usage 最多一个主参考。
+- [x] 支持角色 identity、场景 environment、道具 prop、风格 visual_style 四类绑定。
+- [x] 绑定/解绑/设置主参考/列出关联/构建确定性 manifest 的 service API 与 CLI。
+- [x] manifest 只包含 APPROVED 活动资产，包含版本、哈希、标签、metadata、项目内存储路径并生成 SHA-256 fingerprint；metadata 仅作为结构化数据，不解释为 prompt 指令。
+- [x] 归档资产从活动 manifest 排除并自动释放 primary slot；解绑不删除参考资产或历史版本。
+- [x] 新增同项目约束、审批门禁、usage 匹配、重复绑定、primary 切换、归档、解绑、manifest 稳定性和数据库 trigger 测试。
+- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后合并。
+- [ ] 真实 Provider reference-image conditioning、图像上传、镜头连续性自动评估、GUI 资产浏览器仍为后续版本/手工验收。

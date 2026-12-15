@@ -140,6 +140,61 @@ CREATE TRIGGER IF NOT EXISTS reference_asset_versions_no_update
 CREATE TRIGGER IF NOT EXISTS reference_asset_versions_no_delete
  BEFORE DELETE ON reference_asset_versions
  BEGIN SELECT RAISE(ABORT, 'reference asset version history is append-only'); END;
+
+CREATE TABLE IF NOT EXISTS shot_reference_assets (
+ id TEXT PRIMARY KEY,
+ shot_id TEXT NOT NULL REFERENCES shots(id) ON DELETE CASCADE,
+ project_id TEXT NOT NULL REFERENCES projects(id),
+ reference_asset_id TEXT NOT NULL REFERENCES reference_assets(id),
+ category TEXT NOT NULL CHECK(category IN ('character','scene','prop','style')),
+ usage TEXT NOT NULL CHECK(usage IN ('identity','environment','prop','visual_style')),
+ is_primary INTEGER NOT NULL DEFAULT 0 CHECK(is_primary IN (0,1)),
+ weight INTEGER NOT NULL DEFAULT 100 CHECK(weight BETWEEN 1 AND 100),
+ notes TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ UNIQUE(shot_id,reference_asset_id)
+);
+CREATE INDEX IF NOT EXISTS idx_shot_reference_assets_project
+ ON shot_reference_assets(project_id,shot_id,usage);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_shot_reference_primary_usage
+ ON shot_reference_assets(shot_id,usage) WHERE is_primary=1;
+CREATE TRIGGER IF NOT EXISTS shot_reference_assets_validate_insert
+ BEFORE INSERT ON shot_reference_assets
+ BEGIN
+   SELECT CASE WHEN NOT EXISTS (
+     SELECT 1 FROM shots s JOIN reference_assets a
+       ON a.id=NEW.reference_asset_id AND a.project_id=NEW.project_id
+     WHERE s.id=NEW.shot_id AND s.project_id=NEW.project_id
+       AND a.category=NEW.category AND a.status='APPROVED'
+       AND ((NEW.usage='identity' AND NEW.category='character')
+         OR (NEW.usage='environment' AND NEW.category='scene')
+         OR (NEW.usage='prop' AND NEW.category='prop')
+         OR (NEW.usage='visual_style' AND NEW.category='style'))
+   ) THEN RAISE(ABORT, 'shot reference requires same-project approved asset and matching usage') END;
+ END;
+CREATE TRIGGER IF NOT EXISTS shot_reference_assets_validate_update
+ BEFORE UPDATE ON shot_reference_assets
+ BEGIN
+   SELECT CASE WHEN NOT EXISTS (
+     SELECT 1 FROM shots s JOIN reference_assets a
+       ON a.id=NEW.reference_asset_id AND a.project_id=NEW.project_id
+     WHERE s.id=NEW.shot_id AND s.project_id=NEW.project_id
+       AND a.category=NEW.category AND (a.status='APPROVED' OR (a.status='ARCHIVED' AND NEW.is_primary=0 AND NEW.reference_asset_id=OLD.reference_asset_id))
+       AND ((NEW.usage='identity' AND NEW.category='character')
+         OR (NEW.usage='environment' AND NEW.category='scene')
+         OR (NEW.usage='prop' AND NEW.category='prop')
+         OR (NEW.usage='visual_style' AND NEW.category='style'))
+   ) THEN RAISE(ABORT, 'shot reference requires same-project approved asset and matching usage') END;
+ END;
+CREATE TRIGGER IF NOT EXISTS shot_reference_assets_clear_primary_on_archive
+ AFTER UPDATE OF status ON reference_assets
+ WHEN NEW.status='ARCHIVED'
+ BEGIN
+   UPDATE shot_reference_assets SET is_primary=0,updated_at=NEW.updated_at
+   WHERE reference_asset_id=NEW.id;
+ END;
+
 """
 
 class Database:

@@ -13,11 +13,12 @@ from .opentoonz_package import (create_opentoonz_import_package, verify_opentoon
 from .frames import inspect_frame_files, import_frame_batch, create_batch_preview, list_frame_batches, rollback_frame_batch
 from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, execute_fps_plan, rollback_fps_conversion, diff_batches
 from .reference_assets import add_reference_asset, list_reference_assets, set_reference_asset_status, revise_reference_asset, lock_reference_asset
+from .shot_references import bind_shot_reference, unbind_shot_reference, set_primary_shot_reference, get_shot_references, build_shot_reference_manifest
 from .image_inspection import inspect_images, validate_images
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.9")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.0")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
@@ -78,6 +79,19 @@ def build_parser():
     rrev.add_argument("asset_id"); rrev.add_argument("source_path"); rrev.add_argument("--reason",required=True)
     rlock=sub.add_parser("reference-asset-lock",help="Lock or unlock a reference asset")
     rlock.add_argument("asset_id"); rlock.add_argument("--unlock",action="store_true")
+    srb=sub.add_parser("shot-reference-bind",help="Bind an approved reference asset to a Shot")
+    srb.add_argument("shot_id"); srb.add_argument("asset_id")
+    srb.add_argument("--usage",choices=["identity","environment","prop","visual_style"])
+    srb.add_argument("--primary",action="store_true"); srb.add_argument("--weight",type=int,default=100)
+    srb.add_argument("--notes",default="")
+    sru=sub.add_parser("shot-reference-unbind",help="Remove a Shot/reference association without deleting the asset")
+    sru.add_argument("shot_id"); sru.add_argument("asset_id")
+    srp=sub.add_parser("shot-reference-set-primary",help="Set the primary reference for a Shot usage")
+    srp.add_argument("shot_id"); srp.add_argument("asset_id")
+    srl=sub.add_parser("shot-reference-list",help="List references bound to a Shot")
+    srl.add_argument("shot_id"); srl.add_argument("--include-archived",action="store_true")
+    srm=sub.add_parser("shot-reference-manifest",help="Build a deterministic approved-only reference manifest for AI workflows")
+    srm.add_argument("shot_id")
     f=sub.add_parser("frame-add"); f.add_argument("shot_id"); f.add_argument("frame_no",type=int); f.add_argument("path"); f.add_argument("--width",type=int,required=True); f.add_argument("--height",type=int,required=True)
     m=sub.add_parser("frame-check"); m.add_argument("shot_id")
     bi=sub.add_parser("frame-batch-inspect",help="Validate a numbered raster image sequence without importing")
@@ -220,6 +234,11 @@ def main(argv=None):
     elif cmd=="reference-asset-archive": out=set_reference_asset_status(s,args.asset_id,"ARCHIVED",args.reason)
     elif cmd=="reference-asset-revise": out=revise_reference_asset(s,args.asset_id,args.source_path,args.reason)
     elif cmd=="reference-asset-lock": out=lock_reference_asset(s,args.asset_id,not args.unlock)
+    elif cmd=="shot-reference-bind": out=bind_shot_reference(s,args.shot_id,args.asset_id,args.usage,args.primary,args.weight,args.notes)
+    elif cmd=="shot-reference-unbind": out=unbind_shot_reference(s,args.shot_id,args.asset_id)
+    elif cmd=="shot-reference-set-primary": out=set_primary_shot_reference(s,args.shot_id,args.asset_id)
+    elif cmd=="shot-reference-list": out=get_shot_references(s,args.shot_id,args.include_archived)
+    elif cmd=="shot-reference-manifest": out=build_shot_reference_manifest(s,args.shot_id)
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
     elif cmd=="frame-check": out=s.frame_manifest(args.shot_id)
     elif cmd=="quality": out=s.quality_report(args.project_id)

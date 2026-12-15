@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-animation-studio"
-version = "0.2.9"
-description = "Cross-platform AI-assisted animation production with reference assets and image specification validation"
+version = "0.3.0"
+description = "Cross-platform AI-assisted animation production with shot-scoped approved reference bindings"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
