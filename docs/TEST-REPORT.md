@@ -359,3 +359,15 @@
 - Windows Python 3.10 and 3.12: 238 passed each.
 - Initial run exposed Pillow Image.getdata deprecation warnings. The implementation was updated to use RGB byte buffers, reject symlinked reference directories, and test injected provider validation.
 - A fresh four-cell CI run is required for the latest code and documentation head; the initial run is not treated as final merge evidence.
+
+
+## V0.3.6 — visual reference descriptor (PR #32 merged)
+
+- PR #32 squash-merged to main at bd114e1c511130b1dacf7ed75424c884a0991874.
+- Final PR-head workflow run 49473068521: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu Python 3.10: 239 passed, 1 skipped; Ubuntu Python 3.12: 239 passed, 1 skipped.
+- Windows Python 3.10: 240 passed; Windows Python 3.12: 240 passed.
+- Coverage includes built-in descriptor stability/range, different-image candidate generation, identical-image exclusion, injected provider contract, invalid-vector rejection, review queue deduplication, reference size/hash tampering, threshold/max-frame validation and CLI parsing.
+- Follow-up removed Pillow Image.getdata deprecation warnings and added symlinked reference-directory rejection before the final CI run.
+- Post-merge main push run 49473757448 was queued after merge and must be checked independently.
+- The built-in descriptor is a color/coarse-layout heuristic only. Semantic character/clothing/pose recognition and real footage calibration are not claimed.
