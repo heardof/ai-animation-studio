@@ -615,3 +615,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Main push run `49469202795` passed all four jobs after V0.3.4.
 - [ ] Re-run CI after final documentation synchronization; merge PR #31 only when the latest head is green.
 - [ ] Validate on real animation footage with intentional palette shifts, local effects, moving objects and occlusion.
+
+
+## V0.3.5 — color drift and localized flicker (PR #31 merged)
+
+- [x] Frame-wide chroma drift candidates using sampled RGB channel means with neutral-gray component removed.
+- [x] Localized transient luminance detection on a 4×4 grid over consecutive frame triplets.
+- [x] Persist both candidate types in the human review queue; keep detection read-only.
+- [x] Configurable thresholds, validation, CLI and provenance tests.
+- [x] Ubuntu/Windows × Python 3.10/3.12 PR-head CI: all four jobs passed (run `49470352499`).
+- [ ] Post-merge main push CI confirmation.
+- [ ] Validate on real animation footage with intentional palette shifts, local effects, moving objects and occlusion.
