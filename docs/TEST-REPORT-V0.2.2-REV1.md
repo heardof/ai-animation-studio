@@ -278,3 +278,10 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Source frame-batch rollback is prevented while READY or IMPORTED OpenToonz packages reference it; after explicit detach and safe archive, source rollback can continue.
 - Added regression coverage for database migration, concurrency asset-version changes during staging, paused-project archive refusal, source batch rollback protection, CLI lifecycle command parsing and reserved filename validation.
 - **Status:** latest package code/test commits are pending the current PR matrix; no pass is claimed.
+
+## V0.2.4 first CI failure correction
+- Run 49428972425: Ubuntu/Python 3.10 and Ubuntu/Python 3.12 failed in package staging; Windows jobs were cancelled as the feature-branch concurrency group superseded the run.
+- Root cause: package_manifest_path retained the old .staging directory path after os.replace. The package file had been moved to the final package directory, so later hashing raised FileNotFoundError.
+- Corrected by rebinding the manifest path to the final package directory immediately after rename.
+- Corrected the missing +extras test fixture so its scene is inside the selected project; the earlier failure was the intended scene-containment guard, not a production defect.
+- The latest four-cell matrix must be rerun on the corrected PR head; no pass is claimed.
