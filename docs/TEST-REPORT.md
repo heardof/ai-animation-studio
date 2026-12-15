@@ -232,3 +232,14 @@
 - Metadata remains provenance data and is not interpolated into the model prompt.
 - Automated tests cover injection, tamper/revision blocking, over-limit rejection, multipart limits and byte-sniffed MIME.
 - Real multi-image endpoint compatibility and visual consistency remain manual acceptance; no API credentials are used in CI.
+
+
+## V0.3.1 — Shot reference conditioning — PR #27 merged
+
+- PR #27 squash merge: `e9a6d013f0e3b2ea1804fbe11d1d5010ec196842`.
+- PR-head workflow run `49463863419` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs.
+- Ubuntu 3.10: **180 passed, 1 skipped**; Ubuntu 3.12: **180 passed, 1 skipped**.
+- Windows 3.10: **181 passed**; Windows 3.12: **181 passed**.
+- Coverage includes approved Shot reference snapshotting, project-local path and symlink checks, byte-signature validation, size/SHA-256 integrity, archive/revision invalidation, maximum reference count, multipart six-image cap and per-frame provenance.
+- The suite uses fake providers; real endpoint multipart compatibility, visual conditioning quality and production billing were not exercised.
+- Post-merge main push run `49464591847` is tracked separately.
