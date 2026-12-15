@@ -475,3 +475,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] All four Ubuntu/Windows × Python 3.10/3.12 CI jobs pass.
 - [ ] Real CMYK/TIFF assets, large-resolution memory usage, and color-management round trips in Krita/OpenToonz remain external acceptance.
 - [ ] No automatic source conversion or visual-quality judgment is performed.
+
+
+## V0.2.9 Image specification validation — PR #21 merged
+
+- [x] PR #21 merged to main at 5a5b405b1c09008a1e1cde8f200ce1ee6b4e026b.
+- [x] Ubuntu Python 3.10: 161 passed, 1 skipped.
+- [x] Ubuntu Python 3.12: 161 passed, 1 skipped.
+- [x] Windows Python 3.10: 162 passed.
+- [x] Windows Python 3.12: 162 passed.
+- [x] Metadata inspection, batch profile comparison, canvas/color/depth/alpha/ICC validation and non-zero failure exit code passed automated CI.
+- [ ] Real production CMYK/TIFF image assets, ICC workflow interoperability, large-resolution memory profile and Krita/OpenToonz color-management round trips remain manual acceptance.
