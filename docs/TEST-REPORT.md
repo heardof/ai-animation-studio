@@ -179,3 +179,14 @@
 - Added focused tests for storage integrity, idempotency, search filters, lifecycle gates, revisions, input limits and CLI parsing.
 - Expected CI: Ubuntu/Windows × Python 3.10/3.12. Test counts and pass/fail results will be recorded only after GitHub Actions completes.
 - Tests use synthetic byte files; no image visual quality, GUI browser or real art workflow is validated.
+
+
+## V0.2.8 Reference Asset Library — PR #20 merged
+
+- PR #20 squash merge: `d31e0efd3f9b63cbf15f0908cea19f28e76c0558`.
+- PR-head workflow run `49456215558`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu 3.10: **150 passed, 1 skipped**; Ubuntu 3.12: **150 passed, 1 skipped**.
+- Windows 3.10: **151 passed**; Windows 3.12: **151 passed**.
+- The test run covers the full existing suite plus reference asset import, hash integrity, idempotency, filtering, approval/archive, locking, immutable version history, revision and CLI parsing.
+- No real image Provider, GUI asset browser, visual similarity, semantic search or OpenToonz/Krita GUI operation is validated by this run.
+- Post-merge main push CI is tracked separately and has not yet been observed in the available run list.
