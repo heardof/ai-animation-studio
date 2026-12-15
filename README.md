@@ -664,3 +664,18 @@ aianim --root ./workspace quality-review-create SHOT_ID \
 ```
 
 新增候选会进入持久化人工审核队列（`POSSIBLE_COLOR_DRIFT`、`POSSIBLE_LOCALIZED_FLICKER`）。检测仍是全帧均值和粗网格启发式，不理解调色意图、对象身份或运动补偿；局部运动、遮挡、镜头切换及有意调色可能造成误报/漏报。所有检测只读，不修改画面。
+
+
+## V0.3.6 — 参考图驱动的外观一致性候选（首阶段）
+
+新增可替换的视觉描述器接口，以及内置 builtin-color-layout-v1 轻量描述器。系统将 Shot 已绑定且仍处于 APPROVED 状态的角色、道具和视觉风格主参考，与 Shot 登记帧逐帧比较；超过阈值时生成带帧号、参考资产 ID/版本/SHA-256、描述器版本和归一化距离的人工审核候选。
+
+使用示例：
+
+    aianim --root ./workspace quality-review-visual-create SHOT_ID
+    aianim --root ./workspace quality-review-visual-create SHOT_ID --threshold 0.18 --max-frames 300
+    aianim --root ./workspace quality-review-list --shot-id SHOT_ID --status OPEN
+
+内置描述器由 4×4 RGB 空间采样和 RGB 直方图构成，输出 0–1 归一化特征，并以平均绝对距离形成候选。它只能发现颜色与粗略布局差异，不能识别角色身份、服装语义、姿势或道具类别，也可能受光照、镜头、裁切、背景与动画动作影响。候选不代表错误，不会自动批准、驳回或修改帧/参考资产。仅使用主参考，场景环境参考暂不参与该项比较。
+
+描述器接口允许后续接入本地/远端 embedding provider；当前没有内置或调用语义视觉模型，也不发送网络请求。需要安装 Pillow：python -m pip install -e ".[images]"。真实素材阈值校准及语义模型验收仍待后续阶段。

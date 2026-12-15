@@ -626,3 +626,18 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Ubuntu/Windows × Python 3.10/3.12 PR-head CI: all four jobs passed (run `49470352499`).
 - [ ] Post-merge main push CI confirmation.
 - [ ] Validate on real animation footage with intentional palette shifts, local effects, moving objects and occlusion.
+
+
+## V0.3.6 — visual reference descriptor (implementation in progress)
+
+- [x] Define replaceable visual descriptor provider interface.
+- [x] Implement built-in normalized color-layout descriptor (4×4 RGB samples + RGB histograms).
+- [x] Compare Shot frames with current approved primary character, prop and style references.
+- [x] Revalidate reference project path, file size and SHA-256 before use.
+- [x] Persist explainable human-review findings with reference and detector provenance; no automatic decisions or frame mutation.
+- [x] Add CLI entry point and regression tests.
+- [x] Initial PR-head CI run 49472299833 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu: 237 passed, 1 skipped each; Windows: 238 passed each).
+- [ ] Re-run all four CI jobs after the follow-up provider/symlink/deprecation fixes and final documentation sync.
+- [ ] Validate thresholds and false positives/negatives on real animation footage.
+- [ ] Integrate and validate an actual semantic embedding provider before claiming character/clothing/prop recognition.
+- [ ] Scene/environment and pose/keypoint consistency are not covered by this first slice.
