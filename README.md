@@ -469,3 +469,17 @@ Authenticated image-generation multipart API requests reject HTTP redirects. Con
 
 ### Image download redirect credential isolation
 Allow-listed generated-image download redirects are checked by origin. When a redirect changes origin, Authorization, Proxy-Authorization and Cookie headers are removed before following it. Redirect URLs containing embedded username/password credentials are rejected. This prevents an explicitly allow-listed CDN redirect from inheriting sensitive request headers from the Provider endpoint.
+
+
+### 将审核通过的 AI 中间帧接入 FrameOps / OpenToonz
+
+当中间帧任务覆盖整个 Shot，且所有生成帧均已逐帧批准后，可创建标准 Frame Batch：
+
+```bash
+aianim inbetween-batch-create JOB_ID
+aianim frame-ops-create-verify BATCH_ID
+aianim frame-ops-run FRAMEOPS_JOB_ID
+aianim opentoonz-package-frames BATCH_ID ./ot_project/+scenes/shot.tnz --project-root ./ot_project --level-name MainCharacter
+```
+
+桥接会创建批次专属副本和新的 FRAME 资产，保留原始 AI 生成文件，并在清单中记录来源任务。当前只接受完整 Shot 范围和全部批准的中间帧；局部范围或未审核帧会被拒绝。OpenToonz GUI 导入、播放和保存仍需人工验收。
