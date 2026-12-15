@@ -91,7 +91,7 @@ def _load_frame(path_value, stored_width: int, stored_height: int):
             normalized = ImageOps.exif_transpose(source).convert("RGB")
             actual_width, actual_height = normalized.size
             gray = normalized.convert("L").resize((_SAMPLE_SIZE, _SAMPLE_SIZE), Image.Resampling.LANCZOS)
-            values = list(gray.getdata())
+            values = list(gray.tobytes())
     except ContinuityAuditError:
         raise
     except Exception as exc:
