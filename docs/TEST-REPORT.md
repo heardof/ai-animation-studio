@@ -114,3 +114,12 @@
 - Initial CI exposed a package-builder loop-variable bug that copied the final source frame's provenance onto every packaged frame; package creation now carries provenance alongside each verified source tuple.
 - Snapshot rollback now blocks while its FrameOps verification job is READY, RUNNING or PAUSED; it is permitted after the verification job reaches a terminal state.
 - All Shot frames, including endpoint keyframes, must be inside Studio project storage. The bridge is read-only and does not import or copy external source files.
+
+
+## V0.2.7 PR #14 merge and CI evidence
+- PR #14 merged to main at 85d9d9fb082d9192c88877cd32274469b5c95b05.
+- PR-head Actions run 49446263160 passed Ubuntu/Windows × Python 3.10/3.12.
+- Ubuntu 3.10: 116 passed, 1 skipped; Ubuntu 3.12: 116 passed, 1 skipped.
+- Windows 3.10: 117 passed; Windows 3.12: 117 passed.
+- CI uses fake image Provider output. It validates approval/provenance, FrameOps hash/dimension checks, OpenToonz package staging/verification and safe snapshot rollback; it does not establish real model visual quality or OpenToonz GUI compatibility.
+- Post-merge main CI is a separate pending check.
