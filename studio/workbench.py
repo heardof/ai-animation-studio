@@ -13,8 +13,8 @@ class Workbench(ttk.Frame):
         bar=ttk.Frame(self); bar.grid(row=0,column=0,sticky='ew',pady=(0,8)); ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left')
         for title,status in [('Pause project','PAUSED'),('Take control','USER_OVERRIDE'),('Release control','PRODUCTION')]: ttk.Button(bar,text=title,command=lambda s=status:self.set_status(s)).pack(side='left',padx=4)
         panes=ttk.Panedwindow(self,orient='horizontal'); panes.grid(row=1,column=0,sticky='nsew')
-        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches'); self.reviews=self._tree(panes,'Open review findings'); self.tasks=self._tree(panes,'Project tasks')
-        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2),(self.reviews[0],2),(self.tasks[0],2)): panes.add(frame,weight=weight)
+        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches'); self.reviews=self._tree(panes,'Open review findings'); self.tasks=self._tree(panes,'Project tasks'); self.assets=self._tree(panes,'Project assets')
+        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2),(self.reviews[0],2),(self.tasks[0],2),(self.assets[0],2)): panes.add(frame,weight=weight)
         self.projects[1].bind('<<TreeviewSelect>>',self._project_selected); self.shots[1].bind('<<TreeviewSelect>>',self._shot_selected); self.reviews[1].bind('<<TreeviewSelect>>',self._review_selected)
         actions=ttk.Frame(self); actions.grid(row=2,column=0,sticky='ew',pady=8); ttk.Label(actions,text='Reviewer:').pack(side='left'); self.reviewer=tk.StringVar(value='Animator'); ttk.Entry(actions,textvariable=self.reviewer,width=22).pack(side='left',padx=4)
         for label,decision in [('Accept','ACCEPTED'),('Reject','REJECTED'),('Resolve','RESOLVED')]: ttk.Button(actions,text=label,command=lambda d=decision:self.decide_finding(d)).pack(side='left',padx=4)
@@ -23,9 +23,9 @@ class Workbench(ttk.Frame):
     def _tree(parent,title):
         frame=ttk.Labelframe(parent,text=title,padding=6); tree=ttk.Treeview(frame,show='tree',selectmode='browse'); tree.pack(fill='both',expand=True); return frame,tree
     def refresh(self):
-        for tree in (self.projects[1],self.shots[1],self.batches[1],self.reviews[1],self.tasks[1]): tree.delete(*tree.get_children())
+        for tree in (self.projects[1],self.shots[1],self.batches[1],self.reviews[1],self.tasks[1],self.assets[1]): tree.delete(*tree.get_children())
         for row in self.studio.list_projects(): self.projects[1].insert('','end',iid=row['id'],text=f"{row['name']} · {row['status']}")
-        self._load_shots(); self._load_reviews(); self._load_tasks()
+        self._load_shots(); self._load_reviews(); self._load_tasks(); self._load_assets()
     def _project_selected(self,_event=None):
         selected=self.projects[1].selection(); self.project_id=selected[0] if selected else None; self.shot_id=None; self._load_shots(); self._load_reviews()
     def _load_shots(self):
@@ -47,6 +47,12 @@ class Workbench(ttk.Frame):
         sql="SELECT id,title,role,status,priority FROM tasks WHERE project_id=? ORDER BY updated_at DESC"
         for row in self.studio.db.rows(sql,(self.project_id,)):
             tree.insert('','end',iid=row['id'],text=f"{row['status']} · {row['priority']} · {row['role']} · {row['title']}")
+    def _load_assets(self):
+        tree=self.assets[1]; tree.delete(*tree.get_children())
+        if not self.project_id: return
+        for row in self.studio.db.rows('SELECT id,kind,version,status,locked,notes FROM assets WHERE project_id=? ORDER BY kind,id',(self.project_id,)):
+            locked='locked' if row['locked'] else 'unlocked'
+            tree.insert('','end',iid=row['id'],text=f"{row['kind']} · v{row['version']} · {row['status']} · {locked} · {row['notes']}")
     def _review_selected(self,_event=None):
         selected=self.reviews[1].selection(); self.finding_id=selected[0] if selected else None
     def decide_finding(self,decision):
