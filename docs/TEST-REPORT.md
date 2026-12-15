@@ -133,10 +133,16 @@
 - Tests use mocked transports/fake responses; no live CDN redirect or real LLM endpoint was exercised.
 
 
-## V0.2.7 LLM Provider response guardrails — validation pending
+## V0.2.7 LLM Provider response guardrails — PR #16 merged
 - `OpenAICompatibleProvider.generate()` reads at most 4 MiB + 1 byte and rejects oversized JSON responses.
 - `llm.timeout_seconds` must be finite, positive and <= 600 seconds; invalid values fail as `ProviderError`.
 - HTTP error bodies and urllib connection reasons/URLs are not copied into task errors; only status and sanitized request ID may be exposed.
 - Response schema is validated before extracting assistant content.
 - Added tests for response-size limit, timeout boundaries (including huge integers, NaN and Infinity), HTTP body redaction, invalid response schema and URL/credential leakage prevention.
-- Full Ubuntu/Windows × Python 3.10/3.12 matrix pending; no live LLM endpoint is called.
+- PR #16 run `49448589902` passed all four jobs: Ubuntu 3.10/3.12 each **129 passed, 1 skipped**; Windows 3.10/3.12 each **130 passed**. No live LLM endpoint is called.
+
+
+## V0.2.7 PR #16 merge and validation record
+- Squash merge: `850d62d7072d464fabf4648415a91a21ec6a9a9e`.
+- PR-head run `49448589902`: Ubuntu 3.10/3.12 each **129 passed, 1 skipped**; Windows 3.10/3.12 each **130 passed**.
+- Post-merge main push run `49448980706` queued; results must be tracked separately.
