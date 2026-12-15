@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Protocol
 
 MAX_POSE_SIDECAR_BYTES = 1024 * 1024
+MAX_POSE_RESULT_BYTES = 1024 * 1024
 MAX_POSE_KEYPOINTS = 128
 DEFAULT_POSE_THRESHOLD = 0.12
 
@@ -131,7 +132,14 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
     adapter_version = getattr(provider, "version", "unspecified")
     result_provider = model_name = None
     for row in rows:
-        result = validate_pose_result(provider.describe(Path(row["path"])))
+        raw_result = provider.describe(Path(row["path"]))
+        try:
+            encoded_result = json.dumps(raw_result, ensure_ascii=True, allow_nan=False).encode("utf-8")
+        except (TypeError, ValueError):
+            raise PoseKeypointError("Pose provider returned a non-JSON or non-finite result") from None
+        if len(encoded_result) > MAX_POSE_RESULT_BYTES:
+            raise PoseKeypointError("Pose provider result exceeds the 1 MiB limit")
+        result = validate_pose_result(raw_result)
         if result_provider is None:
             result_provider, model_name = result["provider"], result["model"]
         if (getattr(provider, "name", provider.__class__.__name__) != adapter_name
@@ -177,5 +185,5 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
         "frame_count": len(rows), "keypoint_count": len(common),
         "threshold": threshold, "candidates": candidates,
         "automated_decision": False,
-        "note": "Pose landmarks are compared with the Shot-wide mean pose. Motion, perspective and intentional pose changes can trigger candidates; this is not identity or semantic recognition. Human review is required; source frames are read-only.",
+        "note": "Pose landmarks are compared with the Shot-wide median pose. Motion, perspective and intentional pose changes can trigger candidates; this is not identity or semantic recognition. Human review is required; source frames are read-only.",
     }
