@@ -14,7 +14,7 @@ from studio.cli import build_parser
 
 def make_studio(tmp_path):
     studio = Studio(tmp_path)
-    studio.initialize()
+    # This service test needs the database/project only; skip external tool probes.
     project = studio.create_project("shot reference project")
     shot = studio.create_shot(project["id"], "Opening", 1, frame_start=1, frame_end=48)
     return studio, project, shot
