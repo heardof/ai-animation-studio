@@ -97,3 +97,24 @@ def test_flicker_audit_candidate_enters_human_review_queue(tmp_path):
     assert findings[0]["frame_start"] == 1
     assert findings[0]["frame_end"] == 3
     assert result["automated_decision"] is False
+
+
+def test_color_and_local_flicker_findings_enter_human_review_queue(tmp_path):
+    studio, shot = _studio(tmp_path)
+    Image = pytest.importorskip("PIL.Image")
+    ImageDraw = pytest.importorskip("PIL.ImageDraw")
+    # Frame 1 and 2 form a near-equal-luminance color shift.
+    one = Image.new("RGB", (32, 32), (255, 0, 0))
+    two = Image.new("RGB", (32, 32), (0, 109, 0))
+    # Use a third frame to make a local transient region in a stable background.
+    three = Image.new("RGB", (32, 32), (80, 80, 80))
+    ImageDraw.Draw(two).rectangle((0, 0, 7, 7), fill=(255, 255, 255))
+    for frame_no, image in ((1, one), (2, two), (3, three)):
+        path = tmp_path / ("review-%s.png" % frame_no)
+        image.save(path)
+        if frame_no == 3:
+            studio.add_frame(shot["id"], frame_no, path, 32, 32)
+    result = create_quality_review(studio, shot["id"], abrupt_threshold=0.95)
+    categories = {x["category"] for x in list_quality_reviews(studio, shot["id"])}
+    assert "POSSIBLE_COLOR_DRIFT" in categories
+    assert result["automated_decision"] is False
