@@ -36,17 +36,20 @@ def _dct_hash(gray_values):
 
     size = _SAMPLE_SIZE
     coefficients = []
+    cos_x = [[math.cos((2 * x + 1) * u * math.pi / (2 * size))
+              for x in range(size)] for u in range(8)]
+    cos_y = [[math.cos((2 * y + 1) * v * math.pi / (2 * size))
+              for y in range(size)] for v in range(8)]
     for v in range(8):
         cv = math.sqrt(1.0 / size) if v == 0 else math.sqrt(2.0 / size)
         for u in range(8):
             cu = math.sqrt(1.0 / size) if u == 0 else math.sqrt(2.0 / size)
             total = 0.0
             for y in range(size):
-                cy = math.cos((2 * y + 1) * v * math.pi / (2 * size))
                 row_offset = y * size
+                cy = cos_y[v][y]
                 for x in range(size):
-                    cx = math.cos((2 * x + 1) * u * math.pi / (2 * size))
-                    total += gray_values[row_offset + x] * cx * cy
+                    total += gray_values[row_offset + x] * cos_x[u][x] * cy
             coefficients.append(total * cu * cv)
     # Exclude DC. The median of AC coefficients is robust against brightness shifts.
     ac = coefficients[1:]
@@ -148,13 +151,15 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
             "to_frame": current["frame_no"],
             "phash_distance": distance,
             "normalized_pixel_mae": round(mae, 6),
-            "duplicate_candidate": distance <= duplicate_distance,
+            "duplicate_candidate": distance <= duplicate_distance and mae < 0.08,
             "abrupt_change_candidate": mae >= abrupt_threshold,
         })
 
     duplicates = [pair for pair in pairs if pair["duplicate_candidate"]]
     abrupt = [pair for pair in pairs if pair["abrupt_change_candidate"]]
     mismatches = [frame["frame_no"] for frame in inspected if frame["dimension_mismatch"]]
+    unexpected = [number for number in sorted(registered)
+                  if number < shot["frame_start"] or number > shot["frame_end"]]
     for frame in inspected:
         frame.pop("_pixels")
         frame.pop("_phash")
@@ -163,6 +168,8 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
         flags.append("MISSING_FRAMES")
     if mismatches:
         flags.append("DIMENSION_MISMATCH")
+    if unexpected:
+        flags.append("FRAME_OUTSIDE_DECLARED_RANGE")
     if duplicates:
         flags.append("POSSIBLE_DUPLICATE_FRAMES")
     if abrupt:
@@ -178,6 +185,7 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
         },
         "missing_frame_numbers": missing,
         "dimension_mismatch_frames": mismatches,
+        "unexpected_frame_numbers": unexpected,
         "duplicate_candidates": duplicates,
         "abrupt_change_candidates": abrupt,
         "frame_details": inspected,

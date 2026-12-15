@@ -85,6 +85,11 @@ def test_audit_rejects_symlink_frame_path(tmp_path):
     except (OSError, NotImplementedError):
         pytest.skip("symlink creation is not permitted on this runner")
     _register(studio, shot, 1, link)
+    # Studio.add_frame resolves paths at registration time; restore the link path
+    # in the row to exercise the audit's own no-symlink policy.
+    with studio.db.connect() as con:
+        con.execute("UPDATE frames SET path=? WHERE shot_id=? AND frame_no=1",
+                    (str(link), shot["id"]))
     with pytest.raises(ContinuityAuditError, match="Symbolic-link"):
         audit_shot_continuity(studio, shot["id"])
 
@@ -104,3 +109,16 @@ def test_audit_rejects_missing_shot_and_empty_shot(tmp_path):
         audit_shot_continuity(studio, "missing")
     with pytest.raises(ContinuityAuditError, match="no registered frames"):
         audit_shot_continuity(studio, shot["id"])
+
+
+def test_cli_exposes_shot_continuity_audit_command(tmp_path):
+    from studio.cli import build_parser
+
+    args = build_parser().parse_args([
+        "--root", str(tmp_path), "shot-continuity-audit", "sht_example",
+        "--duplicate-distance", "3", "--abrupt-threshold", "0.35",
+    ])
+    assert args.command == "shot-continuity-audit"
+    assert args.shot_id == "sht_example"
+    assert args.duplicate_distance == 3
+    assert args.abrupt_threshold == 0.35
