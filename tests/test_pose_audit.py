@@ -199,3 +199,14 @@ def test_pose_audit_rejects_oversized_sidecar(tmp_path):
     sidecar.write_text(" " * (1024 * 1024 + 1), encoding="utf-8")
     with pytest.raises(PoseAuditError, match="1 MiB"):
         audit_shot_pose_continuity(studio, shot["id"])
+
+
+
+def test_pose_audit_rejects_unknown_sidecar_fields(tmp_path):
+    studio, _, shot, frames = _workspace(tmp_path)
+    sidecar = frames[0].with_name(frames[0].name + ".pose.json")
+    payload = json.loads(sidecar.read_text(encoding="utf-8"))
+    payload["untrusted_extra"] = "not part of schema"
+    sidecar.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(PoseAuditError, match="unsupported fields"):
+        audit_shot_pose_continuity(studio, shot["id"])
