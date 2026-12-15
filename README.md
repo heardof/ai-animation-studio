@@ -471,3 +471,36 @@ Authenticated image-generation multipart API requests reject HTTP redirects. Con
 
 ### Image download redirect credential isolation
 Allow-listed generated-image download redirects are checked by origin. When a redirect changes origin, Authorization, Proxy-Authorization and Cookie headers are removed before following it. Redirect URLs containing embedded username/password credentials are rejected. This prevents an explicitly allow-listed CDN redirect from inheriting sensitive request headers from the Provider endpoint.
+
+
+## 18. V0.2.7：已批准 AI 中间帧接入 FrameOps 与 OpenToonz
+
+当一个中间帧任务的**全部中间帧都已逐帧批准**后，可以把完整 Shot 的已登记帧创建为一个只读 FrameBatch 快照。该快照不会复制、移动或重新登记原始帧文件；其中包含端点关键帧和所有已批准 AI 中间帧，并保存每张 AI 图的 job/model/provider/request、源关键帧哈希、输出哈希及 sidecar 来源证明。
+
+当前导出要求中间帧任务覆盖 Shot 当前完整帧范围，且所有缺失帧均为 `APPROVED`。被拒绝、待审核、失败或未登记的帧不会进入批次。
+
+### 从 AI 审核到 OpenToonz +extras
+
+```bash
+# 全部 AI 中间帧人工批准后，创建来源可追溯的帧批次快照；
+# 同时自动创建一个 FrameOps 检查任务
+aianim inbetween-batch-create JOB_ID --batch-size 25
+
+# 使用上一步返回的 verification_job.id 执行校验；
+# 如果状态仍是 READY，继续运行直到 status=COMPLETED
+aianim frame-ops-run FRAMEOPS_JOB_ID
+
+# FrameOps 全部 VERIFIED 后，生成 OpenToonz +extras 包和 Xsheet mapping plan
+aianim opentoonz-package-frames BATCH_ID SCENE_PATH --project-root OPENTOONZ_PROJECT_ROOT --level-name WalkCycle --column 2 --start-row 5
+
+# 生成后复核包内图像哈希、mapping plan 与 AI 来源记录
+aianim opentoonz-package-verify PACKAGE_ID
+```
+
+OpenToonz 包含有 `source.batch_origin`、FrameOps 验证任务 ID，以及每个 AI 中间帧的来源元数据。创建包和后续 verify 都会复核 AI job 状态、逐帧批准状态、sidecar/hash 与 FrameOps 全部验证成功的结果。真实 OpenToonz 导入仍需手动执行 Level → Load Level、Xsheet 曝光、保存并确认；不会自动修改 `.tnz`。
+
+### 快照回滚边界
+
+`frame-batch-rollback BATCH_ID` 对 AI 中间帧快照只归档 manifest/contact sheet/preview，不会删除或移动 Shot 中的原始帧文件、AI_DRAFT assets 或 asset_versions。若快照仍被 READY/IMPORTED OpenToonz 包引用，必须先完成包的安全归档/DETACHED 生命周期，不能直接回滚来源批次。
+
+普通由文件导入的传统 FrameBatch 回滚行为保持原样。AI 快照指纹绑定具体 in-between job，避免两个不同生成任务因为像素哈希碰巧一致而串用来源记录。
