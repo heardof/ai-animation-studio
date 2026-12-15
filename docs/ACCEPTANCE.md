@@ -641,3 +641,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Validate thresholds and false positives/negatives on real animation footage.
 - [ ] Integrate and validate an actual semantic embedding provider before claiming character/clothing/prop recognition.
 - [ ] Scene/environment and pose/keypoint consistency are not covered by this first slice.
+
+
+## V0.3.6 — visual reference descriptor (PR #32 merged)
+
+- [x] PR #32 merged to main at bd114e1c511130b1dacf7ed75424c884a0991874.
+- [x] Replaceable descriptor provider protocol and built-in normalized 4×4 RGB-layout + RGB-histogram descriptor.
+- [x] Compare Shot frames against approved primary character, prop and visual-style references.
+- [x] Validate reference project containment, symlink policy, byte size and SHA-256.
+- [x] Persist evidence-rich review candidates with provider/model version and human-only decision workflow.
+- [x] PR-head run 49473068521 passed all four matrix jobs (Ubuntu 239 passed/1 skipped each; Windows 240 passed each).
+- [ ] Post-merge main push run 49473757448 confirmation.
+- [ ] Real footage calibration and semantic embedding provider acceptance.
