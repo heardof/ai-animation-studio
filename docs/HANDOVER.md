@@ -522,3 +522,10 @@
 - [ ] 新增代码与测试尚未通过当前分支 Ubuntu/Windows × Python 3.10/3.12 CI；以 PR 最新 HEAD 的四格结果为准。
 - [ ] 真实高分辨率/长序列转码基准、OpenToonz 播放帧率验证和 Windows/Linux 手工端到端操作仍需实机验收。
 - [ ] 当前“resample”是最近帧时间采样；不会生成 AI 插值中间帧。真正的 AI in-between 仍属于后续动画生产阶段。
+
+
+### FPS 转换首轮 CI 发现的旧归档断言修正 — 2026-12-15
+- [x] 首轮 PR run 49424646643 的 Ubuntu/Python 3.10 与 Ubuntu/Python 3.12 均在既有测试 test_rollback_preserves_current_revised_frame_asset_version 失败；测试断言归档路径父目录直接名为 archive。
+- [x] 实际归档结构为 frame_batches/archive/<batch_id>/<frame>，实现路径正确，原测试断言少算一层目录。
+- [x] 已将断言修正为检查 parent.parent.name == archive，不改变归档实现和文件布局。
+- [ ] 修正提交后的新 PR HEAD 必须重新跑完整 Ubuntu/Windows × Python 3.10/3.12；旧 run 的失败保留为历史，不以新断言修改直接宣称通过。
