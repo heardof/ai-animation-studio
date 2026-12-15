@@ -98,6 +98,17 @@ class Database:
             for column in ("previous_fps", "previous_frame_start", "previous_frame_end"):
                 if column not in existing_columns:
                     con.execute(f"ALTER TABLE frame_batches ADD COLUMN {column} INTEGER")
+            # Additive migration for workspaces created during earlier package previews.
+            package_columns = {
+                row["name"] for row in con.execute(
+                    "PRAGMA table_info(opentoonz_import_packages)"
+                ).fetchall()
+            }
+            if "mapping_plan_sha256" not in package_columns:
+                con.execute(
+                    "ALTER TABLE opentoonz_import_packages "
+                    "ADD COLUMN mapping_plan_sha256 TEXT NOT NULL DEFAULT ''"
+                )
 
     @contextmanager
     def connect(self):
