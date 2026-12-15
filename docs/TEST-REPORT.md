@@ -41,9 +41,16 @@
 - `tests/test_inbetween.py`: multi-call checkpoint execution, output metadata, per-frame approval/rejection, failed-frame retry, paused-project guard, source-keyframe tamper blocking, cancellation and output-hash tamper protection.
 - Test doubles are used for the remote image service; no API key, paid API call or actual model output is used by CI.
 - Required CI matrix: Ubuntu + Windows × Python 3.10 + 3.12. No macOS jobs.
-- CI outcome: pending for this feature branch; do not record pass counts until the Actions run finishes.
+- CI outcome: PR run `49440656217` completed successfully on all four jobs. Ubuntu/Python 3.10: 105 passed, 1 skipped; Ubuntu/Python 3.12: 105 passed, 1 skipped; Windows/Python 3.10: 106 passed; Windows/Python 3.12: 106 passed. No macOS jobs.
 
 ### Validation boundary
 - Provider config check is offline-only and does not prove network reachability.
 - The fake provider validates adapter contracts and lifecycle behavior, not model quality, temporal continuity, visual identity preservation, provider billing, network reliability or local GPU inference.
 - Real provider/OpenToonz/Krita integration remains a separate manual acceptance gate.
+
+
+## V0.2.6 PR #6 merge verification — 2026-12-15
+- PR #6 was squash-merged: `9b9c4db2b0474178cbfb7f8c6c5a6f3e0a5d0983`.
+- PR head `af0d0c751bd0f5f9a109039a5e4a25d8ffa254da`; run `49440656217` passed Ubuntu/Windows × Python 3.10/3.12.
+- PR-head test totals: Ubuntu 3.10 and 3.12 each 105 passed / 1 skipped; Windows 3.10 and 3.12 each 106 passed.
+- Post-merge main CI has not yet been confirmed. CI uses a fake image Provider; no real endpoint request, model quality, visual continuity, billing, or GPU inference was tested.
