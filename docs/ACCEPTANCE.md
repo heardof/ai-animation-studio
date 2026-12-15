@@ -240,3 +240,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Failure cleanup / atomic DB registration and regression tests added.
 - [ ] Latest Ubuntu/Windows × Python 3.10/3.12 CI must pass.
 - [ ] Real OpenToonz GUI load, Xsheet exposure, save/reopen and playback acceptance remains open; this feature does not modify .tnz.
+
+### V0.2.4 OpenToonz package hardening — CI pending
+- [x] Additive schema migration protects databases created by earlier package prototypes.
+- [x] Recheck full asset snapshots and mapping plan exposure identity at transaction/verification time.
+- [x] Restrict scene/package paths to the selected project and +extras; reject Windows-reserved level filename stems.
+- [x] Archive refuses protected project state; active package references block source frame-batch rollback.
+- [x] Tests cover migration, concurrent asset change, archive guards, CLI commands and filename safety.
+- [ ] Full Ubuntu/Windows × Python 3.10/3.12 CI is still required.
