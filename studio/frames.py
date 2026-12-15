@@ -111,6 +111,20 @@ def _rollback_inbetween_snapshot_batch(studio, batch: dict,
     project_root = (studio.root / studio.config["projects_dir"] / batch["project_id"]).resolve()
     if not batch_dir.is_dir() or not batch_dir.is_relative_to(project_root):
         raise FrameBatchError("AI in-between batch directory is missing or outside project storage")
+    frameops_table = studio.db.one(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='frame_ops_jobs'"
+    )
+    if frameops_table:
+        active_verification = studio.db.one(
+            """SELECT id,status FROM frame_ops_jobs
+               WHERE batch_id=? AND status IN ('READY','RUNNING','PAUSED') LIMIT 1""",
+            (batch["id"],),
+        )
+        if active_verification:
+            raise FrameBatchError(
+                f"FrameOps verification job {active_verification['id']} "
+                f"({active_verification['status']}) must finish or be cancelled before snapshot rollback"
+            )
     archive_dir = batch_dir.parent / "archive" / batch["id"]
     archive_dir.parent.mkdir(parents=True, exist_ok=True)
     if archive_dir.exists():
@@ -125,11 +139,31 @@ def _rollback_inbetween_snapshot_batch(studio, batch: dict,
             project = con.execute(
                 "SELECT status FROM projects WHERE id=?", (batch["project_id"],)
             ).fetchone()
-            active_package = con.execute(
-                """SELECT id,status FROM opentoonz_import_packages
-                   WHERE batch_id=? AND status IN ('READY','IMPORTED') LIMIT 1""",
-                (batch["id"],),
+            package_table = con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='opentoonz_import_packages'"
             ).fetchone()
+            active_package = None
+            if package_table:
+                active_package = con.execute(
+                    """SELECT id,status FROM opentoonz_import_packages
+                       WHERE batch_id=? AND status IN ('READY','IMPORTED') LIMIT 1""",
+                    (batch["id"],),
+                ).fetchone()
+            frameops_table = con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='frame_ops_jobs'"
+            ).fetchone()
+            active_verification = None
+            if frameops_table:
+                active_verification = con.execute(
+                    """SELECT id,status FROM frame_ops_jobs
+                       WHERE batch_id=? AND status IN ('READY','RUNNING','PAUSED') LIMIT 1""",
+                    (batch["id"],),
+                ).fetchone()
+            if active_verification:
+                raise FrameBatchError(
+                    f"FrameOps verification job {active_verification['id']} "
+                    f"({active_verification['status']}) must finish or be cancelled before snapshot rollback"
+                )
             later_batch = con.execute(
                 """SELECT id FROM frame_batches
                    WHERE shot_id=? AND status='IMPORTED'
