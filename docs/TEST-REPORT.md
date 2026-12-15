@@ -145,7 +145,7 @@
 ## V0.2.7 PR #16 merge and validation record
 - Squash merge: `850d62d7072d464fabf4648415a91a21ec6a9a9e`.
 - PR-head run `49448589902`: Ubuntu 3.10/3.12 each **129 passed, 1 skipped**; Windows 3.10/3.12 each **130 passed**.
-- Post-merge main push run `49448980706` queued; results must be tracked separately.
+- Post-merge main push run `49449072279` passed all four jobs: Ubuntu 3.10/3.12 each **129 passed, 1 skipped**; Windows 3.10/3.12 each **130 passed**.
 
 
 ## V0.2.7 LLM Provider retry policy — validation pending
