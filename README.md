@@ -645,3 +645,22 @@ aianim --root ./workspace shot-continuity-audit SHOT_ID --flicker-threshold 0.20
 # 同时生成重复帧、突变、缺帧、尺寸异常及亮度闪烁的人工审查项
 aianim --root ./workspace quality-review-create SHOT_ID --flicker-threshold 0.20
 ```
+
+
+## V0.3.5 — 颜色漂移与局部闪烁候选
+
+在 V0.3.4 全局亮度闪烁检测基础上，增加两类可解释候选：
+
+- **颜色漂移**：比较相邻帧 32×32 采样图的 RGB 通道均值，去除中性灰度分量后计算色度变化，降低纯灰阶亮度变化造成的误报。
+- **局部闪烁**：把画面采样为 4×4 区域，比较连续三帧的区域亮度；仅当少于半数区域出现孤立尖峰时报告局部闪烁，避免与全局闪白重复。
+
+```bash
+# 阈值默认：颜色漂移 0.18、局部亮度尖峰 0.22
+aianim --root ./workspace shot-continuity-audit SHOT_ID \
+  --color-drift-threshold 0.18 --local-flicker-threshold 0.22
+
+aianim --root ./workspace quality-review-create SHOT_ID \
+  --color-drift-threshold 0.18 --local-flicker-threshold 0.22
+```
+
+新增候选会进入持久化人工审核队列（`POSSIBLE_COLOR_DRIFT`、`POSSIBLE_LOCALIZED_FLICKER`）。检测仍是全帧均值和粗网格启发式，不理解调色意图、对象身份或运动补偿；局部运动、遮挡、镜头切换及有意调色可能造成误报/漏报。所有检测只读，不修改画面。
