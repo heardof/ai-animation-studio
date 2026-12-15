@@ -178,6 +178,14 @@ def create_opentoonz_import_package(
         if (not frame_row or Path(frame_row["path"]).resolve() != source
                 or (frame_row["width"], frame_row["height"]) != (width, height)):
             raise OpenToonzPackageError(f"Database frame row does not match source frame {item['frame_no']}")
+        if frame_row["asset_id"]:
+            asset = studio.db.one("SELECT * FROM assets WHERE id=?", (frame_row["asset_id"],))
+            if (not asset or asset["locked"] or asset["status"] == "ARCHIVED"
+                    or Path(asset["path"]).resolve() != source
+                    or asset["sha256"] != digest or int(asset["version"]) < 1):
+                raise OpenToonzPackageError(
+                    f"Frame asset is locked, archived or no longer matches frame {item['frame_no']}"
+                )
         source_rows.append(frame_row)
         verified_sources.append((int(item["frame_no"]), source, digest, width, height))
     if len(extensions) != 1:
@@ -361,15 +369,20 @@ This archives, rather than deletes, the staged files. Do not archive a package t
             current_source_manifest = Path(current_batch["manifest_path"]).resolve()
             if not current_source_manifest.is_file() or sha256_file(current_source_manifest) != package_manifest["source"]["batch_manifest_sha256"]:
                 raise OpenToonzPackageError("Frame batch manifest changed while the package was prepared")
-            current_rows = [
+            current_all_rows = [
                 dict(row) for row in con.execute(
-                    "SELECT id,path,width,height,asset_id FROM frames WHERE shot_id=? ORDER BY frame_no",
+                    "SELECT id,frame_no,path,width,height,asset_id FROM frames WHERE shot_id=? ORDER BY frame_no",
                     (batch["shot_id"],),
                 ).fetchall()
+            ]
+            source_numbers = {int(item["frame_no"]) for item in items}
+            current_rows = [
+                row for row in current_all_rows if int(row["frame_no"]) in source_numbers
             ]
             expected_rows = [
                 {
                     "id": source_rows[index]["id"],
+                    "frame_no": verified_sources[index][0],
                     "path": str(verified_sources[index][1]),
                     "width": verified_sources[index][3],
                     "height": verified_sources[index][4],
@@ -379,6 +392,21 @@ This archives, rather than deletes, the staged files. Do not archive a package t
             ]
             if current_rows != expected_rows:
                 raise OpenToonzPackageError("Source frame rows changed while the import package was prepared")
+            for row in source_rows:
+                if row["asset_id"]:
+                    current_asset = con.execute(
+                        "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
+                        (row["asset_id"],),
+                    ).fetchone()
+                    item = next(entry for entry in items if int(entry["frame_no"]) == verified_sources[source_rows.index(row)][0])
+                    source_path = verified_sources[source_rows.index(row)][1]
+                    if (not current_asset or current_asset["locked"]
+                            or current_asset["status"] == "ARCHIVED"
+                            or Path(current_asset["path"]).resolve() != source_path
+                            or current_asset["sha256"] != item.get("sha256")):
+                        raise OpenToonzPackageError(
+                            f"Frame asset {row['asset_id']} changed while the package was prepared"
+                        )
             for frame_no, source, digest, width, height in verified_sources:
                 if sha256_file(source) != digest:
                     raise OpenToonzPackageError(f"Source frame changed while package was prepared: {source}")
@@ -496,8 +524,14 @@ def mark_opentoonz_package_imported(studio, package_id: str, confirmed: bool = F
         if not package or package["status"] != "READY":
             raise OpenToonzPackageError("Only READY packages can be marked imported")
         project = con.execute("SELECT status FROM projects WHERE id=?", (package["project_id"],)).fetchone()
+        batch = con.execute("SELECT status FROM frame_batches WHERE id=?", (package["batch_id"],)).fetchone()
+        scene_path = Path(package["scene_path"])
         if not project or project["status"] in BLOCKING_PROJECT_STATES:
             raise PermissionError("Project is paused, under user control, cancelled or blocked")
+        if not batch or batch["status"] != "IMPORTED":
+            raise OpenToonzPackageError("Source frame batch is no longer imported")
+        if not scene_path.is_file():
+            raise FileNotFoundError(scene_path)
         con.execute(
             "UPDATE opentoonz_import_packages SET status='IMPORTED',imported_at=?,updated_at=? WHERE id=?",
             (now(), now(), package_id),
@@ -519,6 +553,9 @@ def mark_opentoonz_package_detached(studio, package_id: str, confirmed: bool = F
         ).fetchone()
         if not package or package["status"] != "IMPORTED":
             raise OpenToonzPackageError("Only an IMPORTED package can be marked DETACHED")
+        project = con.execute("SELECT status FROM projects WHERE id=?", (package["project_id"],)).fetchone()
+        if not project or project["status"] in BLOCKING_PROJECT_STATES:
+            raise PermissionError("Project is paused, under user control, cancelled or blocked")
         con.execute(
             "UPDATE opentoonz_import_packages SET status='DETACHED',detached_at=?,updated_at=? WHERE id=?",
             (now(), now(), package_id),
@@ -557,11 +594,16 @@ def rollback_opentoonz_import_package(studio, package_id: str, confirmed_unused:
         with studio.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
             current = con.execute(
-                "SELECT status,package_dir FROM opentoonz_import_packages WHERE id=?",
+                "SELECT status,package_dir,project_id FROM opentoonz_import_packages WHERE id=?",
                 (package_id,),
+            ).fetchone()
+            project = con.execute(
+                "SELECT status FROM projects WHERE id=?", (package["project_id"],)
             ).fetchone()
             if not current or current["status"] != package["status"] or current["package_dir"] != package["package_dir"]:
                 raise OpenToonzPackageError("Package state changed during archive operation")
+            if not project or project["status"] in BLOCKING_PROJECT_STATES:
+                raise PermissionError("Project entered a protected state before package archive")
             con.execute(
                 """UPDATE opentoonz_import_packages
                 SET status='ARCHIVED',package_dir=?,manifest_path=?,archived_path=?,updated_at=?
