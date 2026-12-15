@@ -9,7 +9,7 @@
 - [x] 对比 Shot 登记帧与当前 APPROVED 的角色/道具/风格主参考；引用前校验项目内路径、大小、SHA-256，并拒绝符号链接参考目录。
 - [x] 超阈值结果写入持久化人工审核队列，记录参考 ID/版本/hash、provider/version、距离和阈值；支持去重；不自动批准或修改帧。
 - [x] CLI：quality-review-visual-create；包版本提升至 0.3.6；README、TEST-REPORT、ACCEPTANCE 已同步。
-- [ ] PR #32 合并后的 main push run 49473757448 尚待独立确认。
+- [x] PR #32 合并提交 push run 49473757448 因后续文档同步被取消；最新主线文档提交 push run 49473857986 已四项全绿（Ubuntu/Windows × Python 3.10/3.12）。
 - [ ] 当前描述器只检测颜色/粗布局差异，不识别角色身份、服装语义、姿势或道具类别；真实动画素材校准仍待完成。
 - [ ] 下一阶段：增加可选语义 embedding provider 适配层（本地/远端），必须先落实超时、响应体限制、错误脱敏、来源/模型版本、mock 测试和隐私/网络开关，再开展真实模型验收。
 - [ ] 场景/环境参考、姿势/keypoint 比较、GUI 审核面板、FrameOps 返工联动及 Krita/OpenToonz 实机工作流仍待后续。
