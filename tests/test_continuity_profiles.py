@@ -10,6 +10,7 @@ from studio.continuity_profiles import (
     get_continuity_profile, list_continuity_profiles, apply_continuity_profile,
     preview_continuity_profile_application, list_continuity_profile_revisions,
     get_continuity_profile_revision, diff_continuity_profile_revisions,
+    restore_continuity_profile_revision,
 )
 from studio.cli import build_parser
 
@@ -400,3 +401,59 @@ def test_profile_revision_is_recorded_when_reference_asset_is_revised(tmp_path):
     assert latest["version"] == 2
     assert latest["status"] == "DRAFT"
     assert latest["sha256"] == revised["sha256"]
+
+
+
+def test_restore_profile_revision_creates_a_new_revision_without_rewriting_history(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    hero = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero")
+    style = make_reference(studio, project["id"], tmp_path, "style", "Ink", b"ink")
+    profile = create_continuity_profile(studio, project["id"], "Restore target", "current")
+    add_continuity_profile_reference(studio, profile["id"], hero["id"], is_primary=True)
+    source_revision = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+    add_continuity_profile_reference(studio, profile["id"], style["id"])
+    remove_continuity_profile_reference(studio, profile["id"], hero["id"])
+    before_count = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+
+    result = restore_continuity_profile_revision(studio, profile["id"], source_revision)
+    assert result["status"] == "RESTORED"
+    assert result["source_revision"] == source_revision
+    assert result["new_revision"] == before_count + 1
+    restored = get_continuity_profile(studio, profile["id"])
+    assert restored["name"] == "Restore target"
+    assert restored["description"] == "current"
+    assert [item["reference_asset_id"] for item in restored["references"]] == [hero["id"]]
+    assert get_continuity_profile_revision(studio, profile["id"], source_revision)["integrity"] == "VERIFIED"
+    latest = get_continuity_profile_revision(studio, profile["id"], result["new_revision"])
+    assert latest["reason"] == "restored_from_revision:" + str(source_revision)
+
+
+def test_restore_rejects_stale_or_unapproved_historical_assets_atomically(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    hero = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero-v1")
+    style = make_reference(studio, project["id"], tmp_path, "style", "Ink", b"ink")
+    profile = create_continuity_profile(studio, project["id"], "Safe restore")
+    add_continuity_profile_reference(studio, profile["id"], hero["id"], is_primary=True)
+    source_revision = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+    add_continuity_profile_reference(studio, profile["id"], style["id"])
+    before = get_continuity_profile(studio, profile["id"])
+    before_count = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+
+    replacement = tmp_path / "hero-new.png"
+    replacement.write_bytes(b"hero-v2")
+    revise_reference_asset(studio, hero["id"], replacement, "Changed historical asset")
+    with pytest.raises(ContinuityProfileError, match="APPROVED|version/hash"):
+        restore_continuity_profile_revision(studio, profile["id"], source_revision)
+
+    after = get_continuity_profile(studio, profile["id"])
+    assert after["name"] == before["name"]
+    assert [x["reference_asset_id"] for x in after["references"]] == [
+        x["reference_asset_id"] for x in before["references"]
+    ]
+    assert list_continuity_profile_revisions(studio, profile["id"])["revision_count"] == before_count
+
+
+def test_restore_cli_command_is_available():
+    args = build_parser().parse_args(["continuity-profile-restore", "profile-1", "3"])
+    assert args.command == "continuity-profile-restore"
+    assert args.revision == 3
