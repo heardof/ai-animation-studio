@@ -109,11 +109,17 @@ def test_color_and_local_flicker_findings_enter_human_review_queue(tmp_path):
     # Use a third frame to make a local transient region in a stable background.
     three = Image.new("RGB", (32, 32), (80, 80, 80))
     ImageDraw.Draw(two).rectangle((0, 0, 7, 7), fill=(255, 255, 255))
+    paths = {}
     for frame_no, image in ((1, one), (2, two), (3, three)):
         path = tmp_path / ("review-%s.png" % frame_no)
         image.save(path)
-        if frame_no == 3:
-            studio.add_frame(shot["id"], frame_no, path, 32, 32)
+        paths[frame_no] = path
+    with studio.db.connect() as con:
+        con.execute("UPDATE frames SET path=? WHERE shot_id=? AND frame_no=1",
+                    (str(paths[1]), shot["id"]))
+        con.execute("UPDATE frames SET path=? WHERE shot_id=? AND frame_no=2",
+                    (str(paths[2]), shot["id"]))
+    studio.add_frame(shot["id"], 3, paths[3], 32, 32)
     result = create_quality_review(studio, shot["id"], abrupt_threshold=0.95)
     categories = {x["category"] for x in list_quality_reviews(studio, shot["id"])}
     assert "POSSIBLE_COLOR_DRIFT" in categories
