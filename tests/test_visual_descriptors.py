@@ -124,3 +124,37 @@ def test_visual_review_cli_arguments_are_available():
     assert args.command == "quality-review-visual-create"
     assert args.threshold == 0.3
     assert args.max_frames == 120
+
+
+def test_custom_descriptor_provider_can_be_injected(tmp_path):
+    studio, _, shot, _, _ = _workspace(tmp_path)
+
+    class FakeEmbedding:
+        name = "mock-embedding"
+        version = "test-1"
+
+        def describe(self, image_path):
+            return [1.0, 0.0, 0.0] if image_path.name == "frame.png" else [0.0, 0.0, 0.0]
+
+    report = audit_shot_reference_similarity(
+        studio, shot["id"], threshold=0.1, provider=FakeEmbedding()
+    )
+    assert report["provider"] == "mock-embedding"
+    assert report["provider_version"] == "test-1"
+    assert report["candidates"][0]["normalized_distance"] == pytest.approx(1.0 / 3.0)
+
+
+def test_custom_descriptor_provider_rejects_non_finite_features(tmp_path):
+    studio, _, shot, _, _ = _workspace(tmp_path)
+
+    class InvalidEmbedding:
+        name = "invalid-provider"
+        version = "test-1"
+
+        def describe(self, image_path):
+            return [float("nan")]
+
+    with pytest.raises(VisualDescriptorError, match="finite"):
+        audit_shot_reference_similarity(
+            studio, shot["id"], threshold=0.1, provider=InvalidEmbedding()
+        )
