@@ -472,6 +472,8 @@ Authenticated image-generation multipart API requests reject HTTP redirects. Con
 ### Image download redirect credential isolation
 Allow-listed generated-image download redirects are checked by origin. When a redirect changes origin, Authorization, Proxy-Authorization and Cookie headers are removed before following it. Redirect URLs containing embedded username/password credentials are rejected. This prevents an explicitly allow-listed CDN redirect from inheriting sensitive request headers from the Provider endpoint.
 
+**文本模型认证请求安全：** OpenAI-compatible `/chat/completions` 请求拒绝 HTTP 3xx 重定向，避免 Bearer Token 被自动转发到意外地址。`llm.base_url` 必须直接指向最终 API endpoint；若服务返回 3xx，请修正 endpoint 或网关路由。
+
 
 ## 18. V0.2.7：已批准 AI 中间帧接入 FrameOps 与 OpenToonz
 
