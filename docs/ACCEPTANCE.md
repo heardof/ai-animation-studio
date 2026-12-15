@@ -274,3 +274,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression tests for DTD prefix bypass and protected input overwrite.
 - [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass.
 - [ ] Real OpenToonz GUI acceptance and .tnz write automation remain separate work.
+
+
+## V0.2.5 PR #5 merge record — 2026-12-15
+- [x] PR #5 merged into `main`: `7a897fcea511368cadd71cf1bd53e0996c99fa40`.
+- [x] PR-head run `49436498094` passed Ubuntu/Windows × Python 3.10/3.12.
+- [x] Regression coverage verifies full bounded-input DTD/entity scan and prevents mapping output from overwriting scene, manifest or source-frame inputs.
+- [ ] Post-merge main run `49437003960` still requires Windows 3.10/3.12 completion; Ubuntu 3.10/3.12 have passed.
+- [ ] Manual OpenToonz scene load, Level import, Xsheet exposure, save/reopen and playback remain unverified. `.tnz` write automation remains out of scope for this release.
