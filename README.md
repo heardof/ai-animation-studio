@@ -785,3 +785,4 @@ aianim --root ./workspace continuity-profile-preview PROFILE_ID TARGET_SHOT_ID -
 ```
 
 预览列出待新增、待提升主参考、已存在、已归档/不可用项目和主参考冲突；不会写入 Shot 绑定或审计事件。确认预览后，再显式执行 `continuity-profile-apply`。
+预览在显式 `--replace-primary` 模式下还会列出将被降级的目标主参考，避免只显示新主参考而隐藏被替换项。
