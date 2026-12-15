@@ -1,3 +1,4 @@
+import base64
 import json
 from pathlib import Path
 
@@ -17,7 +18,7 @@ from studio.inbetween import (
 from studio.providers import GeneratedImage, ProviderError
 
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR" + (1).to_bytes(4, "big") * 2
+PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==")
 
 
 class FakeImageProvider:
