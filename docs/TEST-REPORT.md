@@ -80,3 +80,13 @@
 - Redirect targets containing embedded user information are rejected.
 - Regression tests cover cross-origin header stripping and credential-bearing URL rejection.
 - Initial run `49442133563`: Ubuntu/Python 3.12 reported 1 failed, 107 passed, 1 skipped because the test expected the credential-specific rejection before allow-list matching. Validation order was corrected; the updated head must pass the full matrix.
+
+
+## V0.2.7 AI in-between → FrameOps/OpenToonz bridge
+- Added `studio.inbetween_batch.create_inbetween_frame_batch` and CLI `inbetween-batch-create JOB_ID`.
+- Promotion fails closed unless the job is complete, covers the entire Shot range and every generated intermediate is APPROVED.
+- Rechecks source frame/asset identity, file hashes, image dimensions and project/Shot state. Endpoint keyframes may originate outside the workspace but are copied into the managed batch directory; generated intermediate files must already be within project storage.
+- Batch-owned copies preserve original AI output files. Existing linked AI FRAME assets receive a new version; endpoints without linked assets receive new FRAME assets. Frame rows, assets, versions and batch registration are transactional.
+- The manifest retains source job identity and endpoint hashes. Repeated promotion is idempotent.
+- Automated tests cover promotion followed by FrameOps verification, idempotency, approval/range guards and CLI parsing.
+- CI status: pending for the latest PR head. Fake Provider tests do not validate real model quality or OpenToonz GUI behavior.
