@@ -294,7 +294,8 @@ CREATE TRIGGER IF NOT EXISTS continuity_profile_references_validate_update
      JOIN reference_assets a ON a.id=NEW.reference_asset_id
      WHERE p.id=NEW.profile_id AND p.project_id=NEW.project_id
        AND a.project_id=NEW.project_id AND a.category=NEW.category
-       AND (a.status='APPROVED' OR a.status='ARCHIVED')
+       AND (a.status='APPROVED' OR (a.status='ARCHIVED' AND NEW.is_primary=0
+            AND NEW.reference_asset_id=OLD.reference_asset_id))
        AND ((NEW.usage='identity' AND NEW.category='character')
          OR (NEW.usage='environment' AND NEW.category='scene')
          OR (NEW.usage='prop' AND NEW.category='prop')
