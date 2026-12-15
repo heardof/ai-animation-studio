@@ -429,3 +429,9 @@
 - Audit per-frame landmarks against the Shot-wide mean and emit POSSIBLE_POSE_DEVIATION as human-review-only candidates.
 - Tests cover schema validation, malformed values, sidecar loading, outlier detection, persistent review queue de-duplication and threshold/frame-limit validation.
 - Real pose model integration, semantic correctness, animation-specific tolerance and real-footage calibration remain manual acceptance items.
+
+
+### V0.3.9 首轮 CI 失败与修复记录
+
+- Run 49479791958：Ubuntu Python 3.10/3.12 均发现 3 个新测试因 bytes 格式化夹具写法错误而失败；原因为 b"frame-%s" 不能格式化 int。
+- 修复测试夹具为 ("frame-%s" % number).encode("ascii")。这是测试数据构造问题，不是 pose provider 逻辑问题；修复后需完整重跑四平台矩阵。
