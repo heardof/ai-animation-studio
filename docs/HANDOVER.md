@@ -586,3 +586,14 @@
 - [ ] PR branch four-cell Ubuntu/Windows × Python 3.10/3.12 CI has not yet completed; do not mark acceptance before latest HEAD checks pass.
 - [ ] Real OpenToonz GUI import, scene save/reopen, exposure table playback and version compatibility still require user-machine acceptance. This code creates a verified load package; it does not write .tnz.
 - [ ] Multi-format behavior is limited to common raster sequences; each sequence must use one consistent extension and one consistent canvas size.
+
+### V0.2.4 OpenToonz package hardening — CI pending
+- [x] Existing SQLite databases created during package prototype development are upgraded additively if mapping_plan_sha256 is missing; no database deletion/recreation is required.
+- [x] Package creation rechecks the complete linked asset snapshot (path, version, SHA-256, locked and status) under BEGIN IMMEDIATE before registering the package.
+- [x] Mapping-plan verification checks target FPS/level/column and every exposure frame number, file path, column and 1-based Xsheet row against package metadata.
+- [x] Selected .tnz scene must be inside the chosen OpenToonz project root; +extras and package paths are checked against symlink/path traversal escapes.
+- [x] Level names reject unsafe path characters and reserved Windows device filename stems (CON/PRN/AUX/NUL/COM1-9/LPT1-9).
+- [x] Package archive preflights project state and cleans up an empty newly created archive folder if transactional rechecks fail.
+- [x] Generic frame-batch rollback is blocked for source batches referenced by READY or IMPORTED OpenToonz packages; after detach and archive the source batch can be rolled back normally.
+- [x] Automated package suite now covers schema migration, stage/verify, manual import/detach, archive, package tamper, mapping tamper, frame batch rollback guard, foreign scene root, paused project, concurrent asset revision, DB failure cleanup, CLI parsing and reserved filenames (15 tests).
+- [ ] Latest feature HEAD must pass Ubuntu/Windows × Python 3.10/3.12 CI.
