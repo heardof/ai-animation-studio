@@ -873,3 +873,8 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 ## 备份与恢复（V1.0 开发中）
 
 `backup-create <archive.zip>` 在 SQLite 在线备份快照上打包数据库、配置和项目文件，生成 SHA-256 manifest 并校验 ZIP CRC。`backup-restore <archive.zip> <new-directory>` 校验归档后恢复到新目录或空目录；恢复流程拒绝覆盖非空目标。备份文件应保存在 Studio 工作目录之外。
+
+
+## 安装包
+
+项目提供 Python wheel 安装包：`python -m pip install ai-animation-studio`。从源码构建可执行 `python -m pip install build && python -m build`；生成 wheel 与 sdist。GitHub Actions 的 Packages workflow 在 Ubuntu、Windows、macOS 上验证构建、twine 元数据和两个 CLI 启动。可用 `pipx install ai-animation-studio` 进行隔离安装。
