@@ -110,6 +110,27 @@ def _project_control(studio, project_id: str) -> str:
     return project["status"]
 
 
+def _validate_generated_image(path: Path) -> tuple[int, int]:
+    try:
+        from PIL import Image
+    except ImportError as exc:
+        raise InbetweenError(
+            "Pillow is required to validate AI-generated images; install with: "
+            "python -m pip install -e .[images]"
+        ) from exc
+    try:
+        with Image.open(path) as image:
+            image_format = image.format
+            image.verify()
+        with Image.open(path) as image:
+            width, height = image.size
+    except Exception as exc:
+        raise InbetweenError(f"Generated image is corrupt or unreadable: {exc}") from exc
+    if image_format not in {"PNG", "JPEG", "WEBP"} or width < 1 or height < 1:
+        raise InbetweenError("Generated image format or dimensions are unsupported")
+    return width, height
+
+
 def _check_source_snapshot(job: dict) -> None:
     start_path = Path(job["source_start_path"])
     end_path = Path(job["source_end_path"])
@@ -417,13 +438,15 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                     "SELECT cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,)
                 )
                 control = _project_control(studio, job["project_id"])
-                if current_job["cancel_requested"] or control in {"PAUSED", "USER_OVERRIDE", "CANCELLED"}:
+                if current_job["cancel_requested"] or control in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED", "FAILED"}:
                     with studio.db.connect() as con:
                         con.execute(
                             "UPDATE inbetween_job_frames SET status='PENDING',updated_at=? "
                             "WHERE job_id=? AND frame_no=? AND status='RUNNING'",
                             (now(), job_id, checkpoint["frame_no"]),
                         )
+                    if control in {"BLOCKED", "FAILED", "CANCELLED"}:
+                        break
                     continue
                 extensions = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
                 extension = extensions.get(generated.mime_type)
@@ -437,7 +460,7 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                     raise InbetweenError("Generated output path already exists; refusing to overwrite")
                 _atomic_write(output_path, generated.data)
                 try:
-                    width, height = image_dimensions(output_path)
+                    width, height = _validate_generated_image(output_path)
                     start_width, start_height = image_dimensions(job["source_start_path"])
                     if (width, height) != (start_width, start_height):
                         raise InbetweenError(
@@ -632,8 +655,8 @@ def approve_inbetween_frame(studio, job_id: str, frame_no: int) -> dict:
     if not output_path.is_file() or sha256_file(output_path) != checkpoint["output_sha256"]:
         raise InbetweenError("Generated frame is missing or its SHA-256 has changed")
     try:
-        width, height = image_dimensions(output_path)
-    except FrameBatchError as exc:
+        width, height = _validate_generated_image(output_path)
+    except (FrameBatchError, InbetweenError) as exc:
         raise InbetweenError(f"Generated frame is no longer a valid image: {exc}") from exc
 
     asset_id, frame_id, timestamp = uid("ast"), uid("frm"), now()
