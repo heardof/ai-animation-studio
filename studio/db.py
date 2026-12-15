@@ -325,9 +325,6 @@ CREATE INDEX IF NOT EXISTS idx_continuity_profile_revisions
 CREATE TRIGGER IF NOT EXISTS continuity_profile_revisions_no_update
  BEFORE UPDATE ON continuity_profile_revisions
  BEGIN SELECT RAISE(ABORT, 'continuity profile revisions are immutable'); END;
-CREATE TRIGGER IF NOT EXISTS continuity_profile_revisions_no_delete
- BEFORE DELETE ON continuity_profile_revisions
- BEGIN SELECT RAISE(ABORT, 'continuity profile revisions are immutable'); END;
 
 CREATE TABLE IF NOT EXISTS quality_review_findings (
  id TEXT PRIMARY KEY,
