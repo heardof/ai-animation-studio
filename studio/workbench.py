@@ -1,0 +1,44 @@
+from __future__ import annotations
+import argparse
+import tkinter as tk
+from tkinter import messagebox, ttk
+from .core import Studio
+from .frames import list_frame_batches
+
+class Workbench(ttk.Frame):
+    def __init__(self, master, studio):
+        super().__init__(master, padding=12); self.studio=studio; self.project_id=None; self.shot_id=None
+        self.pack(fill='both',expand=True); self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
+        bar=ttk.Frame(self); bar.grid(row=0,column=0,sticky='ew',pady=(0,8))
+        ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left')
+        for title,status in [('Pause project','PAUSED'),('Take control','USER_OVERRIDE'),('Release control','PRODUCTION')]:
+            ttk.Button(bar,text=title,command=lambda s=status:self.set_status(s)).pack(side='left',padx=4)
+        panes=ttk.Panedwindow(self,orient='horizontal'); panes.grid(row=1,column=0,sticky='nsew')
+        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches')
+        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2)): panes.add(frame,weight=weight)
+        self.projects[1].bind('<<TreeviewSelect>>',self._project_selected); self.shots[1].bind('<<TreeviewSelect>>',self._shot_selected); self.refresh()
+    @staticmethod
+    def _tree(parent,title):
+        frame=ttk.Labelframe(parent,text=title,padding=6); tree=ttk.Treeview(frame,show='tree',selectmode='browse'); tree.pack(fill='both',expand=True); return frame,tree
+    def refresh(self):
+        for _,tree in (self.projects,self.shots,self.batches): tree.delete(*tree.get_children())
+        for row in self.studio.list_projects(): self.projects[1].insert('','end',iid=row['id'],text=f"{row['name']} · {row['status']}")
+        self._load_shots()
+    def _project_selected(self,_event=None):
+        selected=self.projects[1].selection(); self.project_id=selected[0] if selected else None; self.shot_id=None; self._load_shots()
+    def _load_shots(self):
+        tree=self.shots[1]; tree.delete(*tree.get_children())
+        if self.project_id:
+            for row in self.studio.db.rows('SELECT id,title,sequence_no FROM shots WHERE project_id=? ORDER BY sequence_no',(self.project_id,)): tree.insert('','end',iid=row['id'],text=f"{row['sequence_no']:04d} · {row['title']}")
+    def _shot_selected(self,_event=None):
+        selected=self.shots[1].selection(); self.shot_id=selected[0] if selected else None; tree=self.batches[1]; tree.delete(*tree.get_children())
+        if self.shot_id:
+            for row in list_frame_batches(self.studio,self.project_id,self.shot_id): tree.insert('','end',text=f"{row['id']} · {row['status']} · {row['frame_count']} frames")
+    def set_status(self,status):
+        if not self.project_id: messagebox.showinfo('Select a project','Select a project first.'); return
+        try: self.studio.set_project_status(self.project_id,status); self.refresh()
+        except Exception as exc: messagebox.showerror('Could not change project state',str(exc))
+def main(argv=None):
+    parser=argparse.ArgumentParser(description='Open the AI Animation Studio desktop workbench'); parser.add_argument('--root',default='./workspace'); args=parser.parse_args(argv)
+    studio=Studio(args.root); root=tk.Tk(); root.title('AI Animation Studio · Workbench'); root.geometry('1100x650'); Workbench(root,studio); root.mainloop()
+if __name__=='__main__': main()
