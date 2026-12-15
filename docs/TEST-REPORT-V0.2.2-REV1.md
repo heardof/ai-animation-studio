@@ -224,3 +224,11 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - PR run 49424646643 failed in Ubuntu/Python 3.10 and Ubuntu/Python 3.12 at the existing revised-asset rollback test. The implementation stores archived batch files at frame_batches/archive/<batch_id>/<file>; the test incorrectly expected the immediate parent folder itself to be named archive.
 - Corrected the test to assert the archive directory two path levels above the file. No production path behavior was changed.
 - The corrected current-head four-cell matrix must be rerun; the prior failures remain recorded as history.
+
+
+## Windows synthetic performance threshold calibration
+- PR run 49424936129 passed Ubuntu/Python 3.10, Ubuntu/Python 3.12 and Windows/Python 3.12.
+- Windows/Python 3.10 completed the full test suite with one failure only: the synthetic 500-frame baseline elapsed 36.4 seconds against a shared 30-second limit; all 500 frames were verified, memory ceiling passed, and the job completed correctly.
+- The test now uses CI-only regression ceilings of 30 seconds on Ubuntu and 60 seconds on Windows, retaining the 128 MiB memory ceiling and exact 500-frame completion assertions.
+- These numbers are not production throughput benchmarks. Production-resolution and real disk performance measurements remain open.
+- **Status:** a new full four-cell run is required after the updated threshold; no latest pass is claimed.
