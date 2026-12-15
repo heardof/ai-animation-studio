@@ -756,3 +756,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Validate CLI history output and historical snapshots on a representative real project.
 - [ ] Confirm post-merge main push run `49493315791` passes all four matrix jobs.
 - [ ] Revision restore, revision diff and concurrent editing safeguards are not included in this release.
+
+
+## V0.4.3 — continuity profile revision diff (implementation in progress)
+
+- [x] Compare two revisions only after verifying both stored SHA-256 digests.
+- [x] Report deterministic added, removed and changed reference entries, including field-level before/after values.
+- [x] Expose the read-only comparison through a CLI command.
+- [x] Add synthetic regression tests for asset addition, removal and revision changes.
+- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on the final PR head.
+- [ ] Review output on a representative real project.
+- [ ] No restore, rollback or mutation behavior is included.
