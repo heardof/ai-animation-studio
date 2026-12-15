@@ -597,3 +597,10 @@
 - [x] Generic frame-batch rollback is blocked for source batches referenced by READY or IMPORTED OpenToonz packages; after detach and archive the source batch can be rolled back normally.
 - [x] Automated package suite now covers schema migration, stage/verify, manual import/detach, archive, package tamper, mapping tamper, frame batch rollback guard, foreign scene root, paused project, concurrent asset revision, DB failure cleanup, CLI parsing and reserved filenames (15 tests).
 - [ ] Latest feature HEAD must pass Ubuntu/Windows × Python 3.10/3.12 CI.
+
+### V0.2.4 first CI failure and correction — 2026-12-15
+- [x] PR run 49428972425 failed in Ubuntu/Python 3.10 and 3.12. Eight package-staging tests shared one root cause: after os.replace moved the staging directory to its final package path, package_manifest_path still referenced the old hidden .staging path.
+- [x] Rebound package_manifest_path to the final package directory immediately after the atomic rename, before generating the mapping plan and hashing/inserting the package manifest.
+- [x] One missing +extras test supplied a scene outside the selected OpenToonz project root and correctly hit the earlier project-boundary guard; the fixture now places the .tnz scene inside the selected project root so it tests the intended missing +extras condition.
+- [x] The source scene/project containment guard remains unchanged; only the test fixture and post-rename manifest path handling were corrected.
+- [ ] Latest PR head after these fixes must pass all Ubuntu/Windows × Python 3.10/3.12 jobs; run 49428972425 remains historical failure evidence.
