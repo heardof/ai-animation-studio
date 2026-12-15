@@ -835,3 +835,5 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Ubuntu/Windows × Python 3.10/3.12 CI 全绿。
 - [ ] 在真实项目执行备份、复制到干净目录、恢复并核对数据库记录和素材 SHA-256。
 - [ ] 验证非空目标拒绝、篡改归档拒绝，以及备份时 SQLite 写入活动场景的快照一致性。
+
+- [ ] Packages workflow 在 Ubuntu/Windows/macOS × Python 3.10/3.12 全矩阵完成构建、元数据校验及 CLI 启动。
