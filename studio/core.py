@@ -20,10 +20,11 @@ class Studio:
         env=detect_environment()
         tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"0.2.7","root":str(self.root),
+        report={"studio":"AI Animation Studio","version":"0.2.8","root":str(self.root),
                 "environment":env,"tools":tools,"experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
                 "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
+                "reference_asset_library":"IMPLEMENTED_VERSIONED_CHARACTER_SCENE_PROP_STYLE_WITH_APPROVAL_AND_HASHED_STORAGE",
                 "pause_resume":"IMPLEMENTED","frame_manifest":"IMPLEMENTED","quality_reports":"IMPLEMENTED",
                 "llm_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_ADAPTER_CONFIG_REQUIRED",
                 "image_generation_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_IMAGE_EDIT_ADAPTER_CONFIG_REQUIRED",

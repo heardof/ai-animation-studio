@@ -169,3 +169,13 @@
 - Post-merge main run `49446789328` was cancelled; a later main push run `49450766899` passed all four jobs (Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**), including the merged bridge tests.
 - PR #15 was a stale duplicate of PR #14 and is closed without merge. A temporary rebase audit PR #19 was also closed after detecting that its branch would remove safeguards already present on main. No changes from #15/#19 were merged.
 - CI uses fake Provider output and synthetic frames; live Provider behavior, visual continuity and OpenToonz GUI import/playback remain external acceptance.
+
+
+## V0.2.8 Reference Asset Library — PR validation pending
+
+- Added SQLite reference asset and immutable version-history tables with additive initialization.
+- Added safe project-local file import, SHA-256 verification, atomic copy, duplicate-content detection, category/tag/status filtering, approval/archive lifecycle, explicit locking and append-only revision history.
+- Added CLI commands for add/list/approve/archive/revise/lock.
+- Added focused tests for storage integrity, idempotency, search filters, lifecycle gates, revisions, input limits and CLI parsing.
+- Expected CI: Ubuntu/Windows × Python 3.10/3.12. Test counts and pass/fail results will be recorded only after GitHub Actions completes.
+- Tests use synthetic byte files; no image visual quality, GUI browser or real art workflow is validated.

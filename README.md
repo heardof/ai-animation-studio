@@ -513,3 +513,31 @@ OpenToonz 包含有 `source.batch_origin`、FrameOps 验证任务 ID，以及每
 
 
 **导出前提：** Shot 的端点关键帧和 AI 中间帧都必须位于 Studio 项目存储目录内。若端点帧当前登记在外部目录，请先复制到项目目录，再重新登记；桥接本身不会复制或移动原始素材。
+
+
+## V0.2.8：角色／场景／道具／风格参考资产库
+
+新增独立参考资产库，支持四类资产：`character`、`scene`、`prop`、`style`。导入时将文件复制到项目内的 `assets/references/<category>/<asset_id>/`，不移动或覆盖原文件；登记 SHA-256、大小、来源路径、标签、JSON 元数据与版本历史。相同项目、类别和内容哈希的重复导入会返回既有记录。
+
+```bash
+# 导入角色设定图
+aianim reference-asset-add PROJECT_ID character "Fox" ./fox-model-sheet.png --description "主角三视图" --tag hero --tag orange --metadata '{"costume":"blue jacket"}'
+
+# 列出角色参考，按标签筛选
+aianim reference-asset-list PROJECT_ID --category character --tag hero
+
+# 人工批准；只有 DRAFT 可批准
+aianim reference-asset-approve ASSET_ID --reason "角色设定已审核"
+
+# 新版本会保留旧版本文件与哈希，并重新进入 DRAFT
+aianim reference-asset-revise ASSET_ID ./fox-model-sheet-v2.png --reason "调整服装细节"
+
+# 锁定后禁止修改/审批/归档；解锁必须显式操作
+aianim reference-asset-lock ASSET_ID
+aianim reference-asset-lock ASSET_ID --unlock
+
+# 归档仅改变状态，不删除文件或版本记录
+aianim reference-asset-archive ASSET_ID --reason "角色设计退役"
+```
+
+资产状态为 `DRAFT → APPROVED → ARCHIVED`；修订会创建单调递增版本并重置为 `DRAFT`，锁定资产不可修改。元数据限制 64 KiB、单文件限制 250 MiB；项目库副本通过临时文件、SHA-256 复核和原子替换写入。该版本提供本地 SQLite/CLI 管理，不代表 GUI 资产浏览器或图像语义检索已经完成。
