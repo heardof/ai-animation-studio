@@ -315,3 +315,8 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Real compatible image-edit endpoint call and visual review of temporal continuity, anatomy, character identity, clothing, line style, background and camera.
 - [ ] Validate production-size uploads, long-running recovery, Windows/Linux real workstations and shared filesystem lock semantics.
 - [ ] Validate approved AI_DRAFT frames through FrameOps and the OpenToonz import package; native `.tnz` writing remains out of scope.
+
+## Image Provider redirect security follow-up
+- [x] Authenticated image-generation API requests reject redirects; users must configure the final Provider endpoint directly.
+- [x] Regression test verifies the redirect handler fails closed.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
