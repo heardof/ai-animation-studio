@@ -757,3 +757,8 @@
 - [ ] 真实图像模型调用与画质/动作连续性验收仍未完成；本轮 FrameOps/Package 测试使用 Fake Provider 输出合成图像。
 - [ ] 当前 provenance 是 job、prompt、Provider、model、request id 和 hash；通用提示词版本管理、费用追踪、种子记录和模型服务的签名证据仍未实现。
 - [ ] GUI 逐帧审核、批量批准、拒绝帧重绘、可编辑图层与 Krita 原生文件集成仍待开发。
+
+- [x] 修复 CI 暴露的 FrameOps schema 惰性初始化问题：在读取已有 verification job 前确保 FrameOps 表结构已建立。
+- [x] 修复 OpenToonz 包装时逐帧 provenance 误用循环残留变量的问题，确保每个输出帧继承对应源帧的 provenance。
+- [x] 快照回滚在 FrameOps verification job 仍为 READY/RUNNING/PAUSED 时拒绝执行；终态后才允许归档元数据。
+- [ ] 导出要求 Shot 所有端点帧和 AI 中间帧均在 Studio 项目存储目录内；外部端点文件须先复制入项目再登记。
