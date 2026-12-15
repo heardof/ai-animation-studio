@@ -179,3 +179,18 @@ def test_continuity_profile_cli_commands_are_available():
     ])
     assert applied.command == "continuity-profile-apply"
     assert applied.replace_primary is True
+
+
+def test_archived_profile_reference_cannot_be_promoted_by_direct_database_update(tmp_path):
+    import sqlite3
+    studio, project, first, _ = make_studio(tmp_path)
+    asset = make_reference(studio, project["id"], tmp_path, "character", "Archived", b"archived")
+    bind_shot_reference(studio, first["id"], asset["id"], is_primary=True)
+    profile = create_continuity_profile_from_shot(studio, first["id"], "Archived profile")
+    set_reference_asset_status(studio, asset["id"], "ARCHIVED")
+    with pytest.raises(sqlite3.IntegrityError, match="same-project approved reference"):
+        with studio.db.connect() as con:
+            con.execute(
+                "UPDATE continuity_profile_references SET is_primary=1 WHERE profile_id=? AND reference_asset_id=?",
+                (profile["id"], asset["id"]),
+            )
