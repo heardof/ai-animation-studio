@@ -159,4 +159,4 @@
 ## V0.2.7 PR #18 merge and validation record
 - Squash merge: `95332434f997669ada46e418b1306a731fb7abf6`.
 - PR-head run `49450096685`: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
-- Post-merge main push run `49450679175` queued; verify its four jobs separately.
+- Post-merge main push run `49450766899` passed all four jobs: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
