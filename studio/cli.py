@@ -227,6 +227,8 @@ def main(argv=None):
     elif cmd=="logs": out=s.events()
     else: raise SystemExit("Unknown command")
     dump(out)
+    if cmd == "frame-image-validate" and not out.get("passed", False):
+        return 2
     return 0
 
 if __name__=="__main__": raise SystemExit(main())
