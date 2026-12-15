@@ -954,3 +954,19 @@
 - [x] 新增合成图像测试覆盖重复、突变、缺帧、尺寸不一致、非法阈值和无效图像。
 - [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后合并。
 - [ ] 启发式指标不具备语义理解；真实动画师对不同风格、故意切镜、快速动作、闪白和背景相似素材的阈值校准仍需人工验收。
+
+
+## V0.3.2 Shot frame continuity audit — PR #28 merged (2026-12-15)
+
+- [x] PR #28 squash-merged: https://github.com/heardof/ai-animation-studio/pull/28
+- [x] Merge commit: `10eb152ceae3fbe215a61f631fd253fef2277b08`.
+- [x] PR-head workflow run `49465178935` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs:
+  - Ubuntu / Python 3.10: **196 passed, 1 skipped**.
+  - Ubuntu / Python 3.12: **196 passed, 1 skipped**.
+  - Windows / Python 3.10: **197 passed**.
+  - Windows / Python 3.12: **197 passed**.
+- [x] Read-only adjacent-frame DCT perceptual-hash and normalized pixel-MAE audit, missing/out-of-range frame reporting, dimension mismatch reporting, duplicate/abrupt-change candidates, CLI and synthetic tests.
+- [x] Threshold validation, symlink rejection, image byte/decode bounds; audit does not mutate frames or block exports.
+- [ ] Post-merge main push workflow run `49465758748` is queued; record its result separately.
+- [ ] Heuristic thresholds need calibration on real animation sequences. Intentional cuts/flashes/fast motion/static backgrounds may create false positives/negatives; this is not semantic character/action continuity understanding.
+- [ ] Real Provider multi-reference behavior and visual quality, reference GUI, OpenToonz/Krita GUI round trips, and real production artwork acceptance remain manual/future tasks.
