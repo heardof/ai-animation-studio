@@ -451,7 +451,6 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                     [job["source_start_path"], job["source_end_path"]],
                     image_config,
                 )
-                _check_source_snapshot(job)
                 current_job = studio.db.one(
                     "SELECT cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,)
                 )
@@ -467,6 +466,25 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                         break
                     continue
                 extensions = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+                try:
+                    _check_source_snapshot(job)
+                except InbetweenError as exc:
+                    with studio.db.connect() as con:
+                        con.execute(
+                            "UPDATE inbetween_job_frames SET status='PENDING',updated_at=? "
+                            "WHERE job_id=? AND frame_no=? AND status='RUNNING'",
+                            (now(), job_id, checkpoint["frame_no"]),
+                        )
+                        con.execute(
+                            "UPDATE inbetween_jobs SET status='BLOCKED',last_error=?,updated_at=? WHERE id=?",
+                            (str(exc), now(), job_id),
+                        )
+                    log_event(
+                        studio.db, "ANIMATION", "system", "inbetween_source_changed",
+                        "inbetween_job", job_id,
+                        {"frame_no": checkpoint["frame_no"], "error": str(exc)},
+                    )
+                    break
                 if not isinstance(generated.data, bytes) or not generated.data:
                     raise InbetweenError("Image provider must return non-empty bytes")
                 if len(generated.data) > 50 * 1024 * 1024:
@@ -569,7 +587,7 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                 break
 
         latest = studio.db.one("SELECT status,cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,))
-        if latest["status"] not in {"CANCELLED", "PAUSED"}:
+        if latest["status"] not in {"CANCELLED", "PAUSED", "BLOCKED", "FAILED"}:
             control = _project_control(studio, job["project_id"])
             if control in {"PAUSED", "USER_OVERRIDE"}:
                 with studio.db.connect() as con:
