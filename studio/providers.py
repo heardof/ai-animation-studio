@@ -123,12 +123,14 @@ class _AllowedHostRedirectHandler(urllib.request.HTTPRedirectHandler):
         return parsed.scheme.lower(), parsed.hostname.lower(), port
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # Validate URL structure before allow-list matching so userinfo cannot
+        # be hidden behind a generic host rejection.
+        new_origin = self._origin(newurl)
         parsed = urllib.parse.urlsplit(newurl)
         new_host = parsed.netloc.lower()
         if new_host not in self.allowed_hosts:
             raise ProviderError("Image download redirect target is not allow-listed")
         old_origin = self._origin(req.full_url)
-        new_origin = self._origin(newurl)
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         if redirected is not None and old_origin != new_origin:
             # urllib's default redirect handler can retain custom headers.
