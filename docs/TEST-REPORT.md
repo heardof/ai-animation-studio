@@ -454,13 +454,14 @@
 - PR #40 head CI run `49484989673` passed all four jobs: Ubuntu Python 3.10/3.12 each 296 passed, 1 skipped; Windows Python 3.10/3.12 each 297 passed. Real production workflow and team naming/permissions remain manual acceptance.
 
 
-## V0.4.1 — continuity profile application preview (implementation in progress)
+## V0.4.1 — continuity profile application preview (PR #41 merged)
 
-- Added a read-only preview that classifies profile entries into additions, primary promotions, existing bindings, unavailable assets and primary conflicts.
-- Preview supports the explicit replace-primary mode but performs no Shot binding writes, primary changes or audit writes.
-- Preview now explicitly identifies target primary references that will be demoted when `--replace-primary` is requested.
-- Added CLI and regression coverage for read-only behavior, conflict reporting, archived assets and promotion planning.
-- CI and real production workflow acceptance are pending.
-
-
-Post-merge main push run `49486280581` is running; track it separately from the completed PR-head CI.
+- PR #41 squash merge commit: `c7cfab86ec8db63b76b5b1b9ee0df3d6bd9562a6`.
+- Final PR head `13379236f810107b7d3d59d95429dca1bb673737`, workflow run `49487776432`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded.
+- Ubuntu Python 3.10 and 3.12: 299 passed, 1 skipped each.
+- Windows Python 3.10 and 3.12: 300 passed each.
+- Preview classifies additions, primary promotions, existing bindings, unavailable assets and primary conflicts without mutating Shot bindings or audit events.
+- Explicit `--replace-primary` preview lists both the promoted profile reference and the target primary reference that will be demoted.
+- Regression tests cover read-only behavior including unchanged audit-event count, cross-project rejection, invalid options, archived assets, primary conflict and promotion/replacement planning.
+- V0.4.0 post-merge main push run `49486280581` also passed all four jobs: Ubuntu Python 3.10/3.12 each 296 passed, 1 skipped; Windows Python 3.10/3.12 each 297 passed.
+- Real production workflow and team approval/naming validation remain manual acceptance; CI uses synthetic test projects and does not prove real-world art workflow usability.
