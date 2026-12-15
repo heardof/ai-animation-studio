@@ -334,7 +334,9 @@ def test_shot_reference_tampering_blocks_job_before_provider_request(tmp_path, m
         "SELECT stored_path FROM inbetween_job_references WHERE job_id=?",
         (job["job"]["id"],),
     )
-    Path(snapshot["stored_path"]).write_bytes(PNG + b"tampered")
+    altered = bytearray(Path(snapshot["stored_path"]).read_bytes())
+    altered[-1] ^= 0x01  # Keep file size constant so this specifically exercises the SHA-256 guard.
+    Path(snapshot["stored_path"]).write_bytes(altered)
 
     with pytest.raises(InbetweenError, match="SHA-256"):
         run_inbetween_job(studio, job["job"]["id"])
