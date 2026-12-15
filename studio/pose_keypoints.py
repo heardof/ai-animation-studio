@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import re
+import statistics
 from pathlib import Path
 from typing import Protocol
 
@@ -121,15 +122,16 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
         raise PoseKeypointError("Shot exceeds max_frames; raise the explicit limit to continue")
     provider = provider or JSONSidecarPoseProvider()
     results = []
-    provider_name = provider_version = model_name = None
+    adapter_name = getattr(provider, "name", provider.__class__.__name__)
+    adapter_version = getattr(provider, "version", "unspecified")
+    result_provider = model_name = None
     for row in rows:
         result = validate_pose_result(provider.describe(Path(row["path"])))
-        name = getattr(provider, "name", result["provider"])
-        version = getattr(provider, "version", "unspecified")
-        if provider_name is None:
-            provider_name, provider_version, model_name = name, version, result["model"]
-        if (name, version, result["provider"], result["model"]) != (
-                provider_name, provider_version, provider_name, model_name):
+        if result_provider is None:
+            result_provider, model_name = result["provider"], result["model"]
+        if (getattr(provider, "name", provider.__class__.__name__) != adapter_name
+                or getattr(provider, "version", "unspecified") != adapter_version
+                or result["provider"] != result_provider or result["model"] != model_name):
             raise PoseKeypointError("Pose provider/model identity changed during audit")
         results.append((int(row["frame_no"]), result["keypoints"], _sha256(row["path"])))
     common = set(results[0][1])
@@ -140,8 +142,8 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
     baselines = {}
     for name in sorted(common):
         baselines[name] = (
-            sum(points[name]["x"] for _, points, _ in results) / len(results),
-            sum(points[name]["y"] for _, points, _ in results) / len(results),
+            statistics.median(points[name]["x"] for _, points, _ in results),
+            statistics.median(points[name]["y"] for _, points, _ in results),
         )
     candidates = []
     for frame_no, points, frame_digest in results:
@@ -155,8 +157,9 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
             candidates.append({
                 "category": "POSSIBLE_POSE_DEVIATION",
                 "frame_no": frame_no,
-                "pose_provider": provider_name,
-                "provider_version": str(provider_version)[:64],
+                "pose_provider": result_provider,
+                "provider_adapter": adapter_name,
+                "provider_version": str(adapter_version)[:64],
                 "model": model_name,
                 "keypoint_count": len(common),
                 "mean_normalized_displacement": round(deviation, 6),
@@ -164,8 +167,8 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
                 "frame_sha256": frame_digest,
             })
     return {
-        "shot_id": shot_id, "provider": provider_name,
-        "provider_version": provider_version, "model": model_name,
+        "shot_id": shot_id, "provider": result_provider, "provider_adapter": adapter_name,
+        "provider_version": adapter_version, "model": model_name,
         "frame_count": len(rows), "keypoint_count": len(common),
         "threshold": threshold, "candidates": candidates,
         "automated_decision": False,
