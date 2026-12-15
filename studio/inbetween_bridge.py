@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 
 from .frames import FrameBatchError, _batch_fingerprint, create_batch_preview, image_dimensions
-from .frameops import create_verify_job
+from .frameops import _ensure_schema, create_verify_job
 from .inbetween import InbetweenError, _inside, _validate_generated_image
 from .util import log_event, now, sha256_file
 
@@ -405,6 +405,7 @@ def create_inbetween_frame_batch(studio, job_id: str, batch_size: int = 25) -> d
                 {"job_id": job_id, "frames": len(frame_items), "fingerprint": fingerprint},
             )
 
+    _ensure_schema(studio)
     existing_jobs = studio.db.rows(
         "SELECT * FROM frame_ops_jobs WHERE batch_id=? ORDER BY created_at DESC,rowid DESC",
         (batch_result["batch_id"],),
