@@ -215,9 +215,9 @@ def create_inbetween_job(studio, shot_id: str, start_frame: int,
     if not start_path.is_file() or not end_path.is_file():
         raise FileNotFoundError("An endpoint keyframe file is missing")
     try:
-        start_size = image_dimensions(start_path)
-        end_size = image_dimensions(end_path)
-    except FrameBatchError as exc:
+        start_size = _validate_generated_image(start_path)
+        end_size = _validate_generated_image(end_path)
+    except (FrameBatchError, InbetweenError) as exc:
         raise ValueError(f"Endpoint keyframe image validation failed: {exc}") from exc
     if start_size != end_size:
         raise ValueError("Endpoint keyframes must have identical canvas dimensions")
@@ -662,13 +662,33 @@ def approve_inbetween_frame(studio, job_id: str, frame_no: int) -> dict:
     )
     if not checkpoint or checkpoint["status"] != "GENERATED_REVIEW":
         raise InbetweenError("Only generated frames awaiting review can be approved")
+    job_output_dir = _job_directory(studio, job)
     output_path = Path(checkpoint["output_path"]).expanduser().resolve()
+    if not _inside(output_path, job_output_dir) or output_path == job_output_dir:
+        raise InbetweenError("Generated frame path escaped its in-between job directory")
+    metadata_path = Path(checkpoint["metadata_path"]).expanduser().resolve()
+    if not _inside(metadata_path, job_output_dir) or metadata_path == job_output_dir:
+        raise InbetweenError("Generated metadata path escaped its in-between job directory")
     if not output_path.is_file() or sha256_file(output_path) != checkpoint["output_sha256"]:
         raise InbetweenError("Generated frame is missing or its SHA-256 has changed")
     try:
         width, height = _validate_generated_image(output_path)
     except (FrameBatchError, InbetweenError) as exc:
         raise InbetweenError(f"Generated frame is no longer a valid image: {exc}") from exc
+    if not metadata_path.is_file():
+        raise InbetweenError("Generated frame metadata sidecar is missing")
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise InbetweenError(f"Generated frame metadata sidecar is invalid: {exc}") from exc
+    if (
+        metadata.get("job_id") != job_id
+        or metadata.get("frame_no") != int(frame_no)
+        or metadata.get("output_sha256") != checkpoint["output_sha256"]
+        or metadata.get("source_frames", {}).get("start_sha256") != job["source_start_sha256"]
+        or metadata.get("source_frames", {}).get("end_sha256") != job["source_end_sha256"]
+    ):
+        raise InbetweenError("Generated frame metadata does not match its persisted job checkpoint")
 
     asset_id, frame_id, timestamp = uid("ast"), uid("frm"), now()
     with studio.db.connect() as con:
