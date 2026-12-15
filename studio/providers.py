@@ -6,6 +6,7 @@ import mimetypes
 import math
 import os
 import socket
+import time
 import re
 import urllib.error
 import urllib.parse
@@ -37,6 +38,32 @@ def _safe_request_id(headers) -> str:
     return re.sub(r"[^A-Za-z0-9._:-]", "", str(value))[:128]
 
 
+def _validate_llm_retry_policy(max_retries, backoff_seconds):
+    if isinstance(max_retries, bool) or not isinstance(max_retries, int):
+        raise ProviderError("llm.max_retries must be an integer between 0 and 3")
+    if max_retries < 0 or max_retries > 3:
+        raise ProviderError("llm.max_retries must be an integer between 0 and 3")
+    if (isinstance(backoff_seconds, bool)
+            or not isinstance(backoff_seconds, (int, float))
+            or backoff_seconds < 0
+            or backoff_seconds > 10
+            or not math.isfinite(backoff_seconds)):
+        raise ProviderError("llm.retry_backoff_seconds must be between 0 and 10")
+    return max_retries, float(backoff_seconds)
+
+
+def _llm_retry_delay(headers, attempt: int, base_delay: float) -> float:
+    delay = min(base_delay * (2 ** attempt), 30.0)
+    retry_after = headers.get("Retry-After", "") if headers else ""
+    try:
+        server_delay = float(retry_after)
+        if math.isfinite(server_delay) and server_delay >= 0:
+            delay = max(delay, min(server_delay, 30.0))
+    except (TypeError, ValueError):
+        pass
+    return delay
+
+
 class LLMProvider(Protocol):
     def generate(self, messages: list[dict], config: dict | None = None) -> str: ...
     def health_check(self) -> dict: ...
@@ -48,6 +75,8 @@ class OpenAICompatibleProvider:
     model: str
     api_key_env: str = "OPENAI_API_KEY"
     timeout: int = 90
+    max_retries: int = 0
+    retry_backoff_seconds: float = 0.5
 
     @property
     def endpoint(self) -> str:
@@ -69,36 +98,50 @@ class OpenAICompatibleProvider:
     def generate(self, messages: list[dict], config: dict | None = None) -> str:
         cfg = config or {}
         timeout = _validate_llm_timeout(self.timeout)
+        max_retries, backoff = _validate_llm_retry_policy(
+            self.max_retries, self.retry_backoff_seconds
+        )
         body = {"model": self.model, "messages": messages,
                 "temperature": cfg.get("temperature", 0.4)}
         if cfg.get("max_tokens"):
             body["max_tokens"] = int(cfg["max_tokens"])
         req = urllib.request.Request(self.endpoint, data=json.dumps(body).encode("utf-8"),
                                      headers=self._headers(), method="POST")
-        try:
-            with _open_llm_provider_request(req, timeout=timeout) as resp:
-                raw_payload = resp.read(LLM_MAX_RESPONSE_BYTES + 1)
-                if len(raw_payload) > LLM_MAX_RESPONSE_BYTES:
-                    raise ProviderError(
-                        "Provider response exceeds the 4 MiB JSON response limit"
-                    )
-                payload = json.loads(raw_payload.decode("utf-8"))
-        except urllib.error.HTTPError as exc:
-            request_id = _safe_request_id(exc.headers)
-            exc.close()
-            suffix = f" (request id: {request_id})" if request_id else ""
-            raise ProviderError(f"Provider returned HTTP {exc.code}{suffix}") from None
-        except urllib.error.URLError as exc:
-            reason = exc.reason
-            if isinstance(reason, (TimeoutError, socket.timeout)):
+        retryable_statuses = {429, 500, 502, 503, 504}
+        payload = None
+        for attempt in range(max_retries + 1):
+            try:
+                with _open_llm_provider_request(req, timeout=timeout) as resp:
+                    raw_payload = resp.read(LLM_MAX_RESPONSE_BYTES + 1)
+                    if len(raw_payload) > LLM_MAX_RESPONSE_BYTES:
+                        raise ProviderError(
+                            "Provider response exceeds the 4 MiB JSON response limit"
+                        )
+                    payload = json.loads(raw_payload.decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                request_id = _safe_request_id(exc.headers)
+                if status in retryable_statuses and attempt < max_retries:
+                    delay = _llm_retry_delay(exc.headers, attempt, backoff)
+                    exc.close()
+                    if delay:
+                        time.sleep(delay)
+                    continue
+                exc.close()
+                suffix = f" (request id: {request_id})" if request_id else ""
+                raise ProviderError(f"Provider returned HTTP {status}{suffix}") from None
+            except urllib.error.URLError as exc:
+                reason = exc.reason
+                if isinstance(reason, (TimeoutError, socket.timeout)):
+                    raise ProviderError("Provider request timed out") from None
+                raise ProviderError("Provider connection failed") from None
+            except (TimeoutError, socket.timeout):
                 raise ProviderError("Provider request timed out") from None
-            raise ProviderError("Provider connection failed") from None
-        except (TimeoutError, socket.timeout):
-            raise ProviderError("Provider request timed out") from None
-        except UnicodeDecodeError:
-            raise ProviderError("Provider returned a non-UTF-8 response") from None
-        except json.JSONDecodeError:
-            raise ProviderError("Provider returned invalid JSON") from None
+            except UnicodeDecodeError:
+                raise ProviderError("Provider returned a non-UTF-8 response") from None
+            except json.JSONDecodeError:
+                raise ProviderError("Provider returned invalid JSON") from None
 
         if not isinstance(payload, dict):
             raise ProviderError("Provider response must be a JSON object")
@@ -407,9 +450,14 @@ def build_provider(config: dict) -> LLMProvider:
         if not llm.get("base_url") or not llm.get("model"):
             raise ProviderError("llm.base_url and llm.model must be configured")
         timeout = _validate_llm_timeout(llm.get("timeout_seconds", 90))
-        return OpenAICompatibleProvider(llm["base_url"], llm["model"],
-                                        llm.get("api_key_env", "OPENAI_API_KEY"),
-                                        timeout)
+        max_retries, backoff = _validate_llm_retry_policy(
+            llm.get("max_retries", 0), llm.get("retry_backoff_seconds", 0.5)
+        )
+        return OpenAICompatibleProvider(
+            llm["base_url"], llm["model"],
+            llm.get("api_key_env", "OPENAI_API_KEY"),
+            timeout, max_retries, backoff
+        )
     raise ProviderError("No supported LLM provider configured. Set llm.provider to 'openai-compatible'.")
 
 
