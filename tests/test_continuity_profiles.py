@@ -61,10 +61,10 @@ def test_apply_preserves_existing_primary_by_default_and_can_replace_explicitly(
     assert not next(x for x in refs if x["reference_asset_id"] == new["id"])["is_primary"]
 
     result = apply_continuity_profile(studio, profile["id"], second["id"], replace_primary=True)
-    assert result["already_bound"] == [new["id"]]
-    # Existing binding is not silently promoted; an explicit primary change remains a separate action.
+    assert result["promoted"] == [new["id"]]
     refs = get_shot_references(studio, second["id"])["references"]
-    assert next(x for x in refs if x["reference_asset_id"] == old["id"])["is_primary"]
+    assert next(x for x in refs if x["reference_asset_id"] == new["id"])["is_primary"]
+    assert not next(x for x in refs if x["reference_asset_id"] == old["id"])["is_primary"]
 
 
 def test_apply_with_replace_primary_demotes_conflicting_primary_for_new_profile_entry(tmp_path):
