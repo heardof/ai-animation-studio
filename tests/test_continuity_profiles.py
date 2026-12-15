@@ -8,6 +8,7 @@ from studio.continuity_profiles import (
     create_continuity_profile_from_shot, add_continuity_profile_reference,
     remove_continuity_profile_reference, delete_continuity_profile,
     get_continuity_profile, list_continuity_profiles, apply_continuity_profile,
+    preview_continuity_profile_application,
 )
 from studio.cli import build_parser
 
@@ -194,3 +195,58 @@ def test_archived_profile_reference_cannot_be_promoted_by_direct_database_update
                 "UPDATE continuity_profile_references SET is_primary=1 WHERE profile_id=? AND reference_asset_id=?",
                 (profile["id"], asset["id"]),
             )
+
+
+def test_preview_reports_changes_and_conflicts_without_mutating_shot(tmp_path):
+    studio, project, first, second = make_studio(tmp_path)
+    existing = make_reference(studio, project["id"], tmp_path, "character", "Existing", b"existing")
+    profile_asset = make_reference(studio, project["id"], tmp_path, "character", "Profile", b"profile")
+    style = make_reference(studio, project["id"], tmp_path, "style", "Ink", b"ink")
+    bind_shot_reference(studio, first["id"], profile_asset["id"], is_primary=True)
+    bind_shot_reference(studio, first["id"], style["id"], is_primary=True)
+    profile = create_continuity_profile_from_shot(studio, first["id"], "Preview profile")
+    bind_shot_reference(studio, second["id"], existing["id"], is_primary=True)
+
+    before = get_shot_references(studio, second["id"])["references"]
+    preview = preview_continuity_profile_application(studio, profile["id"], second["id"])
+    after = get_shot_references(studio, second["id"])["references"]
+    assert preview["status"] == "PREVIEW"
+    assert set(preview["to_add"]) == {profile_asset["id"], style["id"]}
+    assert preview["to_promote"] == []
+    assert preview["primary_conflicts"][0]["kept_reference_asset_id"] == existing["id"]
+    assert preview["change_count"] == 2
+    assert after == before
+
+    replacement = preview_continuity_profile_application(
+        studio, profile["id"], second["id"], replace_primary=True
+    )
+    assert replacement["primary_conflicts"] == []
+    assert set(replacement["to_add"]) == {profile_asset["id"], style["id"]}
+    assert get_shot_references(studio, second["id"])["references"] == before
+
+
+def test_preview_reports_archived_assets_as_unavailable_and_existing_primary_promotion(tmp_path):
+    studio, project, first, second = make_studio(tmp_path)
+    asset = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero")
+    bind_shot_reference(studio, first["id"], asset["id"], is_primary=True)
+    profile = create_continuity_profile_from_shot(studio, first["id"], "Hero profile")
+    bind_shot_reference(studio, second["id"], asset["id"], is_primary=False)
+    preview = preview_continuity_profile_application(
+        studio, profile["id"], second["id"], replace_primary=True
+    )
+    assert preview["to_promote"] == [asset["id"]]
+    assert preview["change_count"] == 1
+    set_reference_asset_status(studio, asset["id"], "ARCHIVED")
+    archived = preview_continuity_profile_application(studio, profile["id"], second["id"])
+    assert archived["unavailable"] == [asset["id"]]
+    assert archived["to_add"] == []
+    assert archived["to_promote"] == []
+
+
+def test_preview_cli_command_is_available():
+    parser = build_parser()
+    args = parser.parse_args([
+        "continuity-profile-preview", "profile-1", "shot-2", "--replace-primary"
+    ])
+    assert args.command == "continuity-profile-preview"
+    assert args.replace_primary is True
