@@ -109,11 +109,35 @@ class _AllowedHostRedirectHandler(urllib.request.HTTPRedirectHandler):
         super().__init__()
         self.allowed_hosts = allowed_hosts
 
+    @staticmethod
+    def _origin(url: str) -> tuple[str, str, int | None]:
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            raise ProviderError("Image download redirect URL is invalid")
+        if parsed.username is not None or parsed.password is not None:
+            raise ProviderError("Image download redirect URL must not contain credentials")
+        try:
+            port = parsed.port
+        except ValueError as exc:
+            raise ProviderError("Image download redirect URL has an invalid port") from exc
+        return parsed.scheme.lower(), parsed.hostname.lower(), port
+
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        new_host = urllib.parse.urlparse(newurl).netloc.lower()
+        parsed = urllib.parse.urlsplit(newurl)
+        new_host = parsed.netloc.lower()
         if new_host not in self.allowed_hosts:
             raise ProviderError("Image download redirect target is not allow-listed")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        old_origin = self._origin(req.full_url)
+        new_origin = self._origin(newurl)
+        redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if redirected is not None and old_origin != new_origin:
+            # urllib's default redirect handler can retain custom headers.
+            # Strip credentials and cookies whenever the redirect changes origin.
+            for header_map in (redirected.headers, redirected.unredirected_hdrs):
+                for key in list(header_map):
+                    if key.lower() in {"authorization", "proxy-authorization", "cookie"}:
+                        header_map.pop(key, None)
+        return redirected
 
 
 @dataclass
