@@ -118,7 +118,7 @@ def test_llm_provider_rejects_oversized_response(monkeypatch):
         provider.generate([{"role": "user", "content": "hello"}])
 
 
-@pytest.mark.parametrize("timeout", [0, -1, 601, float("inf"), float("nan"), True, "30"])
+@pytest.mark.parametrize("timeout", [0, -1, 601, float("inf"), float("nan"), 10 ** 1000, True, "30"])
 def test_llm_provider_rejects_invalid_timeout(monkeypatch, timeout):
     monkeypatch.setenv("TEST_LLM_KEY", "test-key")
     provider = OpenAICompatibleProvider(
