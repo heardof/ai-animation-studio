@@ -82,8 +82,28 @@
 - Tests exercise urllib redirect request objects with mocked data; no real CDN/network integration was performed. Post-merge main CI remains a separate gate.
 
 
-## V0.2.7 LLM Provider redirect hardening — PR #11 validation pending
-- Authenticated `/chat/completions` requests now use a dedicated opener with the shared redirect-rejecting handler.
-- Tests cover the configured endpoint, timeout, Authorization header, parsed response and redirect rejection.
-- The earlier PR #9 head passed four CI jobs, but PR #8 advanced `main`, requiring this follow-up branch based on the merged tree; PR #11 full matrix is pending.
-- No live LLM endpoint or production credential is used in CI.
+## V0.2.7 LLM Provider redirect hardening — PR #11 merged
+- PR #11 merged to main at `631caa94c236eae90a5fa362f91c624521f29556`.
+- PR-head run `49443798549` passed Ubuntu 3.10/3.12 (110 passed, 1 skipped each) and Windows 3.10/3.12 (111 passed each).
+- Authenticated text Provider requests use a redirect-rejecting opener; CI uses fake response objects and does not call a live LLM endpoint.
+- Post-merge main run `49444290592` is tracked separately.
+
+## V0.2.7 approved AI in-between FrameOps/OpenToonz bridge — CI pending
+
+### Implementation
+- studio/inbetween_bridge.py creates a read-only FrameBatch snapshot only when the AI job spans the complete current Shot and all in-between frames are individually approved.
+- The snapshot indexes existing Shot image files; it does not copy, move, or re-register source frame rows/assets.
+- Per-frame manifest provenance includes job/provider/model/request ID, source keyframe hashes, output hash and metadata-sidecar hash.
+- An associated FrameOps verification job is created; repeated invocations reuse the same snapshot and verification job.
+- OpenToonz package creation and verification require completed FrameOps verification and all checkpoints VERIFIED; package manifest and checks preserve AI provenance.
+- Snapshot rollback archives only snapshot manifest/previews, preserving original Shot frame rows, AI_DRAFT images, FRAME assets and versions.
+
+### Tests added
+- tests/test_inbetween_bridge.py: complete approved-job export, FrameOps gate, OpenToonz package provenance/verify, idempotency, revoked approval, changed endpoint, sidecar tamper, active package rollback guard and safe snapshot archive.
+- CI is pending on the latest branch head. Required matrix: Ubuntu/Windows × Python 3.10/3.12; no macOS jobs.
+- Test doubles are used for the remote image provider; no real image endpoint or OpenToonz GUI is exercised.
+
+### Validation boundary
+- This workflow exports a complete Shot range only.
+- .tnz is not modified; OpenToonz still requires manual Level Load, Xsheet exposure, save/reopen and playback.
+- FrameOps validates file hashes, containment and dimensions; it does not assess animation smoothness or artistic quality.
