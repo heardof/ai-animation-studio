@@ -174,7 +174,10 @@ class OpenAICompatibleImageProvider:
                 raise ProviderError(f"Reference image does not exist: {path}")
             if not re.fullmatch(r"[A-Za-z0-9_\[\]-]{1,64}", image_field):
                 raise ProviderError("image_field_name contains unsupported characters")
-            image_data = path.read_bytes()
+            if path.stat().st_size > 25 * 1024 * 1024:
+                raise ProviderError(f"Reference image exceeds 25 MiB: {path.name}")
+            with path.open("rb") as image_stream:
+                image_data = image_stream.read(25 * 1024 * 1024 + 1)
             if len(image_data) > 25 * 1024 * 1024:
                 raise ProviderError(f"Reference image exceeds 25 MiB: {path.name}")
             mime_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
@@ -271,14 +274,18 @@ class OpenAICompatibleImageProvider:
             raise ProviderError("Image provider returned invalid JSON") from exc
 
         try:
+            if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+                raise ProviderError("Image provider response must include a data array")
             item = payload["data"][0]
+            if not isinstance(item, dict):
+                raise ProviderError("Image provider data item must be an object")
             if item.get("b64_json"):
                 data = base64.b64decode(item["b64_json"], validate=True)
             elif item.get("url"):
                 data = self._download_url(item["url"], cfg)
             else:
                 raise ProviderError("Image provider response contains neither b64_json nor url")
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
             if isinstance(exc, ProviderError):
                 raise
             raise ProviderError(f"Unexpected image provider response: {exc}") from exc
