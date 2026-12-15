@@ -420,3 +420,12 @@
 - Tests cover approved environment reference inclusion, archived reference exclusion, primary-reference selection over supporting references and human-review queue deduplication.
 - Initial run 49476495690 exposed an existing Windows 3.10 synthetic 500-frame FrameOps timing ceiling: 66.22s exceeded the 60s CI threshold. The Windows-only CI ceiling was adjusted to 90s (not a production throughput claim); final run 49477846944 passed.
 - Post-merge main push run 49478905320 was queued after merge and requires separate confirmation.
+
+
+## V0.3.9 — Pose keypoint provider and review candidates（CI pending）
+
+- Added a replaceable PoseKeypointProvider protocol and a bounded JSON sidecar adapter; no model download, inference dependency, network request or image upload is performed by the bundled adapter.
+- Validate schema version, provider/model metadata, 3–128 unique named keypoints, finite normalized x/y coordinates and optional confidence in [0,1].
+- Audit per-frame landmarks against the Shot-wide mean and emit POSSIBLE_POSE_DEVIATION as human-review-only candidates.
+- Tests cover schema validation, malformed values, sidecar loading, outlier detection, persistent review queue de-duplication and threshold/frame-limit validation.
+- Real pose model integration, semantic correctness, animation-specific tolerance and real-footage calibration remain manual acceptance items.
