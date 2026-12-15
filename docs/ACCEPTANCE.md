@@ -346,8 +346,27 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Post-merge main push CI and real HTTP/CDN integration remain separate verification tasks.
 
 
-## V0.2.7 LLM Provider redirect hardening — PR #11 pending
-- [x] Text LLM authenticated `/chat/completions` requests use a redirect-rejecting transport helper.
-- [x] Regression coverage checks the helper request contract and fail-closed redirect handler behavior.
-- [ ] Final PR #11 head must pass Ubuntu/Windows × Python 3.10/3.12.
-- [ ] Controlled live HTTP redirect and authorized LLM endpoint acceptance remains unperformed.
+## V0.2.7 LLM Provider redirect hardening — PR #11 merged
+- [x] Authenticated text LLM requests reject redirects and require the final Provider endpoint URL.
+- [x] PR-head run `49443798549` passed Ubuntu/Windows × Python 3.10/3.12: Ubuntu 110 passed, 1 skipped each; Windows 111 passed each.
+- [x] PR #11 merged to main at `631caa94c236eae90a5fa362f91c624521f29556`.
+- [ ] Post-merge main CI and a controlled live HTTP/authorized LLM endpoint test remain separate acceptance work.
+
+## V0.2.7 approved in-between FrameOps/OpenToonz bridge — CI pending
+
+### Automated gates
+- [x] Export requires an AI job covering the complete current Shot range and every intermediate checkpoint APPROVED.
+- [x] Snapshot references registered Shot image paths without copying/re-registering frame rows or assets.
+- [x] Endpoint SHA-256, generated output hashes, sidecar hashes, asset provenance and version-1 lineage are checked.
+- [x] Snapshot fingerprint includes the source in-between job ID; repeated export reuses the FrameBatch and FrameOps job.
+- [x] FrameOps verification must be COMPLETED with every checkpoint VERIFIED before OpenToonz package creation/verification.
+- [x] Package manifest preserves AI job provenance and FrameOps job ID; verify and DB commit transaction recheck approval/checkpoint/artifact/asset lineage.
+- [x] Snapshot rollback archives metadata/previews only and preserves Shot frames, AI_DRAFT images, FRAME assets and asset_versions.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass on the final PR HEAD before merge.
+
+### Manual acceptance still required
+- [ ] Run with a real configured image-edit Provider and inspect visual pose progression, character identity and temporal continuity.
+- [ ] Execute on a real production Shot and inspect FrameOps results and provenance manifest.
+- [ ] Open the generated package in real OpenToonz; load the level, expose it in Xsheet, save/reopen and play back.
+- [ ] Verify FPS, frame range, canvas, transparency and exposure timing on a workstation.
+- [ ] Test longer sequences, disk exhaustion, network filesystems, and crash recovery on Windows/Linux.
