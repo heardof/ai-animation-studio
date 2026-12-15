@@ -4,8 +4,8 @@
 
 ## 1. 当前基线
 
-- 当前仓库 main 基线：**V0.2.4**（OpenToonz +extras 栅格导入包已合入；merge commit `cab2f783b7115965f9f8769535c3e65bd1b5752c`）。
-- 当前后续开发目标：**V0.2.5 真实 OpenToonz GUI 实机验收/桥接增强**；V0.2.4 栅格导入包已合入 main，仍需用户在真实 OpenToonz 环境完成 Level Load、Xsheet 曝光、保存/重开/播放验收。
+- 当前仓库 main 基线：**V0.2.5**（OpenToonz 场景安全加固已合入；PR #5 merge commit `7a897fcea511368cadd71cf1bd53e0996c99fa40`）。
+- 当前后续开发目标：**V0.2.6 AI 中间帧 Provider 与逐帧审核流程**；V0.2.5 场景解析安全加固已合入 main。真实 OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放验收仍需单独实机完成。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
@@ -34,12 +34,12 @@
 - [ ] 将帧批次、帧状态和版本变化完整呈现在审计记录中。
 
 ### C. AI 图像生成与可编辑资产
-- [ ] 设计统一图像生成 Provider 接口，支持本地模型与远端服务。
-- [ ] 建立角色、场景、道具、风格参考图的资产规范与引用关系。
+- [x] 建立统一图像生成 Provider 协议，并实现 OpenAI-compatible /images/edits 适配器；本地服务仅在兼容该 HTTP 协议时可直接使用，原生 ComfyUI 等仍需专用适配器。
+- [ ] 建立完整的角色、场景、道具、风格参考图资产规范与可检索引用关系（当前仅持久化中间帧作业的两张端点图和哈希）。
 - [ ] 生成分镜草图、角色设定、背景和关键帧图像；真实调用必须保存原始输出和元数据。
-- [ ] 建立提示词版本、模型名称/版本、种子、参数、生成时间和来源记录。
+- [x] 中间帧生成元数据记录提示词、模型、Provider、请求 ID、生成时间、端点帧哈希、输出 SHA-256 与尺寸；通用提示词版本库、随机种子/费用追踪仍待实现。
 - [ ] 将生成结果转换为可编辑图层/资产；明确区分扁平图与真正分层文件。
-- [ ] 支持用户审核、拒绝、局部重绘、锁定和版本回滚。
+- [x] 中间帧支持逐帧人工接受/拒绝；接受后以 AI_DRAFT FRAME asset/version 登记。局部重绘、人工锁定与已接受帧的历史回滚仍待实现。
 - [ ] 建立版权、肖像、素材来源和生成内容风险记录。
 
 ### D. Krita 深度集成
@@ -54,11 +54,11 @@
 ### E. 逐帧动画生产能力
 - [ ] 定义关键帧、原画、动画检查、清稿、上色、中间帧等状态机。
 - [ ] 实现角色结构/骨骼/姿态参考与镜头连续性约束。
-- [ ] 实现关键帧到中间帧的生成工作流；每帧必须可独立审核。
+- [x] 实现关键帧到中间帧的 Provider 请求工作流、逐帧持久化检查点、失败重试和逐帧人工审核；真实模型动作连续性仍须人工验收。
 - [ ] 实现线稿清理、上色、阴影、高光和图层分离流程。
 - [ ] 实现帧间一致性检查（角色外观、比例、服装、道具、背景和镜头）。
 - [ ] 支持局部返工，不因单帧修改而静默覆盖其他帧。
-- [ ] 建立人工逐帧确认与批量批准机制。
+- [x] 实现人工逐帧批准/拒绝；批量批准和 GUI 审核面板仍待实现。
 
 ### F. Blender / FFmpeg / 音视频合成
 - [ ] Blender 可执行文件发现、版本探测和真实场景导入验收。
@@ -132,8 +132,10 @@
 | V0.2.0 | OpenToonz 场景只读检查与曝光映射计划 | 已实现基础版；原生写入和实机验收未完成 |
 | V0.2.2 | FrameOps 校验、检查点、分批执行与恢复流程 | 已合入 main |
 | V0.2.3 | FPS 转换计划/审批/执行/回滚 | 已合入 main；四格 CI 全通过 |
-| V0.2.4 | OpenToonz +extras 栅格导入包与人工 Xsheet 工作流 | 开发中；真实 GUI 导入验收待做 |
-| V0.3.0 | 图像生成 Provider + 可编辑图层资产 | 待开发 |
+| V0.2.4 | OpenToonz +extras 栅格导入包与人工 Xsheet 工作流 | 已合入 main；真实 GUI 导入验收待做 |
+| V0.2.5 | OpenToonz 场景安全加固 | 已合入 main；PR CI 四格通过 |
+| V0.2.6 | AI 图像编辑 Provider + 中间帧检查点与逐帧审核 | 本分支实现中；CI 待验证 |
+| V0.3.0 | 通用图像生成、参考资产管理与可编辑图层资产 | 待开发 |
 | V0.4.0 | 关键帧/中间帧生产与审核 | 待开发 |
 | V0.5.0 | Blender / FFmpeg 合成渲染 | 待开发 |
 | V0.6.0 | 跨平台桌面 GUI 与人工接管 | 待开发 |
@@ -245,7 +247,7 @@
 
 1. **V0.2.4 OpenToonz**：导入包已支持 +extras 暂存、SHA-256 清单、Xsheet 映射、人工导入确认和安全归档；仍需用户在真实软件中完成 Load Level、放入 Xsheet、保存/重开/播放验收。
 2. **V0.2.4 Krita**：可安装桥接插件、图层读写、锁定图层保护、真实 KRA/ORA 往返验收。
-3. **V0.3.x 图像生成 Provider**：本地/远端 Provider、模型元数据、提示词版本、素材来源、用户审核与资产版本化。
+3. **V0.2.6 AI 中间帧**：OpenAI-compatible 图像编辑 Provider、端点关键帧输入、逐帧检查点、失败重试、人工逐帧审核；真实模型质量/成本/并发策略仍待验收。
 4. **V0.4.x 逐帧动画生产**：关键帧/中间帧工作流、帧间一致性、逐帧审核、局部返工与版本回滚。
 5. **V0.5.x 合成渲染**：Blender/FFmpeg 适配、音画同步、渲染队列、暂停/取消/恢复、成品校验。
 6. **V0.6.x 桌面工作台**：跨平台 GUI、项目/镜头/帧/资产浏览、人工接管与操作确认。
@@ -639,3 +641,39 @@
 - [x] No macOS jobs were added.
 - [ ] Post-merge main push run `49437003960`: Ubuntu/Python 3.10 and 3.12 passed; Windows/Python 3.10 and 3.12 were still running at the time of this update. Recheck before claiming post-merge CI complete.
 - [ ] Real OpenToonz GUI load, Level import, Xsheet exposure, save/reopen and playback acceptance remains open. This parser hardening does not implement `.tnz` mutation or native level creation.
+
+
+## V0.2.6 AI 中间帧 Provider 与审核工作流 — feature branch
+
+### 本轮实现
+- [x] 新增 `ImageGenerationProvider` 协议与 `OpenAICompatibleImageProvider`，通过 multipart `/images/edits` 发送两张端点关键帧与逐帧时序提示。
+- [x] Provider 支持 `b64_json`；URL 下载仅允许 Provider endpoint host 或显式 `allowed_download_hosts`，并限制输出大小、校验图像 MIME/签名。
+- [x] 新增 `image_generation` 独立配置，不与文本 LLM Provider/API Key 混用；增加只读 `image-provider-check`。
+- [x] 新增 `inbetween_jobs` / `inbetween_job_frames` SQLite 表：持久化源帧路径与哈希、帧号、提示词、逐帧状态、尝试次数、输出位置/哈希、元数据、错误与人工审核结论。
+- [x] 创建任务时要求同一 Shot 的两个已登记端点关键帧、有效递增帧范围、相同画布尺寸；每个任务最多生成 120 个中间帧。
+- [x] 逐帧请求 Provider；输出通过临时文件原子替换，要求 Pillow 完整解码且画布尺寸与端点一致，再提交 SHA-256 检查点及 JSON 元数据。
+- [x] 每个 job 使用 POSIX flock / Windows msvcrt OS 锁；锁释放后可恢复崩溃遗留的 RUNNING checkpoint；运行中取消在安全帧边界生效。
+- [x] 支持失败帧单独重试、作业状态查看、逐帧批准/拒绝；已批准帧经 SQLite transaction 登记为 AI_DRAFT FRAME asset 与 frames row，并创建 version 1 哈希记录。拒绝帧不会进入帧表。
+- [x] 支持项目 PAUSED / USER_OVERRIDE / CANCELLED / BLOCKED / FAILED 状态保护；源端点图像哈希变化会阻止任务继续。
+- [x] 新增 CLI：`image-provider-check`、`inbetween-create`、`inbetween-run`、`inbetween-retry`、`inbetween-status`、`inbetween-cancel`、`inbetween-approve`、`inbetween-reject`。
+- [x] 新增 Provider adapter 测试和中间帧作业/审核/恢复/篡改防护测试。
+- [x] README、测试报告、验收清单和版本号同步更新。
+
+### 尚未完成与验收边界
+- [ ] 本分支 CI 必须通过 Ubuntu/Windows × Python 3.10/3.12；不得加入 macOS CI。
+- [ ] 当前 CI 使用 fake Provider 验证协议、状态机和文件生命周期；没有真实 API Key/服务端，未执行真实远端或本地模型调用，也不声称模型画质验收通过。
+- [ ] 实际模型必须验证是否正确理解双关键帧、动作方向、构图与风格一致性；OpenAI-compatible 只保证协议适配，不保证每个服务实现都支持双图编辑。
+- [ ] 原生 ComfyUI、A1111、Diffusers 等非 OpenAI-compatible 服务仍需各自 Provider adapter 与真实机器验收。
+- [ ] 当前输出是单张栅格图；尚未生成可编辑 Krita 图层、线稿/上色分层或 OpenToonz 原生 level。
+- [ ] 逐帧审核目前通过 CLI；尚无 GUI 审核面板、批量批准、拒绝帧重绘/替换和审核截图。
+- [ ] 已批准帧进入 Shot frames/assets 的 AI_DRAFT 状态；尚未自动形成可回滚 FrameBatch 或 OpenToonz +extras 导入包。
+- [ ] 尚未实现 Provider 费用/Token 计量、限流、重试退避、断路器、并发/GPU 调度、配额预算与速率控制。
+- [ ] 生产分辨率大图上传/下载、长序列成本、断网、磁盘耗尽、Windows/Linux 实机 Provider 和共享文件系统锁语义仍需专项验收。
+- [ ] 两端点输入原图不会被覆盖；生成图每次使用独立 attempt 文件名，孤立临时/未登记文件的清理工具仍待实现。
+
+### 建议验收步骤
+1. 配置 `config.json.image_generation`，把 API Key 放入系统环境变量；执行 `aianim image-provider-check` 检查配置。
+2. 将两张已登记关键帧放在同一 Shot 的首尾帧，中间帧号留空；创建一个小范围测试任务。
+3. 先用 `inbetween-run --max-frames 1` 生成一帧，核查文件、JSON metadata、SHA-256 和画布尺寸。
+4. 通过 `inbetween-status` 逐帧检查，再批准其中一帧，确认只登记为 AI_DRAFT；拒绝另一帧并确认不会进入 frames。
+5. 在真实模型服务与真实 OpenToonz/Krita 环境分别记录模型版本、软件版本、画质和导入结果。自动化测试不能替代以上人工验收。

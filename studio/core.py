@@ -20,12 +20,14 @@ class Studio:
         env=detect_environment()
         tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"0.2.4","root":str(self.root),
+        report={"studio":"AI Animation Studio","version":"0.2.6","root":str(self.root),
                 "environment":env,"tools":tools,"experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
                 "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
                 "pause_resume":"IMPLEMENTED","frame_manifest":"IMPLEMENTED","quality_reports":"IMPLEMENTED",
-                "llm_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_ADAPTER_CONFIG_REQUIRED","krita_adapter":"IMPLEMENTED_SAFE_CLI_AND_OPENRASTER_TEMPLATE",
+                "llm_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_ADAPTER_CONFIG_REQUIRED",
+                "image_generation_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_IMAGE_EDIT_ADAPTER_CONFIG_REQUIRED",
+                "automatic_inbetweening":"IMPLEMENTED_PROVIDER_BACKED_FRAME_JOBS_WITH_CHECKPOINTS_AND_HUMAN_REVIEW","krita_adapter":"IMPLEMENTED_SAFE_CLI_AND_OPENRASTER_TEMPLATE",
                 "krita_live_export":"REQUIRES_LOCAL_KRITA_VERIFICATION",
                 "opentoonz_discovery":"IMPLEMENTED_NON_DESTRUCTIVE_PROBE",
                 "opentoonz_scene_inspection":"IMPLEMENTED_READ_ONLY_GENERIC_TNZ_XML",

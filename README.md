@@ -395,3 +395,67 @@ The Windows per-job lock initializes a one-byte lock file before acquiring the `
 
 
 Windows CI includes a platform-specific assertion that the per-job lock file is initialized with exactly one NUL byte before the `msvcrt.locking` byte-range lock is acquired.
+
+
+## 17. V0.2.6：AI 中间帧 Provider 与逐帧审核
+
+本版本增加 OpenAI-compatible 图像编辑 Provider 与持久化中间帧任务。任务从同一镜头中已登记的两个端点关键帧读取参考图，逐帧请求模型生成中间姿势。**这是真实图像服务调用的适配器，不是光流/几何插帧算法；是否得到连续、符合动作意图的中间帧仍取决于所配置模型，并且必须逐帧人工检查。**
+
+### Provider 配置
+
+初始化工作区后，在 `config.json` 中配置：
+
+```json
+{
+  "image_generation": {
+    "provider": "openai-compatible",
+    "base_url": "https://api.openai.com/v1",
+    "model": "gpt-image-1",
+    "api_key_env": "OPENAI_API_KEY",
+    "timeout_seconds": 180,
+    "image_field_name": "image[]",
+    "allowed_download_hosts": []
+  }
+}
+```
+
+API Key 只放在当前运行环境的环境变量中，不要写进 `config.json`、代码、日志或 Git。PowerShell 示例：
+
+```powershell
+$env:OPENAI_API_KEY = "在本机安全设置的密钥"
+aianim image-provider-check
+```
+
+Provider 调用 OpenAI-compatible `/images/edits` multipart 接口，并把前后关键帧作为两张参考图发送。兼容服务必须支持多张 `image[]` 输入及 `b64_json` 输出；若返回下载 URL，必须把该 URL 的 host 加入 `allowed_download_hosts`。`image-provider-check` 只检查配置，不会联网，也不会产生费用。可将 `base_url` 指向本地兼容服务；原生 ComfyUI/其他私有 API 若不兼容该协议，仍需单独适配器。
+
+### 建立并运行中间帧任务
+
+两个端点必须先登记到同一个 Shot 的 `frames` 表，帧号之间至少留一个缺帧位置，且两个端点画布尺寸一致：
+
+```bash
+# 创建任务：会为端点之间的每一帧建立持久化检查点
+aianim inbetween-create SHOT_ID 1 4 --prompt "角色向前走，双臂自然摆动，保持服装、线条和镜头构图一致"
+
+# 执行待生成帧；可限制本次最多请求的帧数以控制服务调用量
+aianim inbetween-run JOB_ID --max-frames 2
+
+# 查询任务与逐帧状态
+aianim inbetween-status JOB_ID
+
+# 对失败帧重试
+aianim inbetween-retry JOB_ID --frame-no 2
+
+# 审核：只批准这一帧进入项目 frames/assets 登记
+aianim inbetween-approve JOB_ID 2
+
+# 或拒绝这一帧，必须留下原因
+aianim inbetween-reject JOB_ID 3 --reason "手部轮廓不连续，需要重做"
+
+# 在下一个安全帧边界取消任务
+aianim inbetween-cancel JOB_ID
+```
+
+生成图像与 JSON 元数据保存在 `projects/<project_id>/shots/<shot_id>/inbetween/<job_id>/`。元数据包含源关键帧 SHA-256、时间比例、最终提示词、Provider、模型、请求 ID、图像尺寸和输出 SHA-256。作业与每帧状态写入 SQLite；运行中进程持有 job 级 OS 锁，进程意外退出后重新运行可恢复未提交帧检查点。
+
+**审核边界：** 新输出默认处于 `GENERATED_REVIEW`，不会自动写入正式 Shot 帧表。执行 `inbetween-approve` 后，帧与 FRAME asset/version 以 `AI_DRAFT` 状态登记，仍需后续美术/质量审核；拒绝的帧不会进入帧表。该功能不会自动改写 OpenToonz `.tnz`，也不会自动导入 Xsheet。
+
