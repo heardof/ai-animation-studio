@@ -489,3 +489,13 @@
 - Coverage includes immutable snapshot creation, deterministic SHA-256 verification, revision numbering, history retrieval, profile create/add/remove atomicity, asset archive/revise atomicity, archived primary flag normalization and CLI commands.
 - Post-merge main push run `49493315791` is running; its result is tracked separately.
 - Real project workflow and team usage remain manual acceptance. Revision restore/diff and concurrent-edit conflict handling are not included.
+
+
+## V0.4.3 — continuity profile revision diff (implementation in progress)
+
+- Added a read-only diff API that verifies both revision SHA-256 digests before comparing snapshots.
+- Matches reference entries by asset ID and reports deterministic added, removed and field-level changed values.
+- Includes CLI `continuity-profile-diff PROFILE_ID FROM_REVISION TO_REVISION`.
+- Regression tests cover added/removed references, asset version/hash/status changes, invalid or missing revisions and CLI parsing.
+- PR-head Ubuntu/Windows × Python 3.10/3.12 CI is pending; no local test execution is claimed.
+- Diff does not restore revisions or mutate profiles, assets or Shot bindings.

@@ -105,6 +105,52 @@ def get_continuity_profile_revision(studio, profile_id, revision):
     }
 
 
+
+def diff_continuity_profile_revisions(studio, profile_id, from_revision, to_revision):
+    """Return a deterministic, read-only field-level diff between two verified revisions."""
+    before = get_continuity_profile_revision(studio, profile_id, from_revision)
+    after = get_continuity_profile_revision(studio, profile_id, to_revision)
+    old_snapshot, new_snapshot = before["snapshot"], after["snapshot"]
+
+    profile_changes = {}
+    for field in ("name", "description"):
+        old_value, new_value = old_snapshot.get(field), new_snapshot.get(field)
+        if old_value != new_value:
+            profile_changes[field] = {"from": old_value, "to": new_value}
+
+    old_refs = {item["reference_asset_id"]: item
+                for item in old_snapshot.get("references", [])}
+    new_refs = {item["reference_asset_id"]: item
+                for item in new_snapshot.get("references", [])}
+    added_ids = sorted(set(new_refs) - set(old_refs))
+    removed_ids = sorted(set(old_refs) - set(new_refs))
+    changed = []
+    for asset_id in sorted(set(old_refs) & set(new_refs)):
+        fields = {}
+        old_item, new_item = old_refs[asset_id], new_refs[asset_id]
+        for field in sorted(set(old_item) | set(new_item)):
+            old_value, new_value = old_item.get(field), new_item.get(field)
+            if old_value != new_value:
+                fields[field] = {"from": old_value, "to": new_value}
+        if fields:
+            changed.append({"reference_asset_id": asset_id, "changes": fields})
+
+    return {
+        "profile_id": profile_id,
+        "from_revision": from_revision,
+        "to_revision": to_revision,
+        "from_sha256": before["snapshot_sha256"],
+        "to_sha256": after["snapshot_sha256"],
+        "integrity": "VERIFIED",
+        "profile_changes": profile_changes,
+        "added": [new_refs[asset_id] for asset_id in added_ids],
+        "removed": [old_refs[asset_id] for asset_id in removed_ids],
+        "changed": changed,
+        "change_count": len(profile_changes) + len(added_ids) + len(removed_ids) + len(changed),
+        "status": "DIFF",
+    }
+
+
 def create_continuity_profile(studio, project_id, name, description=""):
     if not studio.db.one("SELECT id FROM projects WHERE id=?", (project_id,)):
         raise ContinuityProfileError("Project not found")
