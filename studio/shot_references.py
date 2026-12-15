@@ -46,9 +46,10 @@ def bind_shot_reference(studio, shot_id, asset_id, usage=None, is_primary=False,
     with studio.db.connect() as con:
         con.execute("BEGIN IMMEDIATE")
         shot, asset = _shot_and_asset(studio, shot_id, asset_id)
-        expected = USAGE_CATEGORY[asset["category"] == "character" and "identity" or
-                                  asset["category"] == "scene" and "environment" or
-                                  asset["category"] == "prop" and "prop" or "visual_style"]
+        expected = {
+            "character": "identity", "scene": "environment",
+            "prop": "prop", "style": "visual_style",
+        }[asset["category"]]
         usage = usage or expected
         if usage not in USAGE_CATEGORY:
             raise ShotReferenceError("usage must be identity, environment, prop or visual_style")
