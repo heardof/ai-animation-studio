@@ -679,3 +679,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Verify scene false positives/negatives on real footage with pan/zoom, camera changes, occlusion, lighting, weather and depth-of-field changes.
 - [ ] Tune threshold for each selected descriptor provider/model; no automated accept/reject or frame edits.
 - [x] Windows-only 500-frame synthetic performance ceiling adjusted from 60s to 90s after run 49476495690 measured 66.22s on hosted Windows; Ubuntu ceiling remains 30s. Full PR matrix must pass before merge.
+
+
+## V0.3.8 — scene/environment reference audit (PR #35 merged)
+
+- [x] PR #35 merged to main at ca8af7ec2a26af490eff53fccbd4dc98bd41e9b6.
+- [x] Approved environment references are included in the read-only visual descriptor audit.
+- [x] Findings use POSSIBLE_SCENE_ENVIRONMENT_DRIFT and retain reference usage/provenance.
+- [x] Primary environment reference is preferred; if absent, only the first weight-sorted supporting reference is selected.
+- [x] Archived/non-approved environment references are excluded; review queue deduplicates repeat candidates.
+- [x] Final PR-head run 49477846944 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu 266 passed/1 skipped each; Windows 267 passed each).
+- [ ] Post-merge main push run 49478905320 confirmation.
+- [ ] Validate scene/environment thresholds on real footage across camera motion, lighting, weather, occlusion, depth of field and intentional background changes.
