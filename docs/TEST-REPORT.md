@@ -58,3 +58,11 @@
 ## Image Provider API redirect hardening — validation pending
 - Authenticated `/images/edits` requests now reject HTTP redirects instead of following them. This prevents credentials and reference-frame multipart bodies from being sent to an unexpected redirect target.
 - Added regression coverage for redirect rejection. Full four-cell CI is pending.
+
+
+## V0.2.6 Provider redirect hardening — PR #7 merge and CI
+- PR #7 merged at `8904ea263ec1540ec73dcc21b898015936631bab`.
+- PR-head run `49441362909` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs.
+- Change: authenticated image-generation multipart API requests reject redirects; generated-image downloads remain governed by their separate allow-listed-host redirect policy.
+- CI uses mocked HTTP responses. It verifies redirect rejection but does not prove real provider compatibility or model quality.
+- Post-merge main CI is a separate pending verification.
