@@ -253,3 +253,19 @@
 - Rejects symlink frame paths and images exceeding the 100 MP decode limit.
 - Synthetic Pillow tests cover duplicate frames, abrupt changes, missing frames, dimension mismatch, invalid thresholds and invalid image payloads.
 - This is a heuristic visual-change report, not semantic character/action understanding. Real art-team threshold calibration remains manual.
+
+
+## V0.3.2 — Shot frame continuity audit — PR #28 merged
+
+- PR #28 squash merge: `10eb152ceae3fbe215a61f631fd253fef2277b08`.
+- PR-head workflow run `49465178935` passed all four jobs:
+  - Ubuntu Python 3.10: **196 passed, 1 skipped**.
+  - Ubuntu Python 3.12: **196 passed, 1 skipped**.
+  - Windows Python 3.10: **197 passed**.
+  - Windows Python 3.12: **197 passed**.
+- Added a read-only adjacent-frame audit based on 64-bit DCT perceptual hash and normalized 32×32 grayscale pixel MAE.
+- Reports missing/out-of-range frame numbers, registered-vs-actual dimension mismatches, possible duplicates and abrupt visual changes; CLI command: `shot-continuity-audit`.
+- Validates thresholds, rejects symlink frame paths and bounds file bytes/decode pixels. Does not alter frames or block exports.
+- Synthetic Pillow tests cover duplicates, abrupt changes, missing frames, dimension mismatch, symlink and invalid-image rejection, threshold validation and CLI parsing.
+- Post-merge main push run `49465758748` was queued at documentation update time; its result is tracked separately.
+- This heuristic is not semantic continuity understanding; real sequence threshold calibration and review of intentional cuts/flashes/fast motion remain manual.
