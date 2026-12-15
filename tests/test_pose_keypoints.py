@@ -167,3 +167,5 @@ def test_pose_review_cli_command_is_registered():
     assert args.shot_id == "shot-123"
     assert args.threshold == 0.08
     assert args.max_frames == 120
+
+# CI trigger: validate the final strict-schema implementation across the supported OS/Python matrix.
