@@ -285,3 +285,14 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Corrected by rebinding the manifest path to the final package directory immediately after rename.
 - Corrected the missing +extras test fixture so its scene is inside the selected project; the earlier failure was the intended scene-containment guard, not a production defect.
 - The latest four-cell matrix must be rerun on the corrected PR head; no pass is claimed.
+
+
+## V0.2.4 PR #4 merged — CI results
+- PR #4 squash-merged into main at cab2f783b7115965f9f8769535c3e65bd1b5752c.
+- Latest tested PR head 18b1129aa7a35e9b0a36332b9b22cb1b605efd39; workflow run 49429463825 passed all four jobs.
+- Ubuntu/Python 3.10: 87 passed, 1 skipped.
+- Ubuntu/Python 3.12: 87 passed, 1 skipped.
+- Windows/Python 3.10: 88 passed.
+- Windows/Python 3.12: 88 passed.
+- Post-merge main run 49430022643 was still running at the time this record was written; it must complete to provide main-push verification.
+- Real OpenToonz GUI load/exposure/save/reopen/playback acceptance remains manual; no .tnz file writes are made by this bridge.
