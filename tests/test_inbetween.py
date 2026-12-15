@@ -81,7 +81,7 @@ def test_inbetween_generation_checkpoints_and_manual_per_frame_review(tmp_path, 
     ]
     assert len(provider.calls) == 1
     assert len(provider.calls[0][1]) == 2
-    assert "2/3" in provider.calls[0][0]
+    assert "1/3" in provider.calls[0][0]
 
     second_run = run_inbetween_job(studio, job_id)
     assert second_run["job"]["status"] == "REVIEW_REQUIRED"
@@ -117,11 +117,11 @@ def test_provider_failure_can_be_retried_without_regenerating_completed_frames(t
     studio, project, shot, first, last = make_studio(tmp_path)
     provider = FakeImageProvider(fail_count=1)
     patch_provider(monkeypatch, provider)
-    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate the motion.")
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate the motion.")
     job_id = job["job"]["id"]
 
     failed = run_inbetween_job(studio, job_id)
-    assert failed["job"]["status"] == "FAILED"
+    assert failed["job"]["status"] == "PARTIAL"
     assert failed["frames"][0]["status"] == "FAILED"
 
     retried = retry_inbetween_job(studio, job_id, frame_no=2)
@@ -129,14 +129,14 @@ def test_provider_failure_can_be_retried_without_regenerating_completed_frames(t
     complete = run_inbetween_job(studio, job_id)
     assert complete["job"]["status"] == "REVIEW_REQUIRED"
     assert complete["frames"][0]["status"] == "GENERATED_REVIEW"
-    assert len(provider.calls) == 2
+    assert len(provider.calls) == 3
 
 
 def test_paused_project_stops_before_provider_invocation(tmp_path, monkeypatch):
     studio, project, shot, first, last = make_studio(tmp_path)
     provider = FakeImageProvider()
     patch_provider(monkeypatch, provider)
-    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
     studio.set_project_status(project["id"], "PAUSED")
 
     result = run_inbetween_job(studio, job["job"]["id"])
