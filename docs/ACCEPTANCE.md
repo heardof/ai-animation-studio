@@ -508,6 +508,21 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Default cap: four Shot references plus two endpoint keyframes; exceeding the configured 0–4 limit fails closed.
 - [x] Multipart provider checks content signatures instead of trusting extensions and refuses more than six image inputs.
 - [x] Generated sidecar/audit provenance includes reference asset identity, usage, version, hash and fingerprint; metadata is not used as prompt text.
-- [ ] Final PR-head Ubuntu/Windows × Python 3.10/3.12 CI success.
+- [x] PR #27 final head CI passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu: 180 passed, 1 skipped each; Windows: 181 passed each).
 - [ ] Validate real provider multipart multi-image support, reference-image ordering/semantics, billing and actual identity/environment consistency using an authorized test endpoint.
 - [ ] Real OpenToonz/Krita GUI validation remains separate and is not covered by this acceptance section.
+
+
+## V0.3.1 — Shot reference conditioning — PR #27 merged
+
+- [x] PR #27 squash-merged at `e9a6d013f0e3b2ea1804fbe11d1d5010ec196842`.
+- [x] Ubuntu Python 3.10: 180 passed, 1 skipped.
+- [x] Ubuntu Python 3.12: 180 passed, 1 skipped.
+- [x] Windows Python 3.10: 181 passed.
+- [x] Windows Python 3.12: 181 passed.
+- [x] Immutable approved-reference job snapshots and pre-request revalidation of approval/version/path/size/SHA-256.
+- [x] Project-local non-symlink image checks, PNG/JPEG/WebP signature validation, configured 0–4 Shot-reference cap and six-image multipart maximum.
+- [x] Per-frame structured reference provenance and manifest fingerprint.
+- [ ] Real Provider endpoint must be checked for repeated multipart image-field support, image ordering/semantics, billing and actual character/environment/style consistency.
+- [ ] GUI reference browser and real OpenToonz/Krita integration remain separate manual acceptance items.
+- [ ] Post-merge main push CI run `49464591847` is pending completion.
