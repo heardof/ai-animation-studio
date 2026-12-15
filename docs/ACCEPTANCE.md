@@ -346,10 +346,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Post-merge main push CI and real HTTP/CDN integration remain separate verification tasks.
 
 
-## V0.2.7 LLM Provider redirect hardening — PR #11 pending
+## V0.2.7 LLM Provider redirect hardening — PR #11 merged
 - [x] Text LLM authenticated `/chat/completions` requests use a redirect-rejecting transport helper.
 - [x] Regression coverage checks the helper request contract and fail-closed redirect handler behavior.
-- [ ] Final PR #11 head must pass Ubuntu/Windows × Python 3.10/3.12.
+- [x] PR #11 final head passed Ubuntu/Windows × Python 3.10/3.12 and was squash-merged.
 - [ ] Controlled live HTTP redirect and authorized LLM endpoint acceptance remains unperformed.
 
 
@@ -395,3 +395,13 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Authenticated text LLM `/chat/completions` requests reject redirects rather than forwarding Bearer Token to a new location.
 - [x] Post-merge main push CI run `49444290592` passed all four jobs (Ubuntu: 110 passed, 1 skipped each; Windows: 111 passed each).
 - [ ] Real HTTP/CDN and real LLM endpoint acceptance remains outstanding; mocked CI is not live-service verification.
+
+
+## V0.2.7 LLM Provider response guardrails — pending CI
+- [x] Response reading is bounded to 4 MiB + 1 byte and oversized JSON is rejected.
+- [x] Timeout config is finite, positive and capped at 600 seconds.
+- [x] HTTP response bodies and low-level connection reasons/URLs are not exposed in ProviderError; request IDs are sanitized and length-limited.
+- [x] Chat completion JSON structure and content types are validated explicitly.
+- [x] Regression tests cover size limit, timeout edge cases, HTTP-body redaction, schema errors and connection-error redaction.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [ ] Verify behavior against a user-authorized real LLM service; no production credential is used in automated tests.
