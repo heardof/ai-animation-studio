@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS opentoonz_import_packages (
  package_dir TEXT NOT NULL,
  manifest_path TEXT NOT NULL,
  manifest_sha256 TEXT NOT NULL,
+ mapping_plan_sha256 TEXT NOT NULL,
  level_name TEXT NOT NULL,
  column_index INTEGER NOT NULL,
  start_row INTEGER NOT NULL,
