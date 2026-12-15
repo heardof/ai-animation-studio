@@ -211,3 +211,13 @@
 - The test run includes read-only metadata parsing, 16-bit grayscale PNG depth detection, ICC profile fingerprint/description, alpha and canvas mismatch checks, mixed-profile policy and CLI quality-gate exit behavior.
 - No real CMYK/TIFF production artwork, Krita/OpenToonz GUI color conversion or production-resolution memory benchmark was exercised.
 - Post-merge main push CI is recorded separately from PR-head merge validation.
+
+
+## V0.3.0 Shot-level reference bindings — CI pending
+
+- Added SQLite-backed Shot/reference associations with strict same-project, approved-only and category-to-usage constraints.
+- Added one-primary-reference-per-Shot-and-usage uniqueness, binding/unbinding, primary switching, listing and deterministic approved-only manifest generation.
+- Added audit events and immutable source asset behavior; archive removes the asset from active manifests and releases its primary slot.
+- Added CLI parser and service/database tests for cross-project rejection, unapproved assets, category mismatch, duplicate binding, primary selection, archive behavior, unbinding and manifest fingerprint stability.
+- CI results will be recorded from the final PR-head Ubuntu/Windows × Python 3.10/3.12 matrix only.
+- The structured manifest is not yet uploaded or injected into a live image-generation Provider request; no model consistency score is claimed.
