@@ -828,3 +828,18 @@ aianim --root ./workspace continuity-profile-diff PROFILE_ID 2 5
     aianim --root ./workspace continuity-profile-restore PROFILE_ID REVISION
 
 恢复前会验证历史快照 SHA-256，并要求所有历史参考资产仍在同一项目、保持 APPROVED，且当前版本号与 SHA-256 和历史快照完全一致。恢复操作原子更新 profile 元数据与参考条目，并追加一个新的不可变 revision；不会覆盖旧历史、恢复旧资产文件或回滚 Shot 绑定。
+
+
+
+## V0.5.0 — profile optimistic concurrency guard
+
+Profile reference add/remove and revision restore accept an optional expected revision. The token is checked under SQLite's immediate write transaction before any mutation, preventing a stale caller from silently applying an operation against a newer profile state. Use `continuity-profile-history PROFILE_ID` to obtain the current revision and pass it with `--expected-revision N`:
+
+```bash
+aianim --root ./workspace continuity-profile-history PROFILE_ID
+aianim --root ./workspace continuity-profile-add PROFILE_ID ASSET_ID --expected-revision 7
+aianim --root ./workspace continuity-profile-remove PROFILE_ID ASSET_ID --expected-revision 8
+aianim --root ./workspace continuity-profile-restore PROFILE_ID 3 --expected-revision 9
+```
+
+If the current revision differs, the operation is rejected before changing the profile. Reload the profile history and reconcile manually; the tool does not automatically replay stale edits. The flag is optional for backward compatibility, so concurrent workflows should always supply it. Real shared-workspace multi-operator acceptance remains pending.
