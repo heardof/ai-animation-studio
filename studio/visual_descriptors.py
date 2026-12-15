@@ -54,14 +54,14 @@ class ColorLayoutDescriptor:
                 image.thumbnail((256, 256))
                 resampling = getattr(Image, "Resampling", Image).BILINEAR
                 grid = image.resize((4, 4), resampling)
-                pixels = list(grid.getdata())
-                tile_rgb = [channel / 255.0 for pixel in pixels for channel in pixel]
+                tile_rgb = [value / 255.0 for value in grid.tobytes()]
+                raw_pixels = image.tobytes()
                 histogram = []
+                total = float(max(1, image.width * image.height))
                 for channel in range(3):
                     counts = [0] * 8
-                    for pixel in image.getdata():
-                        counts[min(7, pixel[channel] // 32)] += 1
-                    total = float(max(1, image.width * image.height))
+                    for offset in range(channel, len(raw_pixels), 3):
+                        counts[min(7, raw_pixels[offset] // 32)] += 1
                     histogram.extend(count / total for count in counts)
                 return tile_rgb + histogram
         except VisualDescriptorError:
@@ -82,6 +82,14 @@ def _safe_image_path(path_value, root=None):
         raise VisualDescriptorError("Image path must be a regular file")
     if root is not None:
         base = Path(root).resolve(strict=True)
+        lexical = unresolved.absolute()
+        if base not in lexical.parents:
+            raise VisualDescriptorError("Reference image is outside the project asset directory")
+        parent = lexical.parent
+        while parent != base:
+            if parent.is_symlink():
+                raise VisualDescriptorError("Symbolic-link reference directories are not accepted")
+            parent = parent.parent
         if base not in path.parents:
             raise VisualDescriptorError("Reference image is outside the project asset directory")
     if path.stat().st_size <= 0 or path.stat().st_size > MAX_IMAGE_BYTES:
@@ -168,7 +176,13 @@ def audit_shot_reference_similarity(studio, shot_id, threshold=DEFAULT_THRESHOLD
 
     provider = provider or ColorLayoutDescriptor()
     project_root = (studio.root / studio.config["projects_dir"] / shot["project_id"]).resolve()
-    reference_root = (project_root / "assets" / "references").resolve()
+    assets_dir = project_root / "assets"
+    reference_root_unresolved = assets_dir / "references"
+    if assets_dir.is_symlink() or reference_root_unresolved.is_symlink():
+        raise VisualDescriptorError("Symbolic-link reference directories are not accepted")
+    reference_root = reference_root_unresolved.resolve(strict=True)
+    if project_root not in reference_root.parents:
+        raise VisualDescriptorError("Reference directory is outside the project")
     prepared = []
     provider_name = provider_version = None
     for item in references:
