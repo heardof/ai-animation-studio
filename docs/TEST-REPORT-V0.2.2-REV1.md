@@ -269,3 +269,12 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Automated tests cover staging, verification, lifecycle gates, path/hash tampering, DB fault cleanup, source batch rollback guard, pause state and CLI parsing.
 - **Status:** implementation and tests committed to feature branch; latest four-cell CI pending. No test pass is claimed yet.
 - **Manual acceptance boundary:** no automated .tnz file writing or OpenToonz GUI automation is claimed; real GUI import/save/reopen/playback remains user-machine acceptance.
+
+## V0.2.4 additional hardening — pending CI
+- Added additive migration for the mapping_plan_sha256 field when an existing OpenToonz package table predates this integrity field.
+- Added transaction-time comparison of complete linked frame asset snapshots, including version and lock state, after package files are prepared.
+- Mapping plan verify now checks the exact target FPS/level/column and every exposure's frame number, absolute package path, Xsheet column and starting-row offset.
+- Package scene path must be contained in the selected OpenToonz project root; level names reject traversal, reserved names and Windows device filename stems.
+- Source frame-batch rollback is prevented while READY or IMPORTED OpenToonz packages reference it; after explicit detach and safe archive, source rollback can continue.
+- Added regression coverage for database migration, concurrency asset-version changes during staging, paused-project archive refusal, source batch rollback protection, CLI lifecycle command parsing and reserved filename validation.
+- **Status:** latest package code/test commits are pending the current PR matrix; no pass is claimed.
