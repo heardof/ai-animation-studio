@@ -452,3 +452,11 @@
 - Archived entries remain visible as unavailable and are skipped on application.
 - Added CLI and regression tests for capture/apply, project boundaries, approval gates, archive behavior, primary conflicts/replacement, idempotency, deletion and direct database constraint enforcement.
 - Status: awaiting Ubuntu/Windows × Python 3.10/3.12 CI. Real production workflow and team naming/permissions remain manual acceptance.
+
+
+## V0.4.1 — continuity profile application preview (implementation in progress)
+
+- Added a read-only preview that classifies profile entries into additions, primary promotions, existing bindings, unavailable assets and primary conflicts.
+- Preview supports the explicit replace-primary mode but performs no Shot binding writes, primary changes or audit writes.
+- Added CLI and regression coverage for read-only behavior, conflict reporting, archived assets and promotion planning.
+- CI and real production workflow acceptance are pending.
