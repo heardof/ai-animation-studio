@@ -1,18 +1,17 @@
-## 当前开发状态 — V0.3.6 Visual Reference Descriptor（PR #32 已合并）
+## 当前开发状态 — V0.3.7 HTTP Visual Embedding Provider（开发中）
 
-- [x] PR #31 V0.3.5 已 squash 合并，merge SHA：7d32fb495d5ad6d903c5d04ff693c383c06d5888。
-- [x] V0.3.5 合并后 main push run 49471030806：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
-- [x] PR #32 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/32
-- [x] V0.3.6 merge SHA：bd114e1c511130b1dacf7ed75424c884a0991874；main HEAD 已核实为同一提交。
-- [x] 最终 PR-head workflow run 49473068521：四项全部成功。Ubuntu Python 3.10/3.12 各 239 passed、1 skipped；Windows Python 3.10/3.12 各 240 passed。
-- [x] 新增 VisualDescriptorProvider 接口与 builtin-color-layout-v1（4×4 RGB 布局 + RGB 直方图）；可注入 mock/未来 embedding provider。
-- [x] 对比 Shot 登记帧与当前 APPROVED 的角色/道具/风格主参考；引用前校验项目内路径、大小、SHA-256，并拒绝符号链接参考目录。
-- [x] 超阈值结果写入持久化人工审核队列，记录参考 ID/版本/hash、provider/version、距离和阈值；支持去重；不自动批准或修改帧。
-- [x] CLI：quality-review-visual-create；包版本提升至 0.3.6；README、TEST-REPORT、ACCEPTANCE 已同步。
-- [x] PR #32 合并提交 push run 49473757448 因后续文档同步被取消；最新主线文档提交 push run 49473857986 已四项全绿（Ubuntu/Windows × Python 3.10/3.12）。
-- [ ] 当前描述器只检测颜色/粗布局差异，不识别角色身份、服装语义、姿势或道具类别；真实动画素材校准仍待完成。
-- [ ] 下一阶段：增加可选语义 embedding provider 适配层（本地/远端），必须先落实超时、响应体限制、错误脱敏、来源/模型版本、mock 测试和隐私/网络开关，再开展真实模型验收。
-- [ ] 场景/环境参考、姿势/keypoint 比较、GUI 审核面板、FrameOps 返工联动及 Krita/OpenToonz 实机工作流仍待后续。
+- [x] V0.3.6 PR #32 已 squash 合并，merge SHA：bd114e1c511130b1dacf7ed75424c884a0991874。
+- [x] V0.3.6 PR-head run 49473068521 四项全绿：Ubuntu Python 3.10/3.12 各 239 passed、1 skipped；Windows Python 3.10/3.12 各 240 passed。
+- [x] V0.3.6 post-merge docs push run 49473857986 四项全绿；Ubuntu/Windows × Python 3.10/3.12 全部成功。
+- [x] V0.3.7 分支 feat/v0.3.7-http-visual-embedding-provider 已创建。
+- [x] 扩展 descriptor contract：允许有限范围的有符号 embedding 向量，并允许 provider 自定义 0–1 归一化距离；内置颜色布局继续使用 mean absolute distance。
+- [x] 新增 HTTPVisualEmbeddingProvider：自定义 JSON/base64 图像输入协议、cosine distance、model/version provenance。
+- [x] 安全约束：HTTPS 默认；HTTP 需显式开启且禁止 API key；禁 URL userinfo/query/fragment；禁重定向；超时≤120s；图片≤25MiB；响应≤1MiB；密钥来自环境变量；错误不回显响应体。
+- [x] 新增 visual_embedding 配置（默认 builtin，不发网络请求）、visual-embedding-check（仅本地检查）和审核 CLI Provider 注入。
+- [x] 新增 mock 测试：认证头、请求/响应大小限制、JSON schema、model/version、超时/HTTP 错误脱敏、重定向拒绝、HTTP 安全开关、cosine 距离和配置工厂。
+- [ ] V0.3.7 测试尚未执行；需 Ubuntu/Windows × Python 3.10/3.12 全绿后才可合并。
+- [ ] 真实 embedding 服务兼容性、模型版本稳定性、图像隐私授权和实际语义质量仍需手工验收；CI 不调用外部服务。
+- [ ] 后续：真实动画师阈值校准、场景/环境与姿势一致性、GUI 审核面板、FrameOps 返工联动、Krita/OpenToonz 实机工作流。
 
 # AI Animation Studio — 后续任务总交接清单
 
