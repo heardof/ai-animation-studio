@@ -18,6 +18,12 @@ from .image_inspection import inspect_images, validate_images
 from .continuity import audit_shot_continuity
 from .quality_review import create_quality_review, create_visual_quality_review, list_quality_reviews, review_quality_finding, quality_review_history, create_pose_quality_review
 from .pose_audit import audit_shot_pose_continuity
+from .continuity_profiles import (
+    create_continuity_profile, create_continuity_profile_from_shot,
+    add_continuity_profile_reference, remove_continuity_profile_reference,
+    delete_continuity_profile, get_continuity_profile, list_continuity_profiles,
+    apply_continuity_profile,
+)
 from .visual_descriptors import HTTPVisualEmbeddingProvider
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
@@ -96,6 +102,27 @@ def build_parser():
     srl.add_argument("shot_id"); srl.add_argument("--include-archived",action="store_true")
     srm=sub.add_parser("shot-reference-manifest",help="Build a deterministic approved-only reference manifest for AI workflows")
     srm.add_argument("shot_id")
+    cp=sub.add_parser("continuity-profile-create",help="Create a reusable project-wide reference profile")
+    cp.add_argument("project_id"); cp.add_argument("name"); cp.add_argument("--description",default="")
+    cpf=sub.add_parser("continuity-profile-from-shot",help="Capture a Shot's approved references as a reusable continuity profile")
+    cpf.add_argument("shot_id"); cpf.add_argument("name"); cpf.add_argument("--description",default="")
+    cpl=sub.add_parser("continuity-profile-list",help="List reusable continuity profiles in a project")
+    cpl.add_argument("project_id")
+    cps=sub.add_parser("continuity-profile-show",help="Show a reusable continuity profile and its current reference status")
+    cps.add_argument("profile_id")
+    cpa=sub.add_parser("continuity-profile-add",help="Add an approved reference asset to a continuity profile")
+    cpa.add_argument("profile_id"); cpa.add_argument("asset_id")
+    cpa.add_argument("--usage",choices=["identity","environment","prop","visual_style"])
+    cpa.add_argument("--primary",action="store_true"); cpa.add_argument("--weight",type=int,default=100)
+    cpa.add_argument("--notes",default="")
+    cpr=sub.add_parser("continuity-profile-remove",help="Remove a reference from a continuity profile")
+    cpr.add_argument("profile_id"); cpr.add_argument("asset_id")
+    cpd=sub.add_parser("continuity-profile-delete",help="Delete a reusable continuity profile without deleting its assets")
+    cpd.add_argument("profile_id")
+    cpx=sub.add_parser("continuity-profile-apply",help="Apply a profile to another Shot; existing bindings are preserved by default")
+    cpx.add_argument("profile_id"); cpx.add_argument("shot_id")
+    cpx.add_argument("--replace-primary",action="store_true",
+                     help="Explicitly replace existing primary references for usages in this profile")
     f=sub.add_parser("frame-add"); f.add_argument("shot_id"); f.add_argument("frame_no",type=int); f.add_argument("path"); f.add_argument("--width",type=int,required=True); f.add_argument("--height",type=int,required=True)
     m=sub.add_parser("frame-check"); m.add_argument("shot_id")
     sca=sub.add_parser("shot-continuity-audit",help="Read-only visual similarity and abrupt-change audit for registered Shot frames")
@@ -285,6 +312,14 @@ def main(argv=None):
     elif cmd=="shot-reference-set-primary": out=set_primary_shot_reference(s,args.shot_id,args.asset_id)
     elif cmd=="shot-reference-list": out=get_shot_references(s,args.shot_id,args.include_archived)
     elif cmd=="shot-reference-manifest": out=build_shot_reference_manifest(s,args.shot_id)
+    elif cmd=="continuity-profile-create": out=create_continuity_profile(s,args.project_id,args.name,args.description)
+    elif cmd=="continuity-profile-from-shot": out=create_continuity_profile_from_shot(s,args.shot_id,args.name,args.description)
+    elif cmd=="continuity-profile-list": out=list_continuity_profiles(s,args.project_id)
+    elif cmd=="continuity-profile-show": out=get_continuity_profile(s,args.profile_id)
+    elif cmd=="continuity-profile-add": out=add_continuity_profile_reference(s,args.profile_id,args.asset_id,args.usage,args.primary,args.weight,args.notes)
+    elif cmd=="continuity-profile-remove": out=remove_continuity_profile_reference(s,args.profile_id,args.asset_id)
+    elif cmd=="continuity-profile-delete": out=delete_continuity_profile(s,args.profile_id)
+    elif cmd=="continuity-profile-apply": out=apply_continuity_profile(s,args.profile_id,args.shot_id,args.replace_primary)
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
     elif cmd=="frame-check": out=s.frame_manifest(args.shot_id)
     elif cmd=="shot-continuity-audit":
