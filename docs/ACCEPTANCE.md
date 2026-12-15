@@ -716,3 +716,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Calibrate thresholds against real animation, including fast motion, occlusion, camera movement and intentional pose changes.
 - [ ] Post-merge main push CI after the final documentation commit must pass all four matrix jobs.
 - [ ] No built-in pose estimation or semantic action recognition is included in this release slice.
+
+
+## V0.4.0 — cross-Shot continuity profiles (implementation in progress)
+
+- [x] Capture approved Shot reference bindings into a project-level reusable profile.
+- [x] Add/remove/list/show/delete profile entries without copying or deleting source assets.
+- [x] Enforce same-project, APPROVED-only and category/usage database constraints.
+- [x] Apply profiles idempotently across Shots; preserve existing target bindings by default.
+- [x] Require explicit `--replace-primary` to replace or promote profile primary references.
+- [x] Skip archived references and report them as unavailable.
+- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on final PR head.
+- [ ] Validate the workflow with real production Shots and the art team's reference naming/approval process.
+- [ ] No automatic identity recognition, pose transfer or semantic continuity judgment is included.
