@@ -534,3 +534,8 @@
 ## V0.6.0 — Desktop workbench
 
 Tkinter entry point, project/shot/batch/task/asset/frame/review panels, pause/takeover controls and human review actions were added. PR and post-merge CI passed Ubuntu/Windows × Python 3.10/3.12. Interactive DPI/theme and local image-format behavior remains manual acceptance.
+
+
+## V0.7.0 — Image quality audit
+
+Added read-only blank-frame and blur heuristics, 100 MiB/100 MP limits, symlink rejection, threshold validation, CLI wiring and synthetic tests. CI tests use generated images only; no animator-calibrated production thresholds are claimed.
