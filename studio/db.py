@@ -125,6 +125,8 @@ CREATE INDEX IF NOT EXISTS idx_reference_assets_project_category
  ON reference_assets(project_id, category, status);
 CREATE INDEX IF NOT EXISTS idx_reference_assets_hash
  ON reference_assets(project_id, category, sha256);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_reference_assets_active_hash
+ ON reference_assets(project_id, category, sha256) WHERE status!='ARCHIVED';
 CREATE TABLE IF NOT EXISTS reference_asset_versions (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  asset_id TEXT NOT NULL REFERENCES reference_assets(id),
