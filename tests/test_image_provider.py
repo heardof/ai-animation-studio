@@ -69,7 +69,7 @@ def test_openai_compatible_image_provider_sends_two_references_and_decodes_resul
     assert result.revised_prompt == "keep the same character design"
 
 
-def test_image_provider_requires_configuration_and_api_key(monkeypatch):
+def test_image_provider_requires_configuration_and_api_key(tmp_path, monkeypatch):
     try:
         build_image_provider({"image_generation": {"provider": "none"}})
         assert False, "expected a missing-provider error"
@@ -80,8 +80,10 @@ def test_image_provider_requires_configuration_and_api_key(monkeypatch):
     provider = OpenAICompatibleImageProvider(
         "http://127.0.0.1:8188/v1", "local-model", "MISSING_IMAGE_KEY"
     )
+    reference = tmp_path / "reference.png"
+    reference.write_bytes(PNG)
     try:
-        provider.generate_image("prompt", [Path("missing.png")])
+        provider.generate_image("prompt", [reference])
         assert False, "expected key validation before the request"
     except ProviderError as exc:
         assert "MISSING_IMAGE_KEY" in str(exc)
