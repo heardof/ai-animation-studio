@@ -493,6 +493,20 @@ def test_profile_mutations_reject_stale_expected_revision_without_partial_change
         )
     assert [x["reference_asset_id"] for x in get_continuity_profile(studio, profile["id"])["references"]] == [hero["id"]]
 
+    remove_continuity_profile_reference(
+        studio, profile["id"], hero["id"], expected_revision=after_add
+    )
+    after_remove = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+    assert get_continuity_profile(studio, profile["id"])["references"] == []
+    with pytest.raises(ContinuityProfileError, match="Stale continuity profile revision"):
+        restore_continuity_profile_revision(
+            studio, profile["id"], 1, expected_revision=after_add
+        )
+    restored = restore_continuity_profile_revision(
+        studio, profile["id"], 1, expected_revision=after_remove
+    )
+    assert restored["status"] == "RESTORED"
+
 
 def test_profile_mutation_expected_revision_validation(tmp_path):
     studio, project, _, _ = make_studio(tmp_path)
