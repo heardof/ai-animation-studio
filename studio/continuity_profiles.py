@@ -163,6 +163,59 @@ def list_continuity_profiles(studio, project_id):
     return rows
 
 
+def preview_continuity_profile_application(studio, profile_id, shot_id, replace_primary=False):
+    """Return a read-only application plan; do not write bindings or audit events."""
+    if not isinstance(replace_primary, bool):
+        raise ContinuityProfileError("replace_primary must be a boolean")
+    profile = _profile(studio, profile_id)
+    shot = studio.db.one("SELECT * FROM shots WHERE id=?", (shot_id,))
+    if not shot:
+        raise ContinuityProfileError("Shot not found")
+    if shot["project_id"] != profile["project_id"]:
+        raise ContinuityProfileError("Profile and Shot must belong to the same project")
+    entries = studio.db.rows(
+        """SELECT e.reference_asset_id,e.category,e.usage,e.is_primary,e.weight,
+                  a.status AS asset_status,a.project_id AS asset_project_id
+           FROM continuity_profile_references e
+           LEFT JOIN reference_assets a ON a.id=e.reference_asset_id
+           WHERE e.profile_id=? ORDER BY e.usage,e.is_primary DESC,e.weight DESC,e.reference_asset_id""",
+        (profile_id,),
+    )
+    result = {"status": "PREVIEW", "profile_id": profile_id, "shot_id": shot_id,
+              "to_add": [], "to_promote": [], "already_bound": [], "unavailable": [],
+              "primary_conflicts": [], "replace_primary": replace_primary}
+    for entry in entries:
+        asset_id = entry["reference_asset_id"]
+        if (entry["asset_status"] != "APPROVED"
+                or entry["asset_project_id"] != profile["project_id"]):
+            result["unavailable"].append(asset_id)
+            continue
+        existing = studio.db.one(
+            "SELECT id,is_primary FROM shot_reference_assets WHERE shot_id=? AND reference_asset_id=?",
+            (shot_id, asset_id),
+        )
+        if existing:
+            if entry["is_primary"] and replace_primary and not existing["is_primary"]:
+                result["to_promote"].append(asset_id)
+            else:
+                result["already_bound"].append(asset_id)
+            continue
+        if entry["is_primary"]:
+            current_primary = studio.db.one(
+                "SELECT reference_asset_id FROM shot_reference_assets WHERE shot_id=? AND usage=? AND is_primary=1",
+                (shot_id, entry["usage"]),
+            )
+            if current_primary and not replace_primary:
+                result["primary_conflicts"].append({
+                    "usage": entry["usage"],
+                    "kept_reference_asset_id": current_primary["reference_asset_id"],
+                    "added_as_supporting": asset_id,
+                })
+        result["to_add"].append(asset_id)
+    result["change_count"] = len(result["to_add"]) + len(result["to_promote"])
+    return result
+
+
 def apply_continuity_profile(studio, profile_id, shot_id, replace_primary=False):
     if not isinstance(replace_primary, bool):
         raise ContinuityProfileError("replace_primary must be a boolean")
