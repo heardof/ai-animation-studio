@@ -526,3 +526,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Real Provider endpoint must be checked for repeated multipart image-field support, image ordering/semantics, billing and actual character/environment/style consistency.
 - [ ] GUI reference browser and real OpenToonz/Krita integration remain separate manual acceptance items.
 - [ ] Post-merge main push CI run `49464591847` is pending completion.
+
+
+## V0.3.2 — Shot continuity audit (PR validation pending)
+
+- [x] Read-only audit of adjacent registered Shot frames using pHash distance and normalized pixel MAE.
+- [x] Missing-frame and actual-vs-registered canvas mismatch reporting.
+- [x] Configurable duplicate and abrupt-change thresholds with strict validation.
+- [x] Symlink rejection and 100 MP image decode limit.
+- [x] Synthetic automated tests added for duplicate candidates, abrupt changes, missing frames, dimensions, invalid thresholds and unreadable images.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 PR CI all green.
+- [ ] Calibrate thresholds against real animation sequences, including intentional cuts, flashes, fast movement, static backgrounds and character pose changes.
+- [ ] No semantic continuity score or automatic visual correction is claimed.

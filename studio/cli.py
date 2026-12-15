@@ -15,6 +15,7 @@ from .frameops import create_verify_job, run_job, resume_job, retry_failed, canc
 from .reference_assets import add_reference_asset, list_reference_assets, set_reference_asset_status, revise_reference_asset, lock_reference_asset
 from .shot_references import bind_shot_reference, unbind_shot_reference, set_primary_shot_reference, get_shot_references, build_shot_reference_manifest
 from .image_inspection import inspect_images, validate_images
+from .continuity import audit_shot_continuity
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
@@ -94,6 +95,9 @@ def build_parser():
     srm.add_argument("shot_id")
     f=sub.add_parser("frame-add"); f.add_argument("shot_id"); f.add_argument("frame_no",type=int); f.add_argument("path"); f.add_argument("--width",type=int,required=True); f.add_argument("--height",type=int,required=True)
     m=sub.add_parser("frame-check"); m.add_argument("shot_id")
+    sca=sub.add_parser("shot-continuity-audit",help="Read-only visual similarity and abrupt-change audit for registered Shot frames")
+    sca.add_argument("shot_id"); sca.add_argument("--duplicate-distance",type=int,default=2)
+    sca.add_argument("--abrupt-threshold",type=float,default=0.40)
     bi=sub.add_parser("frame-batch-inspect",help="Validate a numbered raster image sequence without importing")
     bi.add_argument("files",nargs="+"); bi.add_argument("--start",type=int); bi.add_argument("--end",type=int)
     fii=sub.add_parser("frame-image-inspect",help="Inspect image dimensions, color mode, bit depth, alpha and ICC profile")
@@ -241,6 +245,8 @@ def main(argv=None):
     elif cmd=="shot-reference-manifest": out=build_shot_reference_manifest(s,args.shot_id)
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
     elif cmd=="frame-check": out=s.frame_manifest(args.shot_id)
+    elif cmd=="shot-continuity-audit":
+        out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold)
     elif cmd=="quality": out=s.quality_report(args.project_id)
     elif cmd=="defect-add": out=s.add_defect(args.project_id,args.severity,args.category,args.description,args.shot_id,args.frame_no)
     elif cmd=="logs": out=s.events()
