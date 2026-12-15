@@ -467,9 +467,24 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                         break
                     continue
                 extensions = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+                if not isinstance(generated.data, bytes) or not generated.data:
+                    raise InbetweenError("Image provider must return non-empty bytes")
+                if len(generated.data) > 50 * 1024 * 1024:
+                    raise InbetweenError("Generated image exceeds the 50 MiB artifact limit")
                 extension = extensions.get(generated.mime_type)
                 if not extension:
                     raise InbetweenError(f"Unsupported generated image MIME type: {generated.mime_type}")
+                signatures = {
+                    "image/png": generated.data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+                    "image/jpeg": generated.data.startswith(b"\\xff\\xd8\\xff"),
+                    "image/webp": (
+                        len(generated.data) >= 12
+                        and generated.data[:4] == b"RIFF"
+                        and generated.data[8:12] == b"WEBP"
+                    ),
+                }
+                if not signatures.get(generated.mime_type, False):
+                    raise InbetweenError("Generated image bytes do not match the declared MIME type")
                 output_path = output_dir / (
                     f"frame_{checkpoint['frame_no']:06d}_attempt_{attempt}{extension}"
                 )
@@ -602,12 +617,29 @@ def retry_inbetween_job(studio, job_id: str, frame_no: int | None = None) -> dic
         job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
         if job["status"] in FINAL_JOB_STATES or job["status"] == "BLOCKED":
             raise InbetweenError(f"Cannot retry a job in state {job['status']}")
-        if _project_control(studio, job["project_id"]) in {"PAUSED", "USER_OVERRIDE", "CANCELLED"}:
-            raise PermissionError("Project control state prevents retry")
+        control = _project_control(studio, job["project_id"])
+        if control in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED", "FAILED"}:
+            raise PermissionError(f"Project control state prevents retry: {control}")
+        cancelled_before_retry = False
         with studio.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
-            con.execute(
-                "UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=? "
+            current = con.execute(
+                "SELECT cancel_requested,status FROM inbetween_jobs WHERE id=?", (job_id,)
+            ).fetchone()
+            if current["cancel_requested"] or current["status"] == "CANCELLED":
+                con.execute(
+                    "UPDATE inbetween_jobs SET status='CANCELLED',updated_at=? WHERE id=?",
+                    (now(), job_id),
+                )
+                con.execute(
+                    "UPDATE inbetween_job_frames SET status='CANCELLED',updated_at=? "
+                    "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
+                    (now(), job_id),
+                )
+                cancelled_before_retry = True
+            else:
+                con.execute(
+                    "UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=? "
                 "WHERE job_id=? AND status='RUNNING'",
                 (now(), job_id),
             )
@@ -625,10 +657,12 @@ def retry_inbetween_job(studio, job_id: str, frame_no: int | None = None) -> dic
                 )
             if not cur.rowcount:
                 raise InbetweenError("No failed frame checkpoint matched the retry request")
-            con.execute(
-                "UPDATE inbetween_jobs SET status='PARTIAL',cancel_requested=0,last_error='',updated_at=? WHERE id=?",
-                (now(), job_id),
-            )
+                con.execute(
+                    "UPDATE inbetween_jobs SET status='PARTIAL',last_error='',updated_at=? WHERE id=?",
+                    (now(), job_id),
+                )
+        if cancelled_before_retry:
+            return _snapshot(studio, job_id)
     log_event(studio.db, "ANIMATION", "user", "inbetween_retry_requested",
               "inbetween_job", job_id, {"frame_no": frame_no})
     return _snapshot(studio, job_id)
