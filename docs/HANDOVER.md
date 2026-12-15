@@ -1,11 +1,14 @@
-## 当前开发状态 — V0.3.8 场景/环境参考连续性审查（下一阶段）
+## 当前开发状态 — V0.3.8 场景/环境参考连续性审查（实现与 CI 验证中）
 
 - [x] V0.3.7 PR #33 已 squash 合并至 main，merge SHA：`d21c26bc3e839a31c9be45090a3481f08e5e8786`。
 - [x] PR-head run `49475425120` 的 Ubuntu/Windows × Python 3.10/3.12 四项全部成功：Ubuntu 各 263 passed、1 skipped；Windows 各 264 passed。
 - [ ] 合并后 main push run `49476181279` 在文档同步期间仍需核实；如后续文档提交取消该 run，以最新 main commit 的 push run 为准。
 - [x] 新增可选 HTTP image embedding adapter；默认仍使用本地 builtin 描述器，图片上传必须显式 opt-in。
 - [ ] 真实图像 Embedding 服务、语义识别质量、厂商隐私和数据保留策略仍需人工验收；没有声称已验证真实模型。
-- [ ] V0.3.8：将 approved environment/scene references 纳入视觉候选，补充类别、选择策略和人工审核测试；保持只读和人工决策。
+- [x] 将 approved environment/scene references 纳入视觉候选，finding 类别为 POSSIBLE_SCENE_ENVIRONMENT_DRIFT。
+- [x] 环境参考沿用每种 usage 主参考优先、无主参考时按权重顺序选一张的策略。
+- [x] 补充场景参考入队、归档排除、主参考选择和重复创建去重测试。
+- [ ] V0.3.8 PR-head 与合并后 main push CI 待验证；真实素材/多视角/光照/镜头运动校准仍需手工验收。
 
 ## 已完成版本基线 — V0.3.7 HTTP Visual Embedding Provider（PR #33 已合并）
 
@@ -1038,3 +1041,13 @@
 - PR-head workflow run 49475425120 四项全部成功：Ubuntu Python 3.10：263 passed / 1 skipped；Ubuntu Python 3.12：263 passed / 1 skipped；Windows Python 3.10：264 passed；Windows Python 3.12：264 passed。
 - 真实 Provider 请求、真实模型语义质量、模型阈值、素材上传授权与服务商隐私条款不在 CI 范围内，继续保留为手工验收。
 - 合并后 main push run 49476181279 在随后文档同步提交前处于 in_progress；若该 run 被取消或被替代，必须核对 main 最新提交的 push workflow，不可将旧 run 误记为通过。
+
+## V0.3.8 — 场景/环境参考连续性候选（2026-12-15）
+
+### 实现内容（等待 PR CI）
+- [x] 将 shot reference usage=environment 纳入已批准参考选择；场景资产类别映射保持由绑定层校验。
+- [x] 新增 finding 类别 POSSIBLE_SCENE_ENVIRONMENT_DRIFT，并保留 reference_usage、参考资产 ID/version/SHA-256、provider/model 与距离等证据。
+- [x] 环境用途沿用 primary-first 策略；无主参考时使用排序靠前（权重优先）的一张，不把多张支持参考逐一与同一帧重复告警。
+- [x] 归档或非 APPROVED 参考不参与比较；候选仅入人工审核队列。
+- [ ] Ubuntu/Windows × Python 3.10/3.12 PR 与 main push CI 四项全绿。
+- [ ] 使用真实镜头验证背景变化、摄像机移动、景深、光照和天气造成的误报/漏报；阈值需按素材校准。

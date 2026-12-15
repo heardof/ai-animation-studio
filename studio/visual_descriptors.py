@@ -343,7 +343,7 @@ def _selected_references(snapshot):
     for item in snapshot["references"]:
         if item["status"] != "APPROVED":
             continue
-        if item["usage"] not in {"identity", "prop", "visual_style"}:
+        if item["usage"] not in {"identity", "environment", "prop", "visual_style"}:
             continue
         by_usage.setdefault(item["usage"], []).append(item)
     selected = []
@@ -380,7 +380,7 @@ def audit_shot_reference_similarity(studio, shot_id, threshold=DEFAULT_THRESHOLD
         return {
             "shot_id": shot_id, "provider": "none", "provider_version": "none",
             "reference_count": 0, "frame_count": len(rows), "candidates": [],
-            "note": "No approved primary character, prop or visual-style references are bound.",
+            "note": "No approved primary character, scene/environment, prop or visual-style references are bound.",
             "automated_decision": False,
         }
 
@@ -437,6 +437,7 @@ def audit_shot_reference_similarity(studio, shot_id, threshold=DEFAULT_THRESHOLD
             if distance > threshold:
                 category = {
                     "identity": "POSSIBLE_CHARACTER_APPEARANCE_DRIFT",
+                    "environment": "POSSIBLE_SCENE_ENVIRONMENT_DRIFT",
                     "prop": "POSSIBLE_PROP_APPEARANCE_DRIFT",
                     "visual_style": "POSSIBLE_VISUAL_STYLE_DRIFT",
                 }[item["usage"]]
@@ -465,5 +466,5 @@ def audit_shot_reference_similarity(studio, shot_id, threshold=DEFAULT_THRESHOLD
         "reference_count": len(prepared), "frame_count": len(rows),
         "threshold": threshold, "candidates": candidates,
         "automated_decision": False,
-        "note": "Color-layout descriptor candidates only; not semantic identity or clothing recognition. Human review is required; source frames and references are read-only.",
+        "note": "Descriptor similarity candidates only; they do not certify character identity, clothing, scene correctness or camera continuity. Human review is required; source frames and references are read-only.",
     }
