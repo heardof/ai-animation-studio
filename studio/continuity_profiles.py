@@ -183,7 +183,7 @@ def preview_continuity_profile_application(studio, profile_id, shot_id, replace_
     )
     result = {"status": "PREVIEW", "profile_id": profile_id, "shot_id": shot_id,
               "to_add": [], "to_promote": [], "already_bound": [], "unavailable": [],
-              "primary_conflicts": [], "replace_primary": replace_primary}
+              "primary_conflicts": [], "primary_replacements": [], "replace_primary": replace_primary}
     for entry in entries:
         asset_id = entry["reference_asset_id"]
         if (entry["asset_status"] != "APPROVED"
@@ -197,6 +197,16 @@ def preview_continuity_profile_application(studio, profile_id, shot_id, replace_
         if existing:
             if entry["is_primary"] and replace_primary and not existing["is_primary"]:
                 result["to_promote"].append(asset_id)
+                current_primary = studio.db.one(
+                    "SELECT reference_asset_id FROM shot_reference_assets WHERE shot_id=? AND usage=? AND is_primary=1",
+                    (shot_id, entry["usage"]),
+                )
+                if current_primary:
+                    result["primary_replacements"].append({
+                        "usage": entry["usage"],
+                        "demoted_reference_asset_id": current_primary["reference_asset_id"],
+                        "promoted_reference_asset_id": asset_id,
+                    })
             else:
                 result["already_bound"].append(asset_id)
             continue
@@ -210,6 +220,12 @@ def preview_continuity_profile_application(studio, profile_id, shot_id, replace_
                     "usage": entry["usage"],
                     "kept_reference_asset_id": current_primary["reference_asset_id"],
                     "added_as_supporting": asset_id,
+                })
+            elif current_primary and replace_primary:
+                result["primary_replacements"].append({
+                    "usage": entry["usage"],
+                    "demoted_reference_asset_id": current_primary["reference_asset_id"],
+                    "promoted_reference_asset_id": asset_id,
                 })
         result["to_add"].append(asset_id)
     result["change_count"] = len(result["to_add"]) + len(result["to_promote"])
