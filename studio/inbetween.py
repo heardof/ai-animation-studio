@@ -1,0 +1,734 @@
+from __future__ import annotations
+
+import json
+import os
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+from .frames import FrameBatchError, image_dimensions
+from .providers import ProviderError, build_image_provider
+from .util import log_event, now, sha256_file, uid
+
+
+MAX_INTERMEDIATE_FRAMES = 120
+REVIEWABLE_STATES = {"GENERATED_REVIEW", "APPROVED", "REJECTED"}
+FINAL_JOB_STATES = {"APPROVED", "REVIEWED", "CANCELLED"}
+
+
+class InbetweenError(RuntimeError):
+    pass
+
+
+def _inside(path: Path, parent: Path) -> bool:
+    try:
+        path.resolve().relative_to(parent.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def _job_directory(studio, job: dict) -> Path:
+    project_root = (
+        studio.root / studio.config["projects_dir"] / job["project_id"]
+    ).resolve()
+    output_dir = Path(job["output_dir"]).expanduser().resolve()
+    if not _inside(output_dir, project_root) or output_dir == project_root:
+        raise InbetweenError("In-between job output directory escaped the project workspace")
+    return output_dir
+
+
+@contextmanager
+def _job_lock(lock_path: Path):
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    stream = lock_path.open("a+b")
+    locked = False
+    try:
+        stream.seek(0, os.SEEK_END)
+        if stream.tell() == 0:
+            stream.write(b"\0")
+            stream.flush()
+        stream.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            try:
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                locked = True
+            except OSError as exc:
+                raise InbetweenError("This in-between job already has an active runner") from exc
+        else:
+            import fcntl
+            try:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                locked = True
+            except OSError as exc:
+                raise InbetweenError("This in-between job already has an active runner") from exc
+        yield
+    finally:
+        if locked:
+            if os.name == "nt":
+                import msvcrt
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+        stream.close()
+
+
+def _atomic_write(path: Path, content: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = path.with_name(
+        f".{path.stem}.{uuid.uuid4().hex}.tmp{path.suffix}"
+    )
+    try:
+        with temp_path.open("xb") as stream:
+            stream.write(content)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(str(temp_path), str(path))
+    finally:
+        if temp_path.exists():
+            temp_path.unlink()
+
+
+def _snapshot(studio, job_id: str) -> dict:
+    job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+    if not job:
+        raise ValueError("In-between job not found")
+    frames = studio.db.rows(
+        "SELECT * FROM inbetween_job_frames WHERE job_id=? ORDER BY frame_no",
+        (job_id,),
+    )
+    return {"job": job, "frames": frames}
+
+
+def _project_control(studio, project_id: str) -> str:
+    project = studio.db.one("SELECT status FROM projects WHERE id=?", (project_id,))
+    if not project:
+        return "MISSING"
+    return project["status"]
+
+
+def _check_source_snapshot(job: dict) -> None:
+    start_path = Path(job["source_start_path"])
+    end_path = Path(job["source_end_path"])
+    if not start_path.is_file() or not end_path.is_file():
+        raise InbetweenError("A source keyframe file is missing")
+    if sha256_file(start_path) != job["source_start_sha256"]:
+        raise InbetweenError("The first keyframe changed after this job was created")
+    if sha256_file(end_path) != job["source_end_sha256"]:
+        raise InbetweenError("The last keyframe changed after this job was created")
+
+
+def _refresh_job_state(studio, job_id: str, last_error: str = "") -> dict:
+    rows = studio.db.rows(
+        "SELECT status FROM inbetween_job_frames WHERE job_id=?", (job_id,)
+    )
+    states = [row["status"] for row in rows]
+    completed = sum(state in REVIEWABLE_STATES for state in states)
+    failed = states.count("FAILED")
+    pending = states.count("PENDING") + states.count("RUNNING")
+    cancelled = states.count("CANCELLED")
+    if states and all(state == "APPROVED" for state in states):
+        status = "APPROVED"
+    elif states and all(state in {"APPROVED", "REJECTED"} for state in states):
+        status = "REVIEWED"
+    elif states and all(state in REVIEWABLE_STATES for state in states):
+        status = "REVIEW_REQUIRED"
+    elif failed and completed == 0 and pending == 0:
+        status = "FAILED"
+    elif cancelled and pending == 0 and completed + failed + cancelled == len(states):
+        status = "CANCELLED"
+    else:
+        status = "PARTIAL"
+    timestamp = now()
+    with studio.db.connect() as con:
+        con.execute(
+            """UPDATE inbetween_jobs
+               SET status=?, completed_frames=?, last_error=?, updated_at=?,
+                   completed_at=CASE WHEN ? IN ('REVIEW_REQUIRED','REVIEWED','APPROVED','FAILED','CANCELLED')
+                                     THEN ? ELSE completed_at END
+               WHERE id=?""",
+            (status, completed, last_error[:1000], timestamp, status, timestamp, job_id),
+        )
+    return _snapshot(studio, job_id)
+
+
+def create_inbetween_job(studio, shot_id: str, start_frame: int,
+                         end_frame: int, prompt: str) -> dict:
+    prompt = (prompt or "").strip()
+    if not prompt:
+        raise ValueError("An animation-direction prompt is required")
+    if len(prompt) > 6000:
+        raise ValueError("Prompt must not exceed 6000 characters")
+    try:
+        start_frame, end_frame = int(start_frame), int(end_frame)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("Frame numbers must be integers") from exc
+    shot = studio.db.one("SELECT * FROM shots WHERE id=?", (shot_id,))
+    if not shot:
+        raise ValueError("Shot not found")
+    control = _project_control(studio, shot["project_id"])
+    if control in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED", "FAILED"}:
+        raise PermissionError(f"Project is under control or unavailable: {control}")
+    if start_frame < shot["frame_start"] or end_frame > shot["frame_end"] or end_frame <= start_frame:
+        raise ValueError("Source keyframes must be an increasing range inside the shot")
+    total = end_frame - start_frame - 1
+    if total < 1:
+        raise ValueError("At least one in-between frame is required")
+    if total > MAX_INTERMEDIATE_FRAMES:
+        raise ValueError(
+            f"This job is limited to {MAX_INTERMEDIATE_FRAMES} generated frames; split the range"
+        )
+    start = studio.db.one(
+        "SELECT * FROM frames WHERE shot_id=? AND frame_no=?", (shot_id, start_frame)
+    )
+    end = studio.db.one(
+        "SELECT * FROM frames WHERE shot_id=? AND frame_no=?", (shot_id, end_frame)
+    )
+    if not start or not end:
+        raise ValueError("Both endpoint keyframes must already be registered in the shot")
+    start_path = Path(start["path"]).expanduser().resolve()
+    end_path = Path(end["path"]).expanduser().resolve()
+    if not start_path.is_file() or not end_path.is_file():
+        raise FileNotFoundError("An endpoint keyframe file is missing")
+    try:
+        start_size = image_dimensions(start_path)
+        end_size = image_dimensions(end_path)
+    except FrameBatchError as exc:
+        raise ValueError(f"Endpoint keyframe image validation failed: {exc}") from exc
+    if start_size != end_size:
+        raise ValueError("Endpoint keyframes must have identical canvas dimensions")
+
+    job_id = uid("ibj")
+    project_root = (
+        studio.root / studio.config["projects_dir"] / shot["project_id"]
+    ).resolve()
+    output_dir = (
+        project_root / "shots" / shot_id / "inbetween" / job_id
+    ).resolve()
+    if not _inside(output_dir, project_root):
+        raise InbetweenError("Resolved output directory is outside the project workspace")
+    timestamp = now()
+    output_dir.mkdir(parents=True, exist_ok=False)
+    try:
+        with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            con.execute(
+                """INSERT INTO inbetween_jobs
+                (id,project_id,shot_id,start_frame,end_frame,
+                 source_start_path,source_start_sha256,source_end_path,source_end_sha256,
+                 output_dir,prompt,status,total_frames,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (job_id, shot["project_id"], shot_id, start_frame, end_frame,
+                 str(start_path), sha256_file(start_path), str(end_path), sha256_file(end_path),
+                 str(output_dir), prompt, "READY", total, timestamp, timestamp),
+            )
+            con.executemany(
+                """INSERT INTO inbetween_job_frames
+                (job_id,frame_no,status,created_at,updated_at) VALUES(?,?,'PENDING',?,?)""",
+                [(job_id, number, timestamp, timestamp)
+                 for number in range(start_frame + 1, end_frame)],
+            )
+    except Exception:
+        try:
+            output_dir.rmdir()
+        except OSError:
+            pass
+        raise
+    log_event(
+        studio.db, "ANIMATION", "user", "inbetween_job_created",
+        "inbetween_job", job_id,
+        {"shot_id": shot_id, "start_frame": start_frame, "end_frame": end_frame,
+         "total_frames": total, "source_start_sha256": sha256_file(start_path),
+         "source_end_sha256": sha256_file(end_path)},
+    )
+    return _snapshot(studio, job_id)
+
+
+def _make_frame_prompt(job: dict, frame_no: int) -> str:
+    span = job["end_frame"] - job["start_frame"]
+    numerator = frame_no - job["start_frame"]
+    fraction = numerator / span
+    return (
+        "Create exactly ONE intermediate hand-drawn animation frame between the two "
+        "provided reference keyframes. The first reference is the earlier pose and the "
+        "second reference is the later pose. Generate the missing pose at temporal "
+        f"position {numerator}/{span} ({fraction:.6f}) from the first keyframe. "
+        "Preserve the same character identity, facial features, anatomy, clothing, "
+        "line quality, palette, lighting, background, camera, scale and composition. "
+        "Continue the movement naturally and consistently; do not create a contact sheet, "
+        "split panel, storyboard, labels, text, border or multiple frames. "
+        "Respect the following animation direction: "
+        + job["prompt"]
+    )
+
+
+def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dict:
+    if max_frames is not None and (int(max_frames) < 1 or int(max_frames) > MAX_INTERMEDIATE_FRAMES):
+        raise ValueError(f"max_frames must be between 1 and {MAX_INTERMEDIATE_FRAMES}")
+    initial = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+    if not initial:
+        raise ValueError("In-between job not found")
+    output_dir = _job_directory(studio, initial)
+    with _job_lock(output_dir / ".runner.lock"):
+        job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+        if job["status"] in FINAL_JOB_STATES:
+            raise InbetweenError(f"Job is already final: {job['status']}")
+        if job["cancel_requested"]:
+            with studio.db.connect() as con:
+                con.execute(
+                    "UPDATE inbetween_jobs SET status='CANCELLED',updated_at=? WHERE id=?",
+                    (now(), job_id),
+                )
+                con.execute(
+                    "UPDATE inbetween_job_frames SET status='CANCELLED',updated_at=? "
+                    "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
+                    (now(), job_id),
+                )
+            return _snapshot(studio, job_id)
+
+        control = _project_control(studio, job["project_id"])
+        if control in {"PAUSED", "USER_OVERRIDE"}:
+            with studio.db.connect() as con:
+                con.execute(
+                    "UPDATE inbetween_jobs SET status='PAUSED',updated_at=? WHERE id=?",
+                    (now(), job_id),
+                )
+            return _snapshot(studio, job_id)
+        if control in {"CANCELLED", "BLOCKED", "FAILED", "MISSING"}:
+            raise PermissionError(f"Project cannot run in-between generation: {control}")
+
+        image_config = studio.config.get("image_generation", {})
+        provider = build_image_provider(studio.config)
+        try:
+            _check_source_snapshot(job)
+        except InbetweenError as exc:
+            with studio.db.connect() as con:
+                con.execute(
+                    "UPDATE inbetween_jobs SET status='BLOCKED',last_error=?,updated_at=? WHERE id=?",
+                    (str(exc), now(), job_id),
+                )
+            log_event(studio.db, "ANIMATION", "system", "inbetween_source_changed",
+                      "inbetween_job", job_id, {"error": str(exc)})
+            raise
+
+        with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current = con.execute(
+                "SELECT status,cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,)
+            ).fetchone()
+            if current["cancel_requested"]:
+                con.execute(
+                    "UPDATE inbetween_jobs SET status='CANCELLED',updated_at=? WHERE id=?",
+                    (now(), job_id),
+                )
+                con.execute(
+                    "UPDATE inbetween_job_frames SET status='CANCELLED',updated_at=? "
+                    "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
+                    (now(), job_id),
+                )
+                return _snapshot(studio, job_id)
+            # Acquiring the OS lock proves any persisted RUNNING checkpoint is stale.
+            con.execute(
+                "UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=? "
+                "WHERE job_id=? AND status='RUNNING'",
+                (now(), job_id),
+            )
+            con.execute(
+                """UPDATE inbetween_jobs SET status='RUNNING',provider=?,model=?,
+                   started_at=CASE WHEN started_at='' THEN ? ELSE started_at END,
+                   last_error='',updated_at=? WHERE id=?""",
+                ("openai-compatible-image-edit", getattr(provider, "model", ""),
+                 now(), now(), job_id),
+            )
+
+        pending = studio.db.rows(
+            "SELECT * FROM inbetween_job_frames WHERE job_id=? AND status='PENDING' ORDER BY frame_no",
+            (job_id,),
+        )
+        limit = len(pending) if max_frames is None else min(len(pending), int(max_frames))
+        last_error = ""
+        for checkpoint in pending[:limit]:
+            control = _project_control(studio, job["project_id"])
+            current_job = studio.db.one(
+                "SELECT cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,)
+            )
+            if current_job["cancel_requested"]:
+                with studio.db.connect() as con:
+                    con.execute(
+                        "UPDATE inbetween_jobs SET status='CANCELLED',updated_at=? WHERE id=?",
+                        (now(), job_id),
+                    )
+                    con.execute(
+                        "UPDATE inbetween_job_frames SET status='CANCELLED',updated_at=? "
+                        "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
+                        (now(), job_id),
+                    )
+                break
+            if control in {"PAUSED", "USER_OVERRIDE"}:
+                with studio.db.connect() as con:
+                    con.execute(
+                        "UPDATE inbetween_job_frames SET status='PENDING',updated_at=? "
+                        "WHERE job_id=? AND status='RUNNING'",
+                        (now(), job_id),
+                    )
+                    con.execute(
+                        "UPDATE inbetween_jobs SET status='PAUSED',updated_at=? WHERE id=?",
+                        (now(), job_id),
+                    )
+                break
+            if control in {"CANCELLED", "BLOCKED", "FAILED", "MISSING"}:
+                last_error = f"Project control changed to {control}"
+                break
+
+            with studio.db.connect() as con:
+                con.execute("BEGIN IMMEDIATE")
+                current = con.execute(
+                    "SELECT status FROM inbetween_job_frames WHERE job_id=? AND frame_no=?",
+                    (job_id, checkpoint["frame_no"]),
+                ).fetchone()
+                if not current or current["status"] != "PENDING":
+                    continue
+                con.execute(
+                    """UPDATE inbetween_job_frames
+                       SET status='RUNNING',attempts=attempts+1,error='',updated_at=?
+                       WHERE job_id=? AND frame_no=? AND status='PENDING'""",
+                    (now(), job_id, checkpoint["frame_no"]),
+                )
+                claimed = con.execute(
+                    "SELECT attempts FROM inbetween_job_frames WHERE job_id=? AND frame_no=?",
+                    (job_id, checkpoint["frame_no"]),
+                ).fetchone()
+                attempt = claimed["attempts"]
+
+            try:
+                generated = provider.generate_image(
+                    _make_frame_prompt(job, checkpoint["frame_no"]),
+                    [job["source_start_path"], job["source_end_path"]],
+                    image_config,
+                )
+                current_job = studio.db.one(
+                    "SELECT cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,)
+                )
+                control = _project_control(studio, job["project_id"])
+                if current_job["cancel_requested"] or control in {"PAUSED", "USER_OVERRIDE", "CANCELLED"}:
+                    with studio.db.connect() as con:
+                        con.execute(
+                            "UPDATE inbetween_job_frames SET status='PENDING',updated_at=? "
+                            "WHERE job_id=? AND frame_no=? AND status='RUNNING'",
+                            (now(), job_id, checkpoint["frame_no"]),
+                        )
+                    continue
+                extensions = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
+                extension = extensions.get(generated.mime_type)
+                if not extension:
+                    raise InbetweenError(f"Unsupported generated image MIME type: {generated.mime_type}")
+                output_path = output_dir / (
+                    f"frame_{checkpoint['frame_no']:06d}_attempt_{attempt}{extension}"
+                )
+                metadata_path = output_path.with_suffix(".json")
+                if output_path.exists() or metadata_path.exists():
+                    raise InbetweenError("Generated output path already exists; refusing to overwrite")
+                _atomic_write(output_path, generated.data)
+                try:
+                    width, height = image_dimensions(output_path)
+                    start_width, start_height = image_dimensions(job["source_start_path"])
+                    if (width, height) != (start_width, start_height):
+                        raise InbetweenError(
+                            f"Generated frame dimensions {(width, height)} do not match "
+                            f"keyframe canvas {(start_width, start_height)}"
+                        )
+                    output_hash = sha256_file(output_path)
+                    metadata = {
+                        "schema_version": 1,
+                        "job_id": job_id,
+                        "shot_id": job["shot_id"],
+                        "frame_no": checkpoint["frame_no"],
+                        "source_frames": {
+                            "start_frame": job["start_frame"],
+                            "start_sha256": job["source_start_sha256"],
+                            "end_frame": job["end_frame"],
+                            "end_sha256": job["source_end_sha256"],
+                        },
+                        "temporal_position": {
+                            "numerator": checkpoint["frame_no"] - job["start_frame"],
+                            "denominator": job["end_frame"] - job["start_frame"],
+                        },
+                        "prompt": _make_frame_prompt(job, checkpoint["frame_no"]),
+                        "provider": generated.provider,
+                        "model": generated.model,
+                        "request_id": generated.request_id,
+                        "revised_prompt": generated.revised_prompt,
+                        "output_path": str(output_path),
+                        "output_sha256": output_hash,
+                        "width": width,
+                        "height": height,
+                        "generated_at": now(),
+                        "review_status": "PENDING_HUMAN_REVIEW",
+                    }
+                    _atomic_write(
+                        metadata_path,
+                        json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8"),
+                    )
+                except Exception:
+                    if output_path.exists():
+                        output_path.unlink()
+                    raise
+                with studio.db.connect() as con:
+                    con.execute("BEGIN IMMEDIATE")
+                    con.execute(
+                        """UPDATE inbetween_job_frames SET status='GENERATED_REVIEW',
+                           output_path=?,output_sha256=?,metadata_path=?,error='',updated_at=?
+                           WHERE job_id=? AND frame_no=? AND status='RUNNING'""",
+                        (str(output_path), output_hash, str(metadata_path), now(),
+                         job_id, checkpoint["frame_no"]),
+                    )
+                log_event(
+                    studio.db, "ANIMATION", "provider", "inbetween_frame_generated",
+                    "inbetween_job", job_id,
+                    {"frame_no": checkpoint["frame_no"], "model": generated.model,
+                     "request_id": generated.request_id, "output_sha256": output_hash},
+                )
+            except Exception as exc:
+                last_error = f"{type(exc).__name__}: {exc}"[:1000]
+                with studio.db.connect() as con:
+                    con.execute(
+                        """UPDATE inbetween_job_frames SET status='FAILED',error=?,updated_at=?
+                           WHERE job_id=? AND frame_no=? AND status='RUNNING'""",
+                        (last_error, now(), job_id, checkpoint["frame_no"]),
+                    )
+                    con.execute(
+                        "UPDATE inbetween_jobs SET last_error=?,updated_at=? WHERE id=?",
+                        (last_error, now(), job_id),
+                    )
+                log_event(studio.db, "ANIMATION", "provider", "inbetween_frame_failed",
+                          "inbetween_job", job_id,
+                          {"frame_no": checkpoint["frame_no"], "error": last_error})
+                break
+
+        latest = studio.db.one("SELECT status,cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,))
+        if latest["status"] not in {"CANCELLED", "PAUSED"}:
+            control = _project_control(studio, job["project_id"])
+            if control in {"PAUSED", "USER_OVERRIDE"}:
+                with studio.db.connect() as con:
+                    con.execute(
+                        "UPDATE inbetween_job_frames SET status='PENDING',updated_at=? "
+                        "WHERE job_id=? AND status='RUNNING'", (now(), job_id)
+                    )
+                    con.execute(
+                        "UPDATE inbetween_jobs SET status='PAUSED',updated_at=? WHERE id=?",
+                        (now(), job_id),
+                    )
+            elif latest["cancel_requested"] or control == "CANCELLED":
+                with studio.db.connect() as con:
+                    con.execute(
+                        "UPDATE inbetween_jobs SET status='CANCELLED',updated_at=? WHERE id=?",
+                        (now(), job_id),
+                    )
+                    con.execute(
+                        "UPDATE inbetween_job_frames SET status='CANCELLED',updated_at=? "
+                        "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
+                        (now(), job_id),
+                    )
+            else:
+                return _refresh_job_state(studio, job_id, last_error)
+        return _snapshot(studio, job_id)
+
+
+def retry_inbetween_job(studio, job_id: str, frame_no: int | None = None) -> dict:
+    job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+    if not job:
+        raise ValueError("In-between job not found")
+    output_dir = _job_directory(studio, job)
+    with _job_lock(output_dir / ".runner.lock"):
+        job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+        if job["status"] in FINAL_JOB_STATES or job["status"] == "BLOCKED":
+            raise InbetweenError(f"Cannot retry a job in state {job['status']}")
+        if _project_control(studio, job["project_id"]) in {"PAUSED", "USER_OVERRIDE", "CANCELLED"}:
+            raise PermissionError("Project control state prevents retry")
+        with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            con.execute(
+                "UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=? "
+                "WHERE job_id=? AND status='RUNNING'",
+                (now(), job_id),
+            )
+            if frame_no is None:
+                cur = con.execute(
+                    """UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=?
+                       WHERE job_id=? AND status='FAILED'""",
+                    (now(), job_id),
+                )
+            else:
+                cur = con.execute(
+                    """UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=?
+                       WHERE job_id=? AND frame_no=? AND status='FAILED'""",
+                    (now(), job_id, int(frame_no)),
+                )
+            if not cur.rowcount:
+                raise InbetweenError("No failed frame checkpoint matched the retry request")
+            con.execute(
+                "UPDATE inbetween_jobs SET status='PARTIAL',cancel_requested=0,last_error='',updated_at=? WHERE id=?",
+                (now(), job_id),
+            )
+    log_event(studio.db, "ANIMATION", "user", "inbetween_retry_requested",
+              "inbetween_job", job_id, {"frame_no": frame_no})
+    return _snapshot(studio, job_id)
+
+
+def cancel_inbetween_job(studio, job_id: str) -> dict:
+    job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+    if not job:
+        raise ValueError("In-between job not found")
+    with studio.db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        current = con.execute(
+            "SELECT status FROM inbetween_jobs WHERE id=?", (job_id,)
+        ).fetchone()
+        if current["status"] in FINAL_JOB_STATES:
+            raise InbetweenError(f"Job is already final: {current['status']}")
+        if current["status"] == "RUNNING":
+            con.execute(
+                "UPDATE inbetween_jobs SET cancel_requested=1,updated_at=? WHERE id=?",
+                (now(), job_id),
+            )
+        else:
+            con.execute(
+                "UPDATE inbetween_jobs SET status='CANCELLED',cancel_requested=1,updated_at=? WHERE id=?",
+                (now(), job_id),
+            )
+            con.execute(
+                "UPDATE inbetween_job_frames SET status='CANCELLED',updated_at=? "
+                "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
+                (now(), job_id),
+            )
+    log_event(studio.db, "ANIMATION", "user", "inbetween_cancel_requested",
+              "inbetween_job", job_id, {})
+    return _snapshot(studio, job_id)
+
+
+def approve_inbetween_frame(studio, job_id: str, frame_no: int) -> dict:
+    job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+    if not job:
+        raise ValueError("In-between job not found")
+    if job["status"] in {"RUNNING", "CANCELLED", "BLOCKED"}:
+        raise InbetweenError(f"Cannot approve a frame while job is {job['status']}")
+    if _project_control(studio, job["project_id"]) in {"PAUSED", "USER_OVERRIDE", "CANCELLED"}:
+        raise PermissionError("Project control state prevents approval")
+    _check_source_snapshot(job)
+    checkpoint = studio.db.one(
+        "SELECT * FROM inbetween_job_frames WHERE job_id=? AND frame_no=?",
+        (job_id, int(frame_no)),
+    )
+    if not checkpoint or checkpoint["status"] != "GENERATED_REVIEW":
+        raise InbetweenError("Only generated frames awaiting review can be approved")
+    output_path = Path(checkpoint["output_path"]).expanduser().resolve()
+    if not output_path.is_file() or sha256_file(output_path) != checkpoint["output_sha256"]:
+        raise InbetweenError("Generated frame is missing or its SHA-256 has changed")
+    try:
+        width, height = image_dimensions(output_path)
+    except FrameBatchError as exc:
+        raise InbetweenError(f"Generated frame is no longer a valid image: {exc}") from exc
+
+    asset_id, frame_id, timestamp = uid("ast"), uid("frm"), now()
+    with studio.db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        live_job = con.execute(
+            "SELECT status,project_id FROM inbetween_jobs WHERE id=?", (job_id,)
+        ).fetchone()
+        live_frame = con.execute(
+            "SELECT status,output_path,output_sha256 FROM inbetween_job_frames "
+            "WHERE job_id=? AND frame_no=?", (job_id, int(frame_no))
+        ).fetchone()
+        project = con.execute(
+            "SELECT status FROM projects WHERE id=?", (job["project_id"],)
+        ).fetchone()
+        existing = con.execute(
+            "SELECT id FROM frames WHERE shot_id=? AND frame_no=?",
+            (job["shot_id"], int(frame_no)),
+        ).fetchone()
+        if not live_job or live_job["status"] in {"RUNNING", "CANCELLED", "BLOCKED"}:
+            raise InbetweenError("Job state changed before frame approval")
+        if not project or project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED"}:
+            raise PermissionError("Project control state changed before approval")
+        if not live_frame or live_frame["status"] != "GENERATED_REVIEW":
+            raise InbetweenError("Frame review state changed; reload the job")
+        if live_frame["output_path"] != str(output_path) or live_frame["output_sha256"] != checkpoint["output_sha256"]:
+            raise InbetweenError("Frame output metadata changed; reload the job")
+        if existing:
+            raise InbetweenError("A frame is already registered at this shot/frame number")
+        con.execute(
+            """INSERT INTO assets
+            (id,project_id,shot_id,kind,path,version,status,locked,sha256,notes,created_at,updated_at)
+            VALUES(?,?,?,?,?,1,'AI_DRAFT',0,?,?,?,?)""",
+            (asset_id, job["project_id"], job["shot_id"], "FRAME", str(output_path),
+             checkpoint["output_sha256"],
+             json.dumps({"generated_by": "inbetween", "job_id": job_id,
+                         "frame_no": int(frame_no)}, ensure_ascii=False),
+             timestamp, timestamp),
+        )
+        con.execute(
+            """INSERT INTO asset_versions
+            (asset_id,version,path,sha256,change_reason,created_at)
+            VALUES(?,1,?,?,? ,?)""",
+            (asset_id, str(output_path), checkpoint["output_sha256"],
+             f"Approved AI in-between frame from job {job_id}", timestamp),
+        )
+        con.execute(
+            """INSERT INTO frames
+            (id,shot_id,frame_no,path,width,height,status,asset_id,created_at)
+            VALUES(?,?,?,?,?,?,'AI_DRAFT',?,?)""",
+            (frame_id, job["shot_id"], int(frame_no), str(output_path),
+             width, height, asset_id, timestamp),
+        )
+        con.execute(
+            """UPDATE inbetween_job_frames SET status='APPROVED',review_note='Approved by user',
+               updated_at=? WHERE job_id=? AND frame_no=?""",
+            (timestamp, job_id, int(frame_no)),
+        )
+    result = _refresh_job_state(studio, job_id)
+    log_event(
+        studio.db, "ANIMATION", "user", "inbetween_frame_approved",
+        "inbetween_job", job_id,
+        {"frame_no": int(frame_no), "asset_id": asset_id, "frame_id": frame_id,
+         "output_sha256": checkpoint["output_sha256"]},
+    )
+    return result
+
+
+def reject_inbetween_frame(studio, job_id: str, frame_no: int, reason: str) -> dict:
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValueError("A rejection reason is required")
+    if len(reason) > 2000:
+        raise ValueError("Rejection reason must not exceed 2000 characters")
+    job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+    if not job:
+        raise ValueError("In-between job not found")
+    if job["status"] in {"RUNNING", "CANCELLED", "BLOCKED"}:
+        raise InbetweenError(f"Cannot review a frame while job is {job['status']}")
+    with studio.db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        project = con.execute(
+            "SELECT status FROM projects WHERE id=?", (job["project_id"],)
+        ).fetchone()
+        if not project or project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED"}:
+            raise PermissionError("Project control state prevents review")
+        cur = con.execute(
+            """UPDATE inbetween_job_frames
+               SET status='REJECTED',review_note=?,updated_at=?
+               WHERE job_id=? AND frame_no=? AND status='GENERATED_REVIEW'""",
+            (reason, now(), job_id, int(frame_no)),
+        )
+        if not cur.rowcount:
+            raise InbetweenError("Only generated frames awaiting review can be rejected")
+    result = _refresh_job_state(studio, job_id)
+    log_event(studio.db, "ANIMATION", "user", "inbetween_frame_rejected",
+              "inbetween_job", job_id, {"frame_no": int(frame_no), "reason": reason})
+    return result
+
+
+def get_inbetween_job(studio, job_id: str) -> dict:
+    return _snapshot(studio, job_id)
