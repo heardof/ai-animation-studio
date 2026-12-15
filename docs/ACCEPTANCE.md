@@ -346,8 +346,8 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Post-merge main push CI and real HTTP/CDN integration remain separate verification tasks.
 
 
-## V0.2.7 LLM Provider redirect hardening — PR #10 pending
+## V0.2.7 LLM Provider redirect hardening — PR #11 pending
 - [x] Text LLM authenticated `/chat/completions` requests use a redirect-rejecting transport helper.
 - [x] Regression coverage checks the helper request contract and fail-closed redirect handler behavior.
-- [ ] Final PR #10 head must pass Ubuntu/Windows × Python 3.10/3.12.
+- [ ] Final PR #11 head must pass Ubuntu/Windows × Python 3.10/3.12.
 - [ ] Controlled live HTTP redirect and authorized LLM endpoint acceptance remains unperformed.
