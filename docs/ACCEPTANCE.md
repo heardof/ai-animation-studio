@@ -704,3 +704,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Validate sidecar compatibility with an authorized external pose estimator or animator annotation export.
 - [ ] Calibrate thresholds on real animation with fast motion, occlusion, intentional pose changes and camera movement.
 - [ ] No built-in pose estimation or semantic action recognition is included in this slice.
+
+
+## V0.3.9 — pose/keypoint sidecar continuity audit (PR #39 merged)
+
+- [x] PR #39 squash-merged to main (`b0711e3a3e6732362bc821a8c2228f2efa7d14fd`).
+- [x] PR-head CI run `49482906787`: Ubuntu Python 3.10 285 passed/1 skipped; Ubuntu Python 3.12 285 passed/1 skipped; Windows Python 3.10 286 passed; Windows Python 3.12 286 passed.
+- [x] Strict bounded JSON sidecar validation and frame SHA-256 binding.
+- [x] Adjacent-frame discontinuity and three-frame jitter candidates persisted to the human-review queue; deterministic repeat de-duplication.
+- [ ] Verify compatibility with an authorized external pose estimator or animator annotation export on real project frames.
+- [ ] Calibrate thresholds against real animation, including fast motion, occlusion, camera movement and intentional pose changes.
+- [ ] Post-merge main push CI after the final documentation commit must pass all four matrix jobs.
+- [ ] No built-in pose estimation or semantic action recognition is included in this release slice.
