@@ -772,3 +772,16 @@ aianim --root ./workspace continuity-profile-apply PROFILE_ID TARGET_SHOT_ID --r
 ```
 
 配置仅复用已批准的项目内参考资产；跨项目应用、草稿资产、类别/用途不匹配会被拒绝。应用可重复执行，已绑定项不会重复创建。该功能不推断角色身份，也不自动判断不同镜头中的构图、动作或角色外观是否正确。
+
+
+### V0.4.1 — 参考配置应用预览（开发中）
+
+正式应用连续性参考配置前，可先查看只读变更预览：
+
+```bash
+aianim --root ./workspace continuity-profile-preview PROFILE_ID TARGET_SHOT_ID
+# 查看允许替换主参考时的预览（不会实际修改）
+aianim --root ./workspace continuity-profile-preview PROFILE_ID TARGET_SHOT_ID --replace-primary
+```
+
+预览列出待新增、待提升主参考、已存在、已归档/不可用项目和主参考冲突；不会写入 Shot 绑定或审计事件。确认预览后，再显式执行 `continuity-profile-apply`。
