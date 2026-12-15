@@ -180,12 +180,12 @@ def quality_review_history(studio, finding_id: str) -> list[dict]:
 
 
 def create_visual_quality_review(studio, shot_id: str, threshold: float = 0.22,
-                                 max_frames: int = 500):
+                                 max_frames: int = 500, provider=None):
     """Persist read-only visual descriptor candidates for human review."""
     from .visual_descriptors import audit_shot_reference_similarity
 
     report = audit_shot_reference_similarity(
-        studio, shot_id, threshold=threshold, max_frames=max_frames
+        studio, shot_id, threshold=threshold, max_frames=max_frames, provider=provider
     )
     created = []
     with studio.db.connect() as con:
