@@ -16,6 +16,7 @@ from .reference_assets import add_reference_asset, list_reference_assets, set_re
 from .shot_references import bind_shot_reference, unbind_shot_reference, set_primary_shot_reference, get_shot_references, build_shot_reference_manifest
 from .image_inspection import inspect_images, validate_images
 from .continuity import audit_shot_continuity
+from .quality_review import create_quality_review, list_quality_reviews, review_quality_finding, quality_review_history
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
@@ -98,6 +99,16 @@ def build_parser():
     sca=sub.add_parser("shot-continuity-audit",help="Read-only visual similarity and abrupt-change audit for registered Shot frames")
     sca.add_argument("shot_id"); sca.add_argument("--duplicate-distance",type=int,default=2)
     sca.add_argument("--abrupt-threshold",type=float,default=0.40)
+    qrc=sub.add_parser("quality-review-create",help="Create human-review candidates from the read-only Shot continuity audit")
+    qrc.add_argument("shot_id"); qrc.add_argument("--duplicate-distance",type=int,default=2)
+    qrc.add_argument("--abrupt-threshold",type=float,default=0.40)
+    qrl=sub.add_parser("quality-review-list",help="List persistent animation quality review findings")
+    qrl.add_argument("--shot-id"); qrl.add_argument("--status",choices=["OPEN","ACCEPTED","REJECTED","RESOLVED","WAIVED"])
+    qrv=sub.add_parser("quality-review-decide",help="Record a human decision for an OPEN finding")
+    qrv.add_argument("finding_id"); qrv.add_argument("decision",choices=["ACCEPTED","REJECTED","RESOLVED","WAIVED"])
+    qrv.add_argument("--reviewer",required=True); qrv.add_argument("--note",default="")
+    qrh=sub.add_parser("quality-review-history",help="Show the append-only review decision history")
+    qrh.add_argument("finding_id")
     bi=sub.add_parser("frame-batch-inspect",help="Validate a numbered raster image sequence without importing")
     bi.add_argument("files",nargs="+"); bi.add_argument("--start",type=int); bi.add_argument("--end",type=int)
     fii=sub.add_parser("frame-image-inspect",help="Inspect image dimensions, color mode, bit depth, alpha and ICC profile")
@@ -247,6 +258,14 @@ def main(argv=None):
     elif cmd=="frame-check": out=s.frame_manifest(args.shot_id)
     elif cmd=="shot-continuity-audit":
         out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold)
+    elif cmd=="quality-review-create":
+        out=create_quality_review(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold)
+    elif cmd=="quality-review-list":
+        out=list_quality_reviews(s,args.shot_id,args.status)
+    elif cmd=="quality-review-decide":
+        out=review_quality_finding(s,args.finding_id,args.decision,args.reviewer,args.note)
+    elif cmd=="quality-review-history":
+        out=quality_review_history(s,args.finding_id)
     elif cmd=="quality": out=s.quality_report(args.project_id)
     elif cmd=="defect-add": out=s.add_defect(args.project_id,args.severity,args.category,args.description,args.shot_id,args.frame_no)
     elif cmd=="logs": out=s.events()
