@@ -596,3 +596,13 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Detector remains read-only and makes no approval decision.
 - [ ] Post-merge main push run `49469117480` verification.
 - [ ] Calibrate on real footage, including intentional flashes, localized flicker, color-only instability and exposure changes.
+
+
+## V0.3.5 — color drift and localized flicker
+
+- [x] Add frame-wide chroma drift candidates from sampled RGB channel means with neutral-gray component removed.
+- [x] Add 4×4 local luminance spike detection over three consecutive frames.
+- [x] Persist both candidate types in the human review queue; keep detection read-only.
+- [x] Add configurable thresholds and validation tests.
+- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI before merge.
+- [ ] Validate on real animation footage with intentional palette shifts, local effects, moving objects and occlusion.
