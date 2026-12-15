@@ -1,4 +1,4 @@
-## 当前开发状态 — V0.3.8 场景/环境参考连续性审查（PR #35 已合并）
+## 当前开发状态 — V0.3.9 姿势关键点偏差候选（开发中）
 
 - [x] V0.3.7 PR #33 已 squash 合并，merge SHA：d21c26bc3e839a31c9be45090a3481f08e5e8786；PR-head run 49475425120 四项全绿。
 - [x] V0.3.7 合并后 main push run 49476277486 四项全绿。
@@ -10,9 +10,19 @@
 - [x] 排除 ARCHIVED / 非 APPROVED 参考；候选保留 reference usage 和资产/描述器来源证据，仍只进入人工审核、不修改帧。
 - [x] 增加环境参考检测、归档排除、主参考优先和审核去重测试。
 - [x] Windows 500-frame 合成 FrameOps 性能测试在初始 CI 偶发超过 60s（实测 66.22s）；将 Windows CI 回归上限调整为 90s，最终全套测试通过。该值是 CI 测试容差，不是生产性能承诺。
-- [ ] PR #35 合并后的 main push run 49478905320 尚待独立确认。
+- [x] PR #35 合并后的 main push run 49478905320 已启动；Ubuntu Python 3.10/3.12 已通过，Windows Python 3.10/3.12 当时仍在运行，后续需确认最终状态。
 - [ ] 真实动画素材校准：场景变化、镜头移动、光照、天气、遮挡、景深及有意背景切换；当前只是颜色/粗布局差异，不理解场景语义。
-- [ ] 后续：姿势/keypoint 比较、GUI 审核面板、FrameOps 返工联动、Krita/OpenToonz 实机工作流；真实视觉模型语义质量仍需人工验收。
+- [x] V0.3.9 已启动：新增 PoseKeypointProvider 协议、JSON sidecar 输入适配、关键点 schema 校验与只读偏差候选。
+- [ ] V0.3.9：补充 CLI、质量审核持久化、异常输入/去重/跨平台 CI 验证。
+- [ ] 后续：GUI 审核面板、FrameOps 返工联动、Krita/OpenToonz 实机工作流；真实姿态模型语义质量仍需人工验收。
+
+## V0.3.9 开发记录 — PoseKeypointProvider（PR 待创建）
+
+- [x] 新增可替换 PoseKeypointProvider 协议；输出必须包含 schema_version/provider/model/keypoints。
+- [x] 关键点名称唯一；x/y finite 且归一化到 0–1；confidence 可选且限制在 0–1；关键点数限制 3–128。
+- [x] 内置 JSON sidecar provider 仅读取帧旁的 .pose.json，限制 1 MiB，不下载模型、不联网、不上传图像。
+- [x] 同一 Shot 以跨帧关键点均值作为基线，生成 POSSIBLE_POSE_DEVIATION 候选；只读、人工复核。
+- [ ] 运行完整 Ubuntu/Windows × Python 3.10/3.12 CI；校验真实模型与真实素材仍属手工验收。
 
 ## 已完成版本基线 — V0.3.7 HTTP Visual Embedding Provider（PR #33 已合并）
 
