@@ -446,6 +446,7 @@ def create_opentoonz_import_package(
     dimensions = set()
     source_rows = []
     source_asset_snapshots = {}
+    items_by_frame_no = {int(item["frame_no"]): item for item in items}
     for item in items:
         source = Path(item.get("project_path") or "").expanduser().resolve()
         if not _within(source, studio_project_root):
@@ -522,7 +523,7 @@ def create_opentoonz_import_package(
                 "width": width,
                 "height": height,
                 "source_filename": source.name,
-                "provenance": item.get("provenance", {}),
+                "provenance": items_by_frame_no[frame_no].get("provenance", {}),
             })
 
         package_manifest = {
