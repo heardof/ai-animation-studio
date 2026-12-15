@@ -778,3 +778,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] CLI 与自动化测试已添加。
 - [ ] Ubuntu / Windows × Python 3.10 / 3.12 四格 CI 全绿。
 - [ ] 真实项目手工验收；不恢复历史资产文件、不回滚 Shot 绑定。
+
+
+
+## V0.5.0 — continuity profile optimistic concurrency
+
+- [x] Reuse append-only profile revision number as the caller's expected-version token; no schema migration required.
+- [x] Check the expected revision inside the SQLite write transaction before add/remove/restore mutation.
+- [x] Reject stale writes without partially changing the profile.
+- [x] Expose `--expected-revision` on add/remove/restore CLI commands while preserving legacy behavior when omitted.
+- [x] Add tests for guarded success, stale conflict rejection, unchanged profile references and invalid tokens.
+- [ ] Pass final Ubuntu/Windows × Python 3.10/3.12 PR CI.
+- [ ] Validate two-operator edit conflicts in a representative shared workspace.
+- [ ] Confirm a stale writer receives a conflict and can reload/reconcile without automatic replay.

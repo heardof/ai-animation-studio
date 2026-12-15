@@ -1,4 +1,4 @@
-# 当前开发状态 — V0.4.2 连续性配置版本化（开发中）
+# 当前开发状态 — V0.5.0 连续性配置并发写入保护（开发中）
 
 - [x] V0.4.1 PR #41 已 squash 合并至 main；本阶段从 main 创建分支 `feat/v0.4.2-continuity-profile-revisions`。
 - [x] 新增 `continuity_profile_revisions`，保存配置创建、参考添加/移除，以及引用资产归档/修订时的不可变 JSON 快照、递增版本号、变更原因、时间和 SHA-256。配置创建/编辑以及资产归档/修订与对应快照均在同一 SQLite 事务中提交，避免状态变化成功而历史快照遗漏。
@@ -1155,3 +1155,22 @@
 - [x] 新增测试覆盖成功恢复、追加历史记录、旧 revision 保持可读、资产版本/审批失效时原子拒绝，以及 CLI 参数。
 - [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 四项全绿后合并。
 - [ ] 真实项目手工验证历史配置回放与审批流程；该功能不恢复历史资产文件本身，也不回滚 Shot 绑定。
+
+
+
+## V0.5.0 — 连续性配置乐观并发控制（实现中）
+
+### 目标
+避免两个操作者基于同一旧版 profile 同时编辑时，后提交者静默覆盖或基于过期状态执行历史恢复。采用现有 append-only revision 作为并发令牌，不增加数据库表或迁移。
+
+### 已实现
+- [x] 新增 expected_revision 校验：在 SQLite `BEGIN IMMEDIATE` 写事务内读取当前最大 revision，并与调用方提交的期望版本比较。
+- [x] profile 添加参考、移除参考、历史版本恢复均支持 expected_revision；版本不匹配时在任何业务写入前抛出明确冲突错误。
+- [x] CLI 为 add/remove/restore 提供 `--expected-revision`；省略时保留旧版 CLI/API 兼容行为。
+- [x] 新增自动化测试覆盖成功的带版本写入、过期版本 add/remove/restore 拒绝、拒绝后 profile 引用集合不变，以及 bool/非整数/非正数版本参数拒绝。
+- [ ] 完成代码审查并通过 Ubuntu/Windows × Python 3.10/3.12 PR CI。
+- [ ] 补充真实多操作者并发验收；SQLite 锁与版本冲突行为在代表性共享工作区验证。
+- [ ] V0.5.0 完成后更新本文件、TEST-REPORT、ACCEPTANCE、README 和包版本；四格 CI 全绿后 squash merge。
+
+### 使用约定
+先运行 `continuity-profile-history PROFILE_ID` 读取最新 revision，再在写操作中传入 `--expected-revision N`。若返回 Stale continuity profile revision，先重新读取历史和当前 profile，再由操作者决定如何重试；程序不会自动重放用户编辑。

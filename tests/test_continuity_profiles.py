@@ -415,7 +415,7 @@ def test_restore_profile_revision_creates_a_new_revision_without_rewriting_histo
     remove_continuity_profile_reference(studio, profile["id"], hero["id"])
     before_count = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
 
-    result = restore_continuity_profile_revision(studio, profile["id"], source_revision)
+    result = restore_continuity_profile_revision(studio, profile["id"], source_revision, expected_revision=before_count)
     assert result["status"] == "RESTORED"
     assert result["source_revision"] == source_revision
     assert result["new_revision"] == before_count + 1
@@ -455,6 +455,65 @@ def test_restore_rejects_stale_or_unapproved_historical_assets_atomically(tmp_pa
 
 
 def test_restore_cli_command_is_available():
-    args = build_parser().parse_args(["continuity-profile-restore", "profile-1", "3"])
+    args = build_parser().parse_args(["continuity-profile-restore", "profile-1", "3", "--expected-revision", "7"])
     assert args.command == "continuity-profile-restore"
     assert args.revision == 3
+    assert args.expected_revision == 7
+
+
+
+def test_profile_mutations_reject_stale_expected_revision_without_partial_change(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    hero = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero")
+    style = make_reference(studio, project["id"], tmp_path, "style", "Ink", b"ink")
+    profile = create_continuity_profile(studio, project["id"], "Concurrency")
+    current = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+
+    add_continuity_profile_reference(
+        studio, profile["id"], hero["id"], is_primary=True, expected_revision=current
+    )
+    after_add = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+    assert after_add == current + 1
+
+    with pytest.raises(ContinuityProfileError, match="Stale continuity profile revision"):
+        add_continuity_profile_reference(
+            studio, profile["id"], style["id"], expected_revision=current
+        )
+    assert [x["reference_asset_id"] for x in get_continuity_profile(studio, profile["id"])["references"]] == [hero["id"]]
+
+    with pytest.raises(ContinuityProfileError, match="Stale continuity profile revision"):
+        remove_continuity_profile_reference(
+            studio, profile["id"], hero["id"], expected_revision=current
+        )
+    assert [x["reference_asset_id"] for x in get_continuity_profile(studio, profile["id"])["references"]] == [hero["id"]]
+
+    with pytest.raises(ContinuityProfileError, match="Stale continuity profile revision"):
+        restore_continuity_profile_revision(
+            studio, profile["id"], 1, expected_revision=current
+        )
+    assert [x["reference_asset_id"] for x in get_continuity_profile(studio, profile["id"])["references"]] == [hero["id"]]
+
+    remove_continuity_profile_reference(
+        studio, profile["id"], hero["id"], expected_revision=after_add
+    )
+    after_remove = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+    assert get_continuity_profile(studio, profile["id"])["references"] == []
+    with pytest.raises(ContinuityProfileError, match="Stale continuity profile revision"):
+        restore_continuity_profile_revision(
+            studio, profile["id"], 1, expected_revision=after_add
+        )
+    restored = restore_continuity_profile_revision(
+        studio, profile["id"], 1, expected_revision=after_remove
+    )
+    assert restored["status"] == "RESTORED"
+
+
+def test_profile_mutation_expected_revision_validation(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    hero = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero")
+    profile = create_continuity_profile(studio, project["id"], "Revision validation")
+    for invalid in (True, 0, -1, "1"):
+        with pytest.raises(ContinuityProfileError, match="expected_revision"):
+            add_continuity_profile_reference(
+                studio, profile["id"], hero["id"], expected_revision=invalid
+            )

@@ -19,6 +19,23 @@ def _profile(studio, profile_id):
     return row
 
 
+def _assert_expected_profile_revision(connection, profile_id, expected_revision):
+    """Reject a stale caller before mutating a profile (optimistic concurrency)."""
+    if expected_revision is None:
+        return
+    if isinstance(expected_revision, bool) or not isinstance(expected_revision, int) or expected_revision < 1:
+        raise ContinuityProfileError("expected_revision must be a positive integer")
+    current = connection.execute(
+        "SELECT COALESCE(MAX(revision),0) FROM continuity_profile_revisions WHERE profile_id=?",
+        (profile_id,),
+    ).fetchone()[0]
+    if current != expected_revision:
+        raise ContinuityProfileError(
+            "Stale continuity profile revision: expected %s, current is %s; reload history and retry"
+            % (expected_revision, current)
+        )
+
+
 def _record_profile_revision(studio, profile_id, reason, connection=None):
     """Persist a deterministic, immutable snapshot of the profile's current state.
 
@@ -152,7 +169,7 @@ def diff_continuity_profile_revisions(studio, profile_id, from_revision, to_revi
 
 
 
-def restore_continuity_profile_revision(studio, profile_id, revision):
+def restore_continuity_profile_revision(studio, profile_id, revision, expected_revision=None):
     """Restore a verified revision as a new current state; never rewrite history.
 
     Restore is all-or-nothing. Every referenced asset must still exist in the
@@ -198,6 +215,7 @@ def restore_continuity_profile_revision(studio, profile_id, revision):
     try:
         with studio.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
+            _assert_expected_profile_revision(con, profile_id, expected_revision)
             current = con.execute(
                 "SELECT * FROM continuity_profiles WHERE id=?", (profile_id,)
             ).fetchone()
@@ -310,7 +328,7 @@ def create_continuity_profile_from_shot(studio, shot_id, name, description=""):
 
 
 def add_continuity_profile_reference(studio, profile_id, asset_id, usage=None,
-                                     is_primary=False, weight=100, notes=""):
+                                     is_primary=False, weight=100, notes="", expected_revision=None):
     if not isinstance(is_primary, bool):
         raise ContinuityProfileError("is_primary must be a boolean")
     if isinstance(weight, bool) or not isinstance(weight, int) or not 1 <= weight <= 100:
@@ -332,6 +350,8 @@ def add_continuity_profile_reference(studio, profile_id, asset_id, usage=None,
     entry_id, timestamp = uid("cpref"), now()
     try:
         with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            _assert_expected_profile_revision(con, profile_id, expected_revision)
             con.execute(
                 """INSERT INTO continuity_profile_references
                 (id,profile_id,project_id,reference_asset_id,category,usage,is_primary,
@@ -357,9 +377,11 @@ def add_continuity_profile_reference(studio, profile_id, asset_id, usage=None,
     return get_continuity_profile(studio, profile_id)
 
 
-def remove_continuity_profile_reference(studio, profile_id, asset_id):
+def remove_continuity_profile_reference(studio, profile_id, asset_id, expected_revision=None):
     _profile(studio, profile_id)
     with studio.db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        _assert_expected_profile_revision(con, profile_id, expected_revision)
         cur = con.execute(
             "DELETE FROM continuity_profile_references WHERE profile_id=? AND reference_asset_id=?",
             (profile_id, asset_id),

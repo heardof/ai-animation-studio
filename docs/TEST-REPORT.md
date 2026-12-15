@@ -518,3 +518,14 @@
 - CLI: continuity-profile-restore PROFILE_ID REVISION.
 - Added tests for restore success, append-only history, integrity retention, stale-asset atomic rejection and CLI parsing.
 - PR CI is pending; no test pass is claimed until the Ubuntu/Windows × Python 3.10/3.12 matrix completes.
+
+
+
+## V0.5.0 — optimistic concurrency guards for continuity profiles
+
+- Added an optional `expected_revision` token to profile reference add/remove and historical revision restore.
+- The expected revision is checked after acquiring SQLite's `BEGIN IMMEDIATE` write lock and before any profile mutation. A stale token raises a clear conflict error and the transaction performs no partial update.
+- Added CLI `--expected-revision` to `continuity-profile-add`, `continuity-profile-remove` and `continuity-profile-restore`. Omitting it preserves backward compatibility; concurrent clients should always supply the revision they last read.
+- Added regression coverage for successful version-guarded writes, stale add/remove/restore rejection, unchanged references after rejected writes and invalid expected-revision types/ranges.
+- PR CI is pending. No cross-platform pass is claimed until all four Ubuntu/Windows × Python 3.10/3.12 jobs complete.
+- Real shared-workspace multi-operator contention remains manual acceptance; SQLite locking is exercised by the transaction path but hosted unit tests do not simulate production network filesystems.

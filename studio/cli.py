@@ -117,8 +117,12 @@ def build_parser():
     cpa.add_argument("--usage",choices=["identity","environment","prop","visual_style"])
     cpa.add_argument("--primary",action="store_true"); cpa.add_argument("--weight",type=int,default=100)
     cpa.add_argument("--notes",default="")
+    cpa.add_argument("--expected-revision",type=int,default=None,
+                     help="Apply only if the profile is still at this revision (optimistic concurrency guard)")
     cpr=sub.add_parser("continuity-profile-remove",help="Remove a reference from a continuity profile")
     cpr.add_argument("profile_id"); cpr.add_argument("asset_id")
+    cpr.add_argument("--expected-revision",type=int,default=None,
+                     help="Apply only if the profile is still at this revision")
     cpd=sub.add_parser("continuity-profile-delete",help="Delete a reusable continuity profile without deleting its assets")
     cpd.add_argument("profile_id")
     cph=sub.add_parser("continuity-profile-history",help="List immutable revisions of a continuity profile")
@@ -129,6 +133,8 @@ def build_parser():
     cpdf.add_argument("profile_id"); cpdf.add_argument("from_revision",type=int); cpdf.add_argument("to_revision",type=int)
     cprs=sub.add_parser("continuity-profile-restore",help="Restore a verified profile revision as a new immutable revision")
     cprs.add_argument("profile_id"); cprs.add_argument("revision",type=int)
+    cprs.add_argument("--expected-revision",type=int,default=None,
+                      help="Refuse restore if the current profile revision has changed")
     cpp=sub.add_parser("continuity-profile-preview",help="Preview profile changes without modifying Shot references")
     cpp.add_argument("profile_id"); cpp.add_argument("shot_id")
     cpp.add_argument("--replace-primary",action="store_true",
@@ -330,13 +336,13 @@ def main(argv=None):
     elif cmd=="continuity-profile-from-shot": out=create_continuity_profile_from_shot(s,args.shot_id,args.name,args.description)
     elif cmd=="continuity-profile-list": out=list_continuity_profiles(s,args.project_id)
     elif cmd=="continuity-profile-show": out=get_continuity_profile(s,args.profile_id)
-    elif cmd=="continuity-profile-add": out=add_continuity_profile_reference(s,args.profile_id,args.asset_id,args.usage,args.primary,args.weight,args.notes)
-    elif cmd=="continuity-profile-remove": out=remove_continuity_profile_reference(s,args.profile_id,args.asset_id)
+    elif cmd=="continuity-profile-add": out=add_continuity_profile_reference(s,args.profile_id,args.asset_id,args.usage,args.primary,args.weight,args.notes,args.expected_revision)
+    elif cmd=="continuity-profile-remove": out=remove_continuity_profile_reference(s,args.profile_id,args.asset_id,args.expected_revision)
     elif cmd=="continuity-profile-delete": out=delete_continuity_profile(s,args.profile_id)
     elif cmd=="continuity-profile-history": out=list_continuity_profile_revisions(s,args.profile_id)
     elif cmd=="continuity-profile-revision": out=get_continuity_profile_revision(s,args.profile_id,args.revision)
     elif cmd=="continuity-profile-diff": out=diff_continuity_profile_revisions(s,args.profile_id,args.from_revision,args.to_revision)
-    elif cmd=="continuity-profile-restore": out=restore_continuity_profile_revision(s,args.profile_id,args.revision)
+    elif cmd=="continuity-profile-restore": out=restore_continuity_profile_revision(s,args.profile_id,args.revision,args.expected_revision)
     elif cmd=="continuity-profile-preview": out=preview_continuity_profile_application(s,args.profile_id,args.shot_id,args.replace_primary)
     elif cmd=="continuity-profile-apply": out=apply_continuity_profile(s,args.profile_id,args.shot_id,args.replace_primary)
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
