@@ -529,3 +529,8 @@
 - Added regression coverage for successful version-guarded writes, stale add/remove/restore rejection, unchanged references after rejected writes and invalid expected-revision types/ranges.
 - PR CI is pending. No cross-platform pass is claimed until all four Ubuntu/Windows × Python 3.10/3.12 jobs complete.
 - Real shared-workspace multi-operator contention remains manual acceptance; SQLite locking is exercised by the transaction path but hosted unit tests do not simulate production network filesystems.
+
+
+## V0.6.0 — Desktop workbench
+
+Tkinter entry point, project/shot/batch/task/asset/frame/review panels, pause/takeover controls and human review actions were added. PR and post-merge CI passed Ubuntu/Windows × Python 3.10/3.12. Interactive DPI/theme and local image-format behavior remains manual acceptance.
