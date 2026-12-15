@@ -853,3 +853,8 @@ Install with `python -m pip install -e .`, then run `aianim-workbench --root ./w
 ## V0.7.0 — Image quality candidates
 
 Run `aianim --root ./workspace image-quality-audit ./frames/*.png` to flag possible blank or blurry images for human review. Thresholds can be set with `--blank-stddev-threshold` (0–32, default 2) and `--blur-edge-threshold` (0–128, default 4). The audit is heuristic and read-only: it does not modify files or decide whether a frame is acceptable. It requires the Pillow images extra and enforces 100 MiB per image and 100 megapixels.
+
+
+## V1.0 release preflight
+
+Run `aianim --root ./workspace project-preflight PROJECT_ID` before packaging or handing off a project. The read-only report checks SQLite integrity and foreign keys, blocked project/task states, missing or hash-mismatched assets, missing declared Shot frames, missing frame files, and unresolved quality-review candidates. ERROR items fail `passed`; WARNING items require human attention. It does not modify the project or claim that external applications have been tested.

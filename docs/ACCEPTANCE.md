@@ -807,3 +807,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] No source image is modified or automatically accepted/rejected.
 - [x] Input size/pixel bounds, symlink rejection and threshold validation are tested.
 - [ ] Real animation artwork threshold calibration remains open.
+
+
+## V1.0.0 release preflight foundation
+
+- [x] Read-only project preflight checks local database, task, asset, Shot frame and review state.
+- [x] Command returns an error/warning report and does not mutate project/audit state.
+- [ ] Full render, external app round-trip, backup recovery, installation and release archive verification remain open.
