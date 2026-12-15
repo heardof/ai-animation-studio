@@ -123,3 +123,11 @@
 - Windows 3.10: 117 passed; Windows 3.12: 117 passed.
 - CI uses fake image Provider output. It validates approval/provenance, FrameOps hash/dimension checks, OpenToonz package staging/verification and safe snapshot rollback; it does not establish real model visual quality or OpenToonz GUI compatibility.
 - Post-merge main CI is a separate pending check.
+
+
+## V0.2.7 Provider redirect hardening — PR #8 and PR #11 merged
+- PR #8 merge `55efc0f1e11f53fe8450014f7d99986cf65127ee`; PR-head run `49442267944`: Ubuntu 3.10/3.12 each **108 passed, 1 skipped**; Windows 3.10/3.12 each **109 passed**.
+- PR #11 merge `631caa94c236eae90a5fa362f91c624521f29556`; PR-head run `49443798549`: Ubuntu 3.10/3.12 each **110 passed, 1 skipped**; Windows 3.10/3.12 each **111 passed**.
+- Post-merge main push run `49444290592` passed all four jobs: Ubuntu 3.10/3.12 each **110 passed, 1 skipped**; Windows 3.10/3.12 each **111 passed**.
+- Image-download cross-origin redirects strip Authorization, Proxy-Authorization and Cookie; embedded URL credentials and invalid ports are rejected. Authenticated LLM `/chat/completions` requests fail closed on 3xx.
+- Tests use mocked transports/fake responses; no live CDN redirect or real LLM endpoint was exercised.
