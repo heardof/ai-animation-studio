@@ -32,7 +32,8 @@ class PoseKeypointProvider(Protocol):
 
 
 def validate_pose_result(result):
-    if not isinstance(result, dict) or result.get("schema_version") != 1:
+    if (not isinstance(result, dict) or isinstance(result.get("schema_version"), bool)
+            or result.get("schema_version") != 1):
         raise PoseKeypointError("Pose result must use schema_version 1")
     provider = result.get("provider")
     model = result.get("model")
@@ -87,7 +88,11 @@ class JSONSidecarPoseProvider:
                 raise PoseKeypointError("Pose sidecar is missing or is not a regular file")
             if sidecar.stat().st_size <= 0 or sidecar.stat().st_size > MAX_POSE_SIDECAR_BYTES:
                 raise PoseKeypointError("Pose sidecar must be 1 byte to 1 MiB")
-            result = json.loads(sidecar.read_text(encoding="utf-8"))
+            with sidecar.open("rb") as stream:
+                raw = stream.read(MAX_POSE_SIDECAR_BYTES + 1)
+            if len(raw) > MAX_POSE_SIDECAR_BYTES:
+                raise PoseKeypointError("Pose sidecar exceeds the 1 MiB limit")
+            result = json.loads(raw.decode("utf-8"))
         except PoseKeypointError:
             raise
         except (OSError, UnicodeError, ValueError):
