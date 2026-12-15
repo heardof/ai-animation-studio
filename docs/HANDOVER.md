@@ -1067,3 +1067,6 @@
 - [ ] Ubuntu/Windows × Python 3.10/3.12 PR 与 main push CI 四项全绿。
 - [ ] 使用真实镜头验证背景变化、摄像机移动、景深、光照和天气造成的误报/漏报；阈值需按素材校准。
 - [x] Windows Python 3.10 首轮 run 49476495690 中 266 项通过，既有 500 帧性能基准因 runner 耗时 66.22s 超过 60s 门槛而失败；将 Windows CI 回归上限放宽至 90s（Ubuntu 保持 30s），不改变生产代码行为。
+
+
+- [x] 第二轮 CI run 49481008743：Ubuntu Python 3.10/3.12 均 1 failed、280 passed、1 skipped；失败为 oversized-provider 测试错误假设未知扩展字段必须触发大小限制，而 schema 规范化会剔除未知字段。改为严格拒绝未知字段；1 MiB JSON sidecar 输入上限保留。
