@@ -435,3 +435,8 @@
 
 - Run 49479791958：Ubuntu Python 3.10/3.12 均发现 3 个新测试因 bytes 格式化夹具写法错误而失败；原因为 b"frame-%s" 不能格式化 int。
 - 修复测试夹具为 ("frame-%s" % number).encode("ascii")。这是测试数据构造问题，不是 pose provider 逻辑问题；修复后需完整重跑四平台矩阵。
+
+
+### V0.3.9 CI run 49481008743
+
+- Ubuntu Python 3.10/3.12: 280 passed, 1 skipped, 1 failed. The failing assertion expected an unknown extra field to trigger a normalized-result size cap; schema normalization discarded unknown fields. The test was corrected to assert strict schema rejection. Sidecar raw input remains bounded to 1 MiB.
