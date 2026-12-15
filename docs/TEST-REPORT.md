@@ -380,7 +380,7 @@
 - Windows Python 3.10 and 3.12 each reported 240 passed; Ubuntu jobs also completed successfully.
 
 
-## V0.3.7 — HTTP visual embedding Provider（CI pending）
+## V0.3.7 — HTTP visual embedding Provider（PR #33 merged）
 
 - Added an opt-in HTTPVisualEmbeddingProvider with a documented JSON image-input contract; it is not advertised as compatible with text-only embedding APIs.
 - Network upload remains disabled by default. CLI requires provider selection, endpoint/model values, and explicit --allow-network-upload.
@@ -388,3 +388,11 @@
 - Error output excludes response bodies, API keys and endpoint URLs. Evidence records provider/model version, sanitized request IDs, reference version/hash, frame SHA-256 and normalized cosine distance.
 - Added mocked request tests for payload, opt-in, endpoint policy, timeout, image/response bounds, redaction, malformed vectors, redirect rejection and CLI flags.
 - No real network request, model call, image upload or paid inference is performed in CI. Latest branch CI is required before merge.
+
+### V0.3.7 merge verification
+
+- PR #33 squash-merged at d21c26bc3e839a31c9be45090a3481f08e5e8786 on 2026-12-15.
+- PR-head workflow run 49475425120: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu Python 3.10: 263 passed, 1 skipped; Ubuntu Python 3.12: 263 passed, 1 skipped.
+- Windows Python 3.10: 264 passed; Windows Python 3.12: 264 passed.
+- Post-merge main push run 49476181279 was in progress when this documentation update began; verify the latest main documentation commit push run after docs commits. Do not report a canceled/superseded run as passed.

@@ -655,7 +655,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Real footage calibration and semantic embedding provider acceptance.
 
 
-## V0.3.7 — 可选 HTTP 视觉 Embedding Provider（待 CI / 实机验收）
+## V0.3.7 — 可选 HTTP 视觉 Embedding Provider（PR #33 CI 已通过；实机验收待完成）
 
 - [x] 默认本地 builtin 描述器，不发送网络请求。
 - [x] 通过 CLI 明确选择 HTTP Provider 且显式启用 --allow-network-upload 后才允许发送图像。
@@ -663,7 +663,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] 超时、单图大小、响应大小、图像 MIME、向量维度/有限数/非零范数校验。
 - [x] HTTP 异常不回显响应体、URL、密钥；记录清洗后的请求 ID 和模型/Provider 版本。
 - [x] 余弦距离归一化到 0–1；来源帧和参考资产哈希写入 finding evidence。
-- [ ] Ubuntu/Windows × Python 3.10/3.12 PR CI 最新提交四项全绿。
+- [x] PR #33 run 49475425120 四项 CI 全部通过：Ubuntu Python 3.10/3.12 各 263 passed、1 skipped；Windows Python 3.10/3.12 各 264 passed。
 - [ ] 真实服务遵守自定义图像 Embedding 请求/响应契约；验证真实端点、超时、错误码和响应模型元数据。
 - [ ] 使用经授权的真实动画片段评估角色/服装/道具语义质量与误报漏报。
 - [ ] 根据具体模型版本校准阈值；审查服务商隐私、保留和训练政策。

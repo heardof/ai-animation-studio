@@ -1,4 +1,13 @@
-## 当前开发状态 — V0.3.7 HTTP Visual Embedding Provider（实现与 CI 验证中）
+## 当前开发状态 — V0.3.8 场景/环境参考连续性审查（下一阶段）
+
+- [x] V0.3.7 PR #33 已 squash 合并至 main，merge SHA：`d21c26bc3e839a31c9be45090a3481f08e5e8786`。
+- [x] PR-head run `49475425120` 的 Ubuntu/Windows × Python 3.10/3.12 四项全部成功：Ubuntu 各 263 passed、1 skipped；Windows 各 264 passed。
+- [ ] 合并后 main push run `49476181279` 在文档同步期间仍需核实；如后续文档提交取消该 run，以最新 main commit 的 push run 为准。
+- [x] 新增可选 HTTP image embedding adapter；默认仍使用本地 builtin 描述器，图片上传必须显式 opt-in。
+- [ ] 真实图像 Embedding 服务、语义识别质量、厂商隐私和数据保留策略仍需人工验收；没有声称已验证真实模型。
+- [ ] V0.3.8：将 approved environment/scene references 纳入视觉候选，补充类别、选择策略和人工审核测试；保持只读和人工决策。
+
+## 已完成版本基线 — V0.3.7 HTTP Visual Embedding Provider（PR #33 已合并）
 
 - [x] V0.3.6 PR #32 已 squash 合并至 main，merge SHA：`bd114e1c511130b1dacf7ed75424c884a0991874`。
 - [x] 从 main `7dce91135611eda314c9d5b9d69bef967690f56c` 创建 V0.3.7 分支 `feat/v0.3.7-visual-embedding-provider`。
@@ -1022,3 +1031,10 @@
 - [ ] 真实服务端须实现图像输入请求和 data[0].embedding 响应契约；文本-only Embeddings API 不视为兼容。
 - [ ] 用真实动画素材验证角色身份/服装/道具语义质量；embedding 阈值必须针对具体模型校准。
 - [ ] 审查服务商的数据保留、训练使用、区域/传输和隐私条款；启用前取得素材上传授权。
+
+## V0.3.7 — PR #33 合并与 CI 证据（2026-12-15）
+
+- PR #33 已于 2026-12-15 squash 合并，merge commit：d21c26bc3e839a31c9be45090a3481f08e5e8786。
+- PR-head workflow run 49475425120 四项全部成功：Ubuntu Python 3.10：263 passed / 1 skipped；Ubuntu Python 3.12：263 passed / 1 skipped；Windows Python 3.10：264 passed；Windows Python 3.12：264 passed。
+- 真实 Provider 请求、真实模型语义质量、模型阈值、素材上传授权与服务商隐私条款不在 CI 范围内，继续保留为手工验收。
+- 合并后 main push run 49476181279 在随后文档同步提交前处于 in_progress；若该 run 被取消或被替代，必须核对 main 最新提交的 push workflow，不可将旧 run 误记为通过。
