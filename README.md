@@ -679,3 +679,37 @@ aianim --root ./workspace quality-review-create SHOT_ID \
 内置描述器由 4×4 RGB 空间采样和 RGB 直方图构成，输出 0–1 归一化特征，并以平均绝对距离形成候选。它只能发现颜色与粗略布局差异，不能识别角色身份、服装语义、姿势或道具类别，也可能受光照、镜头、裁切、背景与动画动作影响。候选不代表错误，不会自动批准、驳回或修改帧/参考资产。仅使用主参考，场景环境参考暂不参与该项比较。
 
 描述器接口允许后续接入本地/远端 embedding provider；当前没有内置或调用语义视觉模型，也不发送网络请求。需要安装 Pillow：python -m pip install -e ".[images]"。真实素材阈值校准及语义模型验收仍待后续阶段。
+
+
+## V0.3.7 — 可选 HTTP 图像 Embedding Provider（开发中）
+
+在 V0.3.6 的可替换描述器接口上，增加可选 HTTP JSON 图像 embedding 适配器。默认配置仍为本地 builtin-color-layout；只有将 config.json 的 visual_embedding.provider 显式改为 http-json，审核命令才会把参考图与 Shot 帧发送到配置的服务端。
+
+配置示例：
+
+```json
+{
+  "visual_embedding": {
+    "provider": "http-json",
+    "endpoint": "https://embedding.example/v1/image-embeddings",
+    "model": "vision-embed-v1",
+    "api_key_env": "VISUAL_EMBEDDING_API_KEY",
+    "timeout_seconds": 30,
+    "max_image_bytes": 26214400,
+    "max_response_bytes": 1048576,
+    "allow_http": false
+  }
+}
+```
+
+先检查本地配置（不会发送网络请求）：
+
+    aianim --root ./workspace visual-embedding-check
+
+然后运行已有审核命令；当 provider 设置为 http-json 时，会调用该 endpoint：
+
+    aianim --root ./workspace quality-review-visual-create SHOT_ID
+
+服务端请求契约为 JSON：model + input.mime_type + input.image_base64；响应为 embedding 数组（可选 model/version），或 OpenAI 风格 data[0].embedding。向量比较使用归一化 cosine distance。该协议是通用自定义图像 embedding 接口，不等同于 OpenAI 官方图片 embeddings API。
+
+安全约束：默认仅 HTTPS；HTTP 必须显式 allow_http=true，且禁止在 HTTP 上配置 API key；URL 不允许 userinfo/query/fragment；认证密钥只从指定环境变量读取；禁用重定向；请求图片默认最多 25 MiB、响应最多 1 MiB、超时最多 120 秒；错误信息不回显响应体或密钥。CI 使用 mock，不访问真实 endpoint。启用远端 provider 会把对应参考图和帧图发送到你配置的服务端，需先确认数据授权与隐私要求。真实模型版本、embedding 质量和生产阈值仍需人工验收。
