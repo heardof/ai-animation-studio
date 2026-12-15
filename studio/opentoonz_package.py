@@ -812,19 +812,27 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
     source_items = {
         int(item["frame_no"]): item for item in source_manifest.get("frames") or []
     }
-    for packaged_item in manifest.get("frames") or []:
-        source_item = source_items.get(int(packaged_item["frame_no"]))
-        if (not source_item
-                or packaged_item.get("provenance", {}) != source_item.get("provenance", {})):
-            raise OpenToonzPackageError(
-                f"Packaged provenance differs from source frame {packaged_item.get('frame_no')}"
-            )
+    verified = None
     if source_origin and source_origin.get("kind") == "AI_INBETWEEN_SNAPSHOT":
+        # Check the live approval state before comparing packaged provenance so a
+        # revoked approval is reported as the primary integrity failure.
         verified = _verify_ai_inbetween_snapshot(studio, source_batch, source_manifest)
         if (not verified
                 or manifest["source"].get("ai_inbetween_job_id") != verified["job_id"]
                 or manifest["source"].get("frame_ops_job_id") != verified["frame_ops_job_id"]):
             raise OpenToonzPackageError("AI in-between or FrameOps verification provenance is missing")
+    for packaged_item in manifest.get("frames") or []:
+        source_item = source_items.get(int(packaged_item["frame_no"]))
+        if not source_item:
+            raise OpenToonzPackageError(
+                f"Packaged frame {packaged_item.get('frame_no')} is missing from its source manifest"
+            )
+        source_provenance = source_item.get("provenance", {})
+        if (source_provenance.get("kind") == "AI_INBETWEEN"
+                and packaged_item.get("provenance", {}) != source_provenance):
+            raise OpenToonzPackageError(
+                f"Packaged AI provenance differs from source frame {packaged_item.get('frame_no')}"
+            )
     frames = _verify_package_files(package_dir, manifest)
     if len(frames) != int(package["frame_count"]):
         raise OpenToonzPackageError("OpenToonz package contents do not match the registered frame count")
