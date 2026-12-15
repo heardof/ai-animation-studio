@@ -60,7 +60,7 @@ def create_quality_review(studio, shot_id: str, duplicate_distance: int = 2,
                                 "created": False, "category": category,
                                 "frame_start": start, "frame_end": end})
                 continue
-            finding_id = uid()
+            finding_id = uid("qrf")
             timestamp = now()
             con.execute(
                 """INSERT INTO quality_review_findings
@@ -137,12 +137,14 @@ def review_quality_finding(studio, finding_id: str, decision: str,
             raise QualityReviewError("Quality review finding not found")
         if row["status"] != "OPEN":
             raise QualityReviewError("Only OPEN findings can be reviewed")
-        con.execute(
+        changed = con.execute(
             """UPDATE quality_review_findings
                SET status=?, reviewer=?, review_note=?, reviewed_at=?, updated_at=?
                WHERE id=? AND status='OPEN'""",
             (decision, reviewer, note, timestamp, timestamp, finding_id),
-        )
+        ).rowcount
+        if changed != 1:
+            raise QualityReviewError("Finding was reviewed concurrently; reload the review queue")
         con.execute(
             """INSERT INTO quality_review_events
                (finding_id, actor, action, details_json, created_at)
