@@ -320,3 +320,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Authenticated image-generation API requests reject redirects; users must configure the final Provider endpoint directly.
 - [x] Regression test verifies the redirect handler fails closed.
 - [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+
+
+## V0.2.6 Provider redirect hardening — PR #7
+- [x] PR #7 merged at `8904ea263ec1540ec73dcc21b898015936631bab`.
+- [x] PR-head CI run `49441362909` passed Ubuntu/Windows × Python 3.10/3.12.
+- [x] Regression test verifies authenticated Provider API redirects are rejected.
+- [ ] Post-merge main CI confirmation remains required.
+- [ ] Real endpoint, provider interoperability and model visual-quality acceptance remain open.
