@@ -4,6 +4,7 @@ import base64
 import json
 import mimetypes
 import os
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -171,17 +172,21 @@ class OpenAICompatibleImageProvider:
             path = Path(item).expanduser().resolve()
             if not path.is_file():
                 raise ProviderError(f"Reference image does not exist: {path}")
-            if path.stat().st_size > 25 * 1024 * 1024:
+            if not re.fullmatch(r"[A-Za-z0-9_\[\]-]{1,64}", image_field):
+                raise ProviderError("image_field_name contains unsupported characters")
+            image_data = path.read_bytes()
+            if len(image_data) > 25 * 1024 * 1024:
                 raise ProviderError(f"Reference image exceeds 25 MiB: {path.name}")
             mime_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
             if mime_type not in {"image/png", "image/jpeg", "image/webp"}:
                 raise ProviderError(f"Unsupported reference image type: {mime_type}")
+            safe_filename = re.sub(r"[^A-Za-z0-9._-]", "_", path.name)[:128] or "reference-image"
             chunks.extend([
                 f"--{boundary}\r\n".encode("ascii"),
                 (f'Content-Disposition: form-data; name="{image_field}"; '
-                 f'filename="{path.name}"\r\n').encode("utf-8"),
+                 f'filename="{safe_filename}"\r\n').encode("ascii"),
                 f"Content-Type: {mime_type}\r\n\r\n".encode("ascii"),
-                path.read_bytes(),
+                image_data,
                 b"\r\n",
             ])
         chunks.append(f"--{boundary}--\r\n".encode("ascii"))
@@ -247,8 +252,13 @@ class OpenAICompatibleImageProvider:
         headers["Content-Type"] = f"multipart/form-data; boundary={boundary}"
         request = urllib.request.Request(self.endpoint, data=body, headers=headers, method="POST")
         try:
+            if self.timeout <= 0:
+                raise ProviderError("Image provider timeout_seconds must be positive")
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                payload = json.loads(response.read().decode("utf-8"))
+                raw_payload = response.read(70 * 1024 * 1024 + 1)
+                if len(raw_payload) > 70 * 1024 * 1024:
+                    raise ProviderError("Image provider JSON response exceeds the 70 MiB limit")
+                payload = json.loads(raw_payload.decode("utf-8"))
                 request_id = response.headers.get("x-request-id", "")
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:2000]
