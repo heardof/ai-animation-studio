@@ -82,8 +82,8 @@
 - Tests exercise urllib redirect request objects with mocked data; no real CDN/network integration was performed. Post-merge main CI remains a separate gate.
 
 
-## V0.2.7 LLM Provider redirect hardening — PR #10 validation pending
+## V0.2.7 LLM Provider redirect hardening — PR #11 validation pending
 - Authenticated `/chat/completions` requests now use a dedicated opener with the shared redirect-rejecting handler.
 - Tests cover the configured endpoint, timeout, Authorization header, parsed response and redirect rejection.
-- The earlier PR #9 head passed four CI jobs, but PR #8 advanced `main`, requiring this follow-up branch based on the merged tree; PR #10 full matrix is pending.
+- The earlier PR #9 head passed four CI jobs, but PR #8 advanced `main`, requiring this follow-up branch based on the merged tree; PR #11 full matrix is pending.
 - No live LLM endpoint or production credential is used in CI.
