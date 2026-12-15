@@ -653,3 +653,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] PR-head run 49473068521 passed all four matrix jobs (Ubuntu 239 passed/1 skipped each; Windows 240 passed each).
 - [x] Post-merge main push validation: merge-commit run 49473757448 was superseded by docs updates; latest main docs run 49473857986 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs.
 - [ ] Real footage calibration and semantic embedding provider acceptance.
+
+
+## V0.3.7 — guarded HTTP image embedding provider (implementation in progress)
+
+- [x] Add opt-in HTTP JSON image embedding adapter and cosine distance metric.
+- [x] Keep built-in local descriptor as default; configuration health check performs no network request.
+- [x] Add endpoint, timeout, image-size, response-size and vector validation.
+- [x] Disable redirects; reject endpoint credentials/query/fragment; require HTTPS unless explicit HTTP opt-in; prohibit API-key auth over HTTP.
+- [x] Keep credentials in environment variables and redact provider response bodies/errors.
+- [x] Add mock-based automated tests; no external provider/network use in CI.
+- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 on the final PR head.
+- [ ] Validate against an authorized real embedding endpoint and representative animation assets.
+- [ ] Confirm model/version stability, data handling/privacy authorization and semantic quality with human review.
