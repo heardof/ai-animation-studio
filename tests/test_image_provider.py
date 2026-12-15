@@ -22,7 +22,7 @@ class FakeResponse:
     def __exit__(self, exc_type, exc, tb):
         return False
 
-    def read(self):
+    def read(self, size=-1):
         return json.dumps({
             "model": "test-image-model",
             "data": [{
@@ -98,7 +98,7 @@ def test_image_url_download_requires_explicit_host_allowlist(tmp_path, monkeypat
     monkeypatch.setenv("TEST_IMAGE_PROVIDER_KEY", "test-key")
 
     class UrlResponse(FakeResponse):
-        def read(self):
+        def read(self, size=-1):
             return json.dumps({
                 "data": [{"url": "https://untrusted.example/generated.png"}]
             }).encode("utf-8")
