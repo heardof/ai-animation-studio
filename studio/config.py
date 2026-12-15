@@ -10,6 +10,7 @@ DEFAULT_CONFIG = {
     "tool_detection_timeout_seconds": 5,
     "llm": {"provider": "none", "base_url": "", "model": "", "api_key_env": "OPENAI_API_KEY", "timeout_seconds": 90, "max_retries": 0, "retry_backoff_seconds": 0.5},
     "image_generation": {"provider": "none", "base_url": "", "model": "", "api_key_env": "OPENAI_API_KEY", "timeout_seconds": 180, "image_field_name": "image[]", "allowed_download_hosts": [], "max_shot_references": 4},
+    "visual_embedding": {"provider": "builtin", "endpoint": "", "model": "", "api_key_env": "", "timeout_seconds": 30, "max_image_bytes": 26214400, "max_response_bytes": 1048576, "allow_http": False},
     "default_canvas": {"width": 1920, "height": 1080, "fps": 24},
     "quality_weights": {
         "drawing_detail": 15, "character_consistency": 15,
