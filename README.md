@@ -474,6 +474,8 @@ Allow-listed generated-image download redirects are checked by origin. When a re
 
 **文本模型认证请求安全：** OpenAI-compatible `/chat/completions` 请求拒绝 HTTP 3xx 重定向，避免 Bearer Token 被自动转发到意外地址。`llm.base_url` 必须直接指向最终 API endpoint；若服务返回 3xx，请修正 endpoint 或网关路由。
 
+**LLM Provider 响应保护：** `llm.timeout_seconds` 必须设置为大于 0 且不超过 600 秒；Chat Completions JSON 响应最多读取 4 MiB。HTTP 错误响应体和底层连接异常详情不会写入任务错误，响应 JSON 必须符合 `choices[0].message.content` 结构。默认 timeout 为 90 秒。
+
 
 ## 18. V0.2.7：已批准 AI 中间帧接入 FrameOps 与 OpenToonz
 
