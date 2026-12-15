@@ -269,6 +269,8 @@ aianim --root ./workspace director-run PROJECT_ID --goal "制作一部 30 秒、
 - 当前仅支持 OpenAI-compatible Chat Completions 形态；不同供应商的特殊鉴权/响应格式需另做适配。
 - `provider-check` 只检查本地配置和密钥是否存在，不发送网络请求。
 
+**重试策略（默认关闭）：** 可在 `config.json` 的 `llm` 中设置 `max_retries`（0–3，默认 0）和 `retry_backoff_seconds`（0–10 秒，默认 0.5）。仅对 HTTP 429/500/502/503/504 重试；支持数值型 `Retry-After`，单次等待最多 30 秒。连接失败和超时不重试，避免请求已被远端处理时发生重复生成/计费。
+
 **传输安全注意：** 已认证的文本模型 `/chat/completions` 请求会拒绝 HTTP 3xx 重定向，不会把 Bearer Token 转发到意外地址。`llm.base_url` 必须直接指向最终服务端点；如服务器返回 3xx，请调整网关或 URL 配置。
 - 真实模型调用需要用户自行提供服务地址、模型名和 API Key；本次开发环境未获得用户密钥，因此没有对真实供应商进行端到端联网验证。
 - 总导演按岗位顺序执行，不代表多个独立模型并行运行；专家是岗位上下文，不是独立自主进程。
