@@ -73,3 +73,9 @@
 - Workflow run `49441362909`: Ubuntu/Python 3.10 and 3.12 each **106 passed, 1 skipped**; Windows/Python 3.10 and 3.12 each **107 passed**.
 - Authenticated image-edit API requests now reject redirects. This verifies the redirect policy with mocked transport tests; it does not constitute a real endpoint/network test.
 - The post-merge `push` workflow is tracked separately and must be checked independently.
+
+
+## V0.2.7 LLM Provider redirect hardening — validation pending
+- Added a dedicated authenticated `/chat/completions` request helper using the shared redirect-rejecting handler.
+- Added tests for request-helper integration (endpoint, timeout and Authorization header) and direct rejection of a redirect target.
+- Full pytest and Ubuntu/Windows × Python 3.10/3.12 CI results are pending. No real remote LLM endpoint was called.
