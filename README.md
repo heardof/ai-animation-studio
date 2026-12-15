@@ -428,6 +428,8 @@ aianim image-provider-check
 
 Provider 调用 OpenAI-compatible `/images/edits` multipart 接口，并把前后关键帧作为两张参考图发送。兼容服务必须支持多张 `image[]` 输入及 `b64_json` 输出；若返回下载 URL，必须把该 URL 的 host 加入 `allowed_download_hosts`。`image-provider-check` 只检查配置，不会联网，也不会产生费用。可将 `base_url` 指向本地兼容服务；原生 ComfyUI/其他私有 API 若不兼容该协议，仍需单独适配器。
 
+**传输安全注意：** 已认证的图片编辑 API 请求会拒绝 HTTP 3xx 重定向，不会把 Bearer Token 或关键帧上传内容转发到重定向目标。`base_url` 必须直接指向最终 API 端点，不要依赖服务端重定向。下载生成图片的 URL 使用单独的主机 allow-list；允许的资产主机不会收到 Provider API Key。
+
 ### 建立并运行中间帧任务
 
 两个端点必须先登记到同一个 Shot 的 `frames` 表，帧号之间至少留一个缺帧位置，且两个端点画布尺寸一致：
