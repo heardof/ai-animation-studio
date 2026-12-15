@@ -4,7 +4,7 @@ from PIL import Image, ImageCms
 from studio.image_inspection import (
     ImageInspectionError, inspect_image, inspect_images, validate_images,
 )
-from studio.cli import build_parser
+from studio.cli import build_parser, main
 
 
 def test_inspect_rgb_png_reports_canvas_color_depth_and_alpha(tmp_path):
@@ -129,3 +129,14 @@ def test_image_inspection_cli_arguments(tmp_path):
     assert args.color_space == "RGB"
     assert args.alpha_policy == "forbidden"
     assert args.require_icc is True
+
+
+def test_image_validate_cli_returns_nonzero_for_failed_quality_gate(tmp_path, capsys):
+    path = tmp_path / "frame_0001.png"
+    Image.new("RGB", (8, 8)).save(path)
+    result = main([
+        "--root", str(tmp_path / "workspace"), "frame-image-validate",
+        str(path), "--alpha-policy", "required",
+    ])
+    assert result == 2
+    assert '"passed": false' in capsys.readouterr().out
