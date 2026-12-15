@@ -1,0 +1,181 @@
+import pytest
+
+from studio.core import Studio
+from studio.reference_assets import add_reference_asset, set_reference_asset_status
+from studio.shot_references import bind_shot_reference, get_shot_references
+from studio.continuity_profiles import (
+    ContinuityProfileError, create_continuity_profile,
+    create_continuity_profile_from_shot, add_continuity_profile_reference,
+    remove_continuity_profile_reference, delete_continuity_profile,
+    get_continuity_profile, list_continuity_profiles, apply_continuity_profile,
+)
+from studio.cli import build_parser
+
+
+def make_studio(tmp_path):
+    studio = Studio(tmp_path)
+    studio.initialize()
+    project = studio.create_project("continuity profile project")
+    first = studio.create_shot(project["id"], "Shot A", 1, frame_start=1, frame_end=24)
+    second = studio.create_shot(project["id"], "Shot B", 2, frame_start=25, frame_end=48)
+    return studio, project, first, second
+
+
+def make_reference(studio, project_id, tmp_path, category, name, payload):
+    path = tmp_path / (name.replace(" ", "_") + ".png")
+    path.write_bytes(payload)
+    asset = add_reference_asset(studio, project_id, category, name, path)["asset"]
+    set_reference_asset_status(studio, asset["id"], "APPROVED")
+    return asset
+
+
+def test_capture_shot_references_and_apply_to_another_shot(tmp_path):
+    studio, project, first, second = make_studio(tmp_path)
+    character = make_reference(studio, project["id"], tmp_path, "character", "Mina", b"mina")
+    style = make_reference(studio, project["id"], tmp_path, "style", "Ink", b"ink")
+    bind_shot_reference(studio, first["id"], character["id"], is_primary=True, weight=95)
+    bind_shot_reference(studio, first["id"], style["id"], is_primary=True, weight=80)
+    profile = create_continuity_profile_from_shot(studio, first["id"], "Mina continuity")
+    assert profile["reference_count"] == 2
+    assert profile["approved_reference_count"] == 2
+    result = apply_continuity_profile(studio, profile["id"], second["id"])
+    assert result["status"] == "APPLIED"
+    assert set(result["added"]) == {character["id"], style["id"]}
+    refs = get_shot_references(studio, second["id"])["references"]
+    assert {x["reference_asset_id"] for x in refs} == {character["id"], style["id"]}
+    assert all(x["is_primary"] for x in refs)
+
+
+def test_apply_preserves_existing_primary_by_default_and_can_replace_explicitly(tmp_path):
+    studio, project, first, second = make_studio(tmp_path)
+    old = make_reference(studio, project["id"], tmp_path, "character", "Existing", b"old")
+    new = make_reference(studio, project["id"], tmp_path, "character", "Profile", b"new")
+    bind_shot_reference(studio, first["id"], new["id"], is_primary=True)
+    profile = create_continuity_profile_from_shot(studio, first["id"], "Profile")
+    bind_shot_reference(studio, second["id"], old["id"], is_primary=True)
+    result = apply_continuity_profile(studio, profile["id"], second["id"])
+    assert result["added"] == [new["id"]]
+    assert result["primary_conflicts"][0]["kept_reference_asset_id"] == old["id"]
+    refs = get_shot_references(studio, second["id"])["references"]
+    assert next(x for x in refs if x["reference_asset_id"] == old["id"])["is_primary"]
+    assert not next(x for x in refs if x["reference_asset_id"] == new["id"])["is_primary"]
+
+    result = apply_continuity_profile(studio, profile["id"], second["id"], replace_primary=True)
+    assert result["already_bound"] == [new["id"]]
+    # Existing binding is not silently promoted; an explicit primary change remains a separate action.
+    refs = get_shot_references(studio, second["id"])["references"]
+    assert next(x for x in refs if x["reference_asset_id"] == old["id"])["is_primary"]
+
+
+def test_apply_with_replace_primary_demotes_conflicting_primary_for_new_profile_entry(tmp_path):
+    studio, project, first, second = make_studio(tmp_path)
+    old = make_reference(studio, project["id"], tmp_path, "character", "Old", b"old")
+    new = make_reference(studio, project["id"], tmp_path, "character", "New", b"new")
+    bind_shot_reference(studio, first["id"], new["id"], is_primary=True)
+    profile = create_continuity_profile_from_shot(studio, first["id"], "New primary")
+    bind_shot_reference(studio, second["id"], old["id"], is_primary=True)
+    result = apply_continuity_profile(studio, profile["id"], second["id"], replace_primary=True)
+    assert result["added"] == [new["id"]]
+    refs = get_shot_references(studio, second["id"])["references"]
+    assert next(x for x in refs if x["reference_asset_id"] == new["id"])["is_primary"]
+    assert not next(x for x in refs if x["reference_asset_id"] == old["id"])["is_primary"]
+
+
+def test_profile_rejects_unapproved_foreign_and_usage_mismatch_assets(tmp_path):
+    studio, project, first, _ = make_studio(tmp_path)
+    profile = create_continuity_profile(studio, project["id"], "Empty")
+    draft_path = tmp_path / "draft.png"
+    draft_path.write_bytes(b"draft")
+    draft = add_reference_asset(studio, project["id"], "character", "Draft", draft_path)["asset"]
+    with pytest.raises(PermissionError, match="APPROVED"):
+        add_continuity_profile_reference(studio, profile["id"], draft["id"])
+    other = studio.create_project("foreign")
+    foreign = make_reference(studio, other["id"], tmp_path, "character", "Foreign", b"foreign")
+    with pytest.raises(ContinuityProfileError, match="same project"):
+        add_continuity_profile_reference(studio, profile["id"], foreign["id"])
+    prop = make_reference(studio, project["id"], tmp_path, "prop", "Key", b"key")
+    with pytest.raises(ContinuityProfileError, match="does not match"):
+        add_continuity_profile_reference(studio, profile["id"], prop["id"], usage="identity")
+
+
+def test_profile_enforces_one_primary_per_usage_and_duplicate_assets(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    one = make_reference(studio, project["id"], tmp_path, "character", "One", b"one")
+    two = make_reference(studio, project["id"], tmp_path, "character", "Two", b"two")
+    profile = create_continuity_profile(studio, project["id"], "Two primaries")
+    add_continuity_profile_reference(studio, profile["id"], one["id"], is_primary=True)
+    with pytest.raises(ContinuityProfileError, match="primary already set"):
+        add_continuity_profile_reference(studio, profile["id"], two["id"], is_primary=True)
+    with pytest.raises(ContinuityProfileError, match="already exists"):
+        add_continuity_profile_reference(studio, profile["id"], one["id"])
+
+
+def test_archived_profile_reference_is_visible_but_not_applied(tmp_path):
+    studio, project, first, second = make_studio(tmp_path)
+    asset = make_reference(studio, project["id"], tmp_path, "scene", "Forest", b"forest")
+    bind_shot_reference(studio, first["id"], asset["id"])
+    profile = create_continuity_profile_from_shot(studio, first["id"], "Forest")
+    set_reference_asset_status(studio, asset["id"], "ARCHIVED")
+    snapshot = get_continuity_profile(studio, profile["id"])
+    assert snapshot["references"][0]["currently_usable"] is False
+    result = apply_continuity_profile(studio, profile["id"], second["id"])
+    assert result["unavailable"] == [asset["id"]]
+    assert result["added"] == []
+
+
+def test_apply_is_idempotent_and_rejects_cross_project_shots(tmp_path):
+    studio, project, first, second = make_studio(tmp_path)
+    asset = make_reference(studio, project["id"], tmp_path, "character", "Mina", b"mina")
+    bind_shot_reference(studio, first["id"], asset["id"], is_primary=True)
+    profile = create_continuity_profile_from_shot(studio, first["id"], "Mina")
+    assert apply_continuity_profile(studio, profile["id"], second["id"])["added"] == [asset["id"]]
+    again = apply_continuity_profile(studio, profile["id"], second["id"])
+    assert again["added"] == []
+    assert again["already_bound"] == [asset["id"]]
+    foreign_project = studio.create_project("foreign")
+    foreign_shot = studio.create_shot(foreign_project["id"], "Foreign", 1)
+    with pytest.raises(ContinuityProfileError, match="same project"):
+        apply_continuity_profile(studio, profile["id"], foreign_shot["id"])
+
+
+def test_profile_entries_can_be_removed_and_profile_deleted_without_assets(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    asset = make_reference(studio, project["id"], tmp_path, "prop", "Lantern", b"lantern")
+    profile = create_continuity_profile(studio, project["id"], "Props")
+    add_continuity_profile_reference(studio, profile["id"], asset["id"])
+    assert get_continuity_profile(studio, profile["id"])["reference_count"] == 1
+    remove_continuity_profile_reference(studio, profile["id"], asset["id"])
+    assert get_continuity_profile(studio, profile["id"])["reference_count"] == 0
+    delete_continuity_profile(studio, profile["id"])
+    assert list_continuity_profiles(studio, project["id"]) == []
+    assert studio.db.one("SELECT id FROM reference_assets WHERE id=?", (asset["id"],))
+
+
+def test_profile_database_trigger_rejects_unapproved_direct_insert(tmp_path):
+    studio, project, _, _ = make_studio(tmp_path)
+    path = tmp_path / "draft.png"
+    path.write_bytes(b"draft")
+    asset = add_reference_asset(studio, project["id"], "character", "Draft", path)["asset"]
+    profile = create_continuity_profile(studio, project["id"], "Direct")
+    import sqlite3
+    with pytest.raises(sqlite3.IntegrityError, match="same-project approved reference"):
+        with studio.db.connect() as con:
+            con.execute(
+                """INSERT INTO continuity_profile_references
+                (id,profile_id,project_id,reference_asset_id,category,usage,created_at,updated_at)
+                VALUES('manual',?,?,?,?,?,?,?)""",
+                (profile["id"], project["id"], asset["id"], "character", "identity", "now", "now"),
+            )
+
+
+def test_continuity_profile_cli_commands_are_available():
+    parser = build_parser()
+    created = parser.parse_args(["continuity-profile-create", "project-1", "Main cast"])
+    assert created.command == "continuity-profile-create"
+    captured = parser.parse_args(["continuity-profile-from-shot", "shot-1", "Hero"])
+    assert captured.command == "continuity-profile-from-shot"
+    applied = parser.parse_args([
+        "continuity-profile-apply", "profile-1", "shot-2", "--replace-primary"
+    ])
+    assert applied.command == "continuity-profile-apply"
+    assert applied.replace_primary is True
