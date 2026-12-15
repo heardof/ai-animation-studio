@@ -804,5 +804,5 @@
 - [x] Merge commit / main HEAD at merge: `850d62d7072d464fabf4648415a91a21ec6a9a9e`.
 - [x] PR-head workflow run `49448589902` passed all four jobs: Ubuntu Python 3.10 and 3.12 each **129 passed, 1 skipped**; Windows Python 3.10 and 3.12 each **130 passed**.
 - [x] Response read is bounded to 4 MiB + 1 byte; timeout config is finite, positive and <= 600 seconds; HTTP error bodies and low-level URLs/reasons are not exposed; JSON response structure is validated.
-- [ ] Post-merge main push CI run `49448980706` was queued at the time of this handover update; verify its four jobs independently.
+- [x] PR #16 合并后 main push run `49449072279` 四格全部成功：Ubuntu 3.10/3.12 各 **129 passed, 1 skipped**；Windows 3.10/3.12 各 **130 passed**。
 - [ ] Live provider compatibility, real timeout behavior and large response behavior require a user-authorized service endpoint; CI uses fake responses and no production API key.
