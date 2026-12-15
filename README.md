@@ -632,3 +632,16 @@ aianim --root ./workspace quality-review-decide FINDING_ID REJECTED --reviewer "
 # 查看审查历史
 aianim --root ./workspace quality-review-history FINDING_ID
 ```
+
+
+## 时序亮度闪烁候选检测（V0.3.4）
+
+Shot 连续性审计新增三帧时序亮度检查：当中间帧亮度显著偏离前后两帧、且前后两帧亮度相近时，生成疑似孤立亮度闪烁候选。该结果使用 32×32 灰度采样均值，属于启发式信号，不判断闪光是否符合剧情，也不覆盖色彩闪烁、局部区域闪烁或语义运动。所有候选进入人工审查队列，不会自动修改或拒绝帧。
+
+```bash
+# 连续性审计并设置闪烁阈值（默认 0.20，允许 0.05–0.80）
+aianim --root ./workspace shot-continuity-audit SHOT_ID --flicker-threshold 0.20
+
+# 同时生成重复帧、突变、缺帧、尺寸异常及亮度闪烁的人工审查项
+aianim --root ./workspace quality-review-create SHOT_ID --flicker-threshold 0.20
+```
