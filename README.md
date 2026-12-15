@@ -786,3 +786,18 @@ aianim --root ./workspace continuity-profile-preview PROFILE_ID TARGET_SHOT_ID -
 
 预览列出待新增、待提升主参考、已存在、已归档/不可用项目和主参考冲突；不会写入 Shot 绑定或审计事件。确认预览后，再显式执行 `continuity-profile-apply`。
 预览在显式 `--replace-primary` 模式下还会列出将被降级的目标主参考，避免只显示新主参考而隐藏被替换项。
+undefined
+
+## V0.4.2 — 连续性参考配置版本历史（开发中）
+
+每次创建连续性配置、添加参考或移除参考时，系统会记录一个带递增版本号的 JSON 快照。快照包含参考资产 ID、类别/用途、主参考标记、权重、备注，以及资产版本、SHA-256、大小和当时状态。历史记录可用于追溯，并在读取时校验快照 SHA-256。
+
+```bash
+# 查看配置的所有历史版本
+aianim --root ./workspace continuity-profile-history PROFILE_ID
+
+# 查看并校验指定版本的完整快照
+aianim --root ./workspace continuity-profile-revision PROFILE_ID 2
+```
+
+版本快照不是恢复/回滚功能；当前尚不提供版本差异比较或并发编辑冲突处理。删除配置会按既有删除语义一并删除其版本历史。
