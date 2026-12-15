@@ -43,6 +43,30 @@ CREATE TABLE IF NOT EXISTS frame_batches (
  preview_path TEXT DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
  previous_fps INTEGER, previous_frame_start INTEGER, previous_frame_end INTEGER
 );
+CREATE TABLE IF NOT EXISTS opentoonz_import_packages (
+ id TEXT PRIMARY KEY,
+ project_id TEXT NOT NULL REFERENCES projects(id),
+ shot_id TEXT NOT NULL REFERENCES shots(id),
+ batch_id TEXT NOT NULL REFERENCES frame_batches(id),
+ scene_path TEXT NOT NULL,
+ scene_sha256 TEXT NOT NULL,
+ opentoonz_project_root TEXT NOT NULL,
+ extras_dir TEXT NOT NULL,
+ package_dir TEXT NOT NULL,
+ manifest_path TEXT NOT NULL,
+ manifest_sha256 TEXT NOT NULL,
+ level_name TEXT NOT NULL,
+ column_index INTEGER NOT NULL,
+ start_row INTEGER NOT NULL,
+ fps INTEGER NOT NULL,
+ frame_count INTEGER NOT NULL,
+ status TEXT NOT NULL,
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ imported_at TEXT NOT NULL DEFAULT '',
+ detached_at TEXT NOT NULL DEFAULT '',
+ archived_path TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS events (
  id INTEGER PRIMARY KEY AUTOINCREMENT, category TEXT NOT NULL, actor TEXT NOT NULL,
  action TEXT NOT NULL, entity_type TEXT DEFAULT '', entity_id TEXT DEFAULT '',
