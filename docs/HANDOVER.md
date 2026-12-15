@@ -693,7 +693,7 @@
 - [x] PR Actions run `49441362909` 四格全部成功：Ubuntu/Python 3.10 **106 passed, 1 skipped**；Ubuntu/Python 3.12 **106 passed, 1 skipped**；Windows/Python 3.10 **107 passed**；Windows/Python 3.12 **107 passed**。
 - [x] 图像 Provider 认证 multipart API 请求拒绝 HTTP 重定向；调用方必须配置最终端点 URL，避免把 Authorization 与关键帧上传体转发到非预期地址。
 - [x] 图片下载 URL 的独立 allow-list 重定向策略保持不变；不向单独允许的资产主机转发 Provider API Key。
-- [ ] 合并后 main push CI 正在独立运行，不能用 PR-head 四格测试代替；待核实运行结果。
+- [x] 合并后 main push CI run `49442023078` 四格全部 success：Ubuntu/Python 3.10 和 3.12 各 106 passed、1 skipped；Windows/Python 3.10 和 3.12 各 107 passed。
 
 ## V0.2.7 下一优先级（代码缺口复核）
 - [ ] 文本 `OpenAICompatibleProvider.generate()` 仍通过默认 `urllib.request.urlopen()` 发送 Bearer Token，尚未像 Image Provider 一样拒绝 API 重定向；需新增 fail-closed 请求 handler 与回归测试。
@@ -707,7 +707,7 @@
 - [x] PR-head Actions run `49441362909` passed all four jobs: Ubuntu/Windows × Python 3.10/3.12. No macOS jobs.
 - [x] Authenticated multipart `/images/edits` requests now fail closed on HTTP redirects. Configure the final Provider endpoint directly; do not forward Authorization headers or keyframe uploads to a redirect target.
 - [x] Generated-image URL downloads retain their separate explicit host allow-list behavior.
-- [ ] Post-merge main CI must be checked independently.
+- [x] Post-merge main push run `49442023078` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu 106 passed/1 skipped each; Windows 107 passed each).
 - [ ] Real provider calls, model visual quality/continuity, production-size uploads and external workstation acceptance remain outstanding.
 
 
