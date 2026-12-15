@@ -310,3 +310,13 @@
 - Flicker candidates are persisted in the human quality-review queue with frame-triplet evidence; detection remains read-only.
 - Known limitations: intentional flashes can be flagged; local-region and color-only flicker can be missed. Real footage calibration remains outstanding.
 - Post-merge push run `49469117480` was in progress when this report was updated; its result is not inferred from PR CI.
+
+
+## V0.3.5 — color drift and localized flicker (PR validation pending)
+
+- Added frame-wide RGB chroma drift detection using 32×32 sampled channel means with neutral-gray component removed.
+- Added localized transient luminance detection on a 4×4 grid over consecutive frame triplets; excludes events affecting at least half the tiles to avoid duplicating global flash candidates.
+- Added candidate categories `POSSIBLE_COLOR_DRIFT` and `POSSIBLE_LOCALIZED_FLICKER` to persistent human review.
+- Added threshold validation, CLI parser, equal-luminance chroma-shift, neutral-gray brightness-change exclusion and localized-spike tests.
+- Updated detector provenance label to `continuity-v3`.
+- PR CI has not yet completed; no pass claim is made.
