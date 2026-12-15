@@ -171,7 +171,7 @@ def test_rollback_preserves_current_revised_frame_asset_version(tmp_path):
     assert asset["version"] == 2
     assert asset["path"] == str(revision.resolve())
     assert Path(versions[0]["path"]).is_file()
-    assert Path(versions[0]["path"]).parent.name == "archive"
+    assert Path(versions[0]["path"]).parent.parent.name == "archive"
     assert versions[1]["path"] == str(revision.resolve())
     assert Path(versions[1]["path"]).is_file()
 
