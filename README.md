@@ -86,7 +86,7 @@ aianim --root ./workspace project-status PROJECT_ID PRODUCTION
 aianim --root ./workspace task-update TASK_ID RUNNING
 aianim --root ./workspace task-update TASK_ID COMPLETED --deliverable "docs/story-outline.md"
 aianim --root ./workspace asset-add PROJECT_ID character-design ./character.png
- aianim --root ./workspace asset-lock ASSET_ID
+aianim --root ./workspace asset-lock ASSET_ID
 aianim --root ./workspace asset-lock ASSET_ID --unlock
 aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"
 aianim --root ./workspace asset-restore ASSET_ID 1 --reason "restore approved version 1"
