@@ -606,3 +606,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Add configurable thresholds and validation tests.
 - [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI before merge.
 - [ ] Validate on real animation footage with intentional palette shifts, local effects, moving objects and occlusion.
+
+
+## V0.3.5 — initial CI validation
+
+- [x] Chroma drift and localized flicker candidates covered by automated tests.
+- [x] Ubuntu/Windows × Python 3.10/3.12 initial implementation run `49469746772` passed all four jobs.
+- [x] Main push run `49469202795` passed all four jobs after V0.3.4.
+- [ ] Re-run CI after final documentation synchronization; merge PR #31 only when the latest head is green.
+- [ ] Validate on real animation footage with intentional palette shifts, local effects, moving objects and occlusion.
