@@ -108,3 +108,9 @@
 - FrameOps validation confirms file path containment, byte hash and image dimensions; it does not evaluate animation smoothness.
 - OpenToonz output remains a +extras package and mapping plan. The .tnz scene is not edited.
 - Real OpenToonz load/exposure/save/reopen/playback and real model image quality require manual workstation acceptance.
+
+### CI regression fixes and operational boundary
+- Initial CI exposed lazy FrameOps schema initialization before the existing-job lookup; schema initialization is now explicit.
+- Initial CI exposed a package-builder loop-variable bug that copied the final source frame's provenance onto every packaged frame; package creation now carries provenance alongside each verified source tuple.
+- Snapshot rollback now blocks while its FrameOps verification job is READY, RUNNING or PAUSED; it is permitted after the verification job reaches a terminal state.
+- All Shot frames, including endpoint keyframes, must be inside Studio project storage. The bridge is read-only and does not import or copy external source files.
