@@ -4,8 +4,8 @@
 
 ## 1. 当前基线
 
-- 当前仓库 main 基线：**V0.2.5**（OpenToonz 场景安全加固已合入；PR #5 merge commit `7a897fcea511368cadd71cf1bd53e0996c99fa40`）。
-- 当前后续开发目标：**V0.2.6 AI 中间帧 Provider 与逐帧审核流程**；V0.2.5 场景解析安全加固已合入 main。真实 OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放验收仍需单独实机完成。
+- 当前仓库 main 基线：**V0.2.6**（AI 中间帧 Provider 与逐帧审核 PR #6 已合入；随后 PR #7 完成图像 Provider 认证请求重定向安全加固）。
+- 当前后续开发目标：**V0.2.7 Provider 通信安全与可靠性**，优先修复文本 LLM Provider 认证请求跟随重定向的问题，并补足请求超时、响应大小与错误信息边界；真实 OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放验收仍需单独实机完成。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
@@ -687,11 +687,18 @@
 - [ ] 真实 Provider 端到端调用、生成画质/动作连续性验收、费用/限流/断路器、GPU 并发调度和 Windows/Linux 实机锁行为仍待外部验收。
 - [ ] 原生 OpenToonz `.tnz` 写入、GUI 导入与可编辑图层输出仍未实现。
 
-## V0.2.6 Provider redirect hardening — follow-up in progress
-- [x] Image Provider authenticated multipart requests now use a redirect-rejecting handler; the configured endpoint must be the final endpoint URL.
-- [x] Added regression coverage that API redirects are rejected rather than forwarding Authorization headers or keyframe uploads to an unexpected host.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
-- [ ] The existing allow-listed image download redirect policy remains separate; Provider API redirects are always rejected.
+## V0.2.6 PR #7 合并记录 — 2026-12-15
+- [x] PR #7 `fix(provider): reject redirects on authenticated image requests` 已 squash 合并：https://github.com/heardof/ai-animation-studio/pull/7
+- [x] PR head：`5889892c9a1dfd573cb2ca504e5aa20fddc4b37f`；merge commit：`8904ea263ec1540ec73dcc21b898015936631bab`。
+- [x] PR Actions run `49441362909` 四格全部成功：Ubuntu/Python 3.10 **106 passed, 1 skipped**；Ubuntu/Python 3.12 **106 passed, 1 skipped**；Windows/Python 3.10 **107 passed**；Windows/Python 3.12 **107 passed**。
+- [x] 图像 Provider 认证 multipart API 请求拒绝 HTTP 重定向；调用方必须配置最终端点 URL，避免把 Authorization 与关键帧上传体转发到非预期地址。
+- [x] 图片下载 URL 的独立 allow-list 重定向策略保持不变；不向单独允许的资产主机转发 Provider API Key。
+- [ ] 合并后 main push CI 正在独立运行，不能用 PR-head 四格测试代替；待核实运行结果。
+
+## V0.2.7 下一优先级（代码缺口复核）
+- [ ] 文本 `OpenAICompatibleProvider.generate()` 仍通过默认 `urllib.request.urlopen()` 发送 Bearer Token，尚未像 Image Provider 一样拒绝 API 重定向；需新增 fail-closed 请求 handler 与回归测试。
+- [ ] 审查文本 Provider 响应大小、配置超时值、HTTP 错误体脱敏/截断与 JSON 结构校验，避免异常响应耗尽内存或把远端敏感错误内容写入任务日志。
+- [ ] 对新策略完成 Ubuntu/Windows × Python 3.10/3.12 CI，再 squash 合并；不添加 macOS CI。
 
 
 ## V0.2.6 Provider redirect hardening — PR #7 merged (2026-12-15)
