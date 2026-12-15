@@ -791,3 +791,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Pass final Ubuntu/Windows × Python 3.10/3.12 PR CI.
 - [ ] Validate two-operator edit conflicts in a representative shared workspace.
 - [ ] Confirm a stale writer receives a conflict and can reload/reconcile without automatic replay.
+
+
+## V0.6.0 — Desktop workbench
+
+- [x] Workbench command and Tkinter panels are available.
+- [x] Project pause/takeover/release and review decisions use audited application services.
+- [x] PR and main push CI passed on four Ubuntu/Windows Python 3.10/3.12 jobs.
+- [ ] Manual DPI, theme, local image-format and animator workflow acceptance remains.
