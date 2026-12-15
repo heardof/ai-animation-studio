@@ -289,3 +289,14 @@
 - Added CLI create/list/decide/history and tests for deduplication, review constraints, decision transitions and immutable frame inventory.
 - Follow-up hardening: SQLite triggers now prevent UPDATE/DELETE of quality review event history.
 - Post-merge main push CI is tracked separately and is not inferred from PR-head CI.
+
+
+## V0.3.4 — Temporal luminance flicker candidates
+
+- Added a three-frame isolated luminance-spike heuristic using sampled 32×32 grayscale means.
+- Requires neighboring frames to be close in mean luminance while the center frame deviates by the configured threshold (default 0.20; accepted range 0.05–0.80).
+- Reports frame triplet and luminance evidence; adds `POSSIBLE_TEMPORAL_LUMINANCE_FLICKER` flag.
+- Integrates candidates into the persistent human review queue as `POSSIBLE_LUMINANCE_FLICKER`.
+- Tests cover isolated flash-like spike, gradual ramp non-detection, invalid thresholds, CLI options and review queue integration.
+- This is a coarse global-luminance heuristic, not semantic judgment; intentional flashes may be flagged and localized/color-only flicker may be missed.
+- PR CI results are pending and must be recorded after all four matrix jobs finish.
