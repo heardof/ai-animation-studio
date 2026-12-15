@@ -123,4 +123,9 @@ def test_color_and_local_flicker_findings_enter_human_review_queue(tmp_path):
     result = create_quality_review(studio, shot["id"], abrupt_threshold=0.95)
     categories = {x["category"] for x in list_quality_reviews(studio, shot["id"])}
     assert "POSSIBLE_COLOR_DRIFT" in categories
+    color_finding = next(x for x in list_quality_reviews(studio, shot["id"])
+                         if x["category"] == "POSSIBLE_COLOR_DRIFT")
+    assert color_finding["detector"] == "continuity-v3"
+    history = quality_review_history(studio, color_finding["id"])
+    assert '"detector":"continuity-v3"' in history[0]["details_json"]
     assert result["automated_decision"] is False
