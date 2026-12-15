@@ -720,3 +720,27 @@ aianim --root ./workspace quality-review-list --shot-id SHOT_ID --status OPEN
 ```
 
 环境候选使用同一 Provider 和归一化距离阈值；它只表示相对所选参考图的视觉差异，不判断背景变化是否符合镜头运动、景深、光照、天气或剧情意图。多视角环境参考仍需明确设置主参考；误报/漏报由动画师人工复核。自动检测不会自动接受、拒绝、修改或删除任何帧/参考资产。
+
+## V0.3.9 — 姿势关键点偏差候选（实验性接口）
+
+姿势审计通过可替换的 PoseKeypointProvider 接口读取每帧关键点。内置 JSONSidecarPoseProvider 只读取帧旁的 FRAME_PATH.pose.json，**不会自行运行姿态模型、下载模型或上传图像**。每个 sidecar 使用 schema_version=1，包含 provider、model 和 3–128 个唯一关键点；x/y 必须是 0–1 归一化坐标，confidence（可选）必须在 0–1。
+
+示例 sidecar：
+    
+    {
+      "schema_version": 1,
+      "provider": "your-pose-exporter",
+      "model": "pose-model-version",
+      "keypoints": [
+        {"name": "nose", "x": 0.50, "y": 0.12, "confidence": 0.98},
+        {"name": "left_shoulder", "x": 0.40, "y": 0.30},
+        {"name": "right_shoulder", "x": 0.60, "y": 0.30}
+      ]
+    }
+
+将每个已登记帧对应的 sidecar 保存为 原帧路径.pose.json，然后执行：
+
+    aianim --root ./workspace quality-review-pose-create SHOT_ID --threshold 0.12
+    aianim --root ./workspace quality-review-list --shot-id SHOT_ID --status OPEN
+
+算法把同一 Shot 中各帧的关键点均值作为参考，输出 POSSIBLE_POSE_DEVIATION 人工复核候选。动作变化、透视、遮挡和关键点置信度差异都可能造成误报；该结果不代表动作错误、身份识别或语义理解。需要真实姿态模型、真实动画素材和逐类阈值校准才能用于生产。
