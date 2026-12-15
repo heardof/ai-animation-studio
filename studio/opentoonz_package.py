@@ -321,6 +321,8 @@ This archives, rather than deletes, the staged files. Do not archive a package t
 
         os.replace(staging_dir, package_dir)
         moved_to_final = True
+        # The staging path is no longer valid after the atomic directory rename.
+        package_manifest_path = package_dir / package_manifest_path.name
 
         mapping_source = package_dir / ".mapping-source.json"
         mapping_manifest = {
