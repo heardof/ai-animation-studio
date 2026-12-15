@@ -375,3 +375,5 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Verify the real scene FPS, frame range, canvas size, transparency and frame exposure timing.
 - [ ] Confirm READY/IMPORTED/DETACHED/ARCHIVED package lifecycle on a user workstation.
 - [ ] Verify the snapshot rollback leaves all AI_DRAFT files and FRAME asset/version rows intact after the package is safely archived.
+- [ ] Confirm endpoint keyframes and generated AI frames are inside Studio project storage before export; externally registered endpoint files must be copied into the project and re-registered first.
+- [ ] Confirm snapshot rollback is blocked while FrameOps verification is READY/RUNNING/PAUSED and succeeds after the job is terminal.
