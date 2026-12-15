@@ -188,6 +188,22 @@ def test_source_frame_batch_rollback_blocked_while_toonzscript_ready(tmp_path):
         rollback_frame_batch(studio, fixture[3]["batch_id"])
 
 
+def test_toonzscript_cli_commands_are_registered(tmp_path):
+    generate = build_parser().parse_args([
+        "--root", str(tmp_path), "opentoonz-package-generate-script", "otz_abc",
+        "--output-scene", "scene-copy.tnz",
+    ])
+    assert generate.command == "opentoonz-package-generate-script"
+    assert generate.package_id == "otz_abc"
+    assert generate.output_scene == "scene-copy.tnz"
+
+    confirm = build_parser().parse_args([
+        "--root", str(tmp_path), "opentoonz-package-mark-scene-created", "otz_abc", "--confirm",
+    ])
+    assert confirm.command == "opentoonz-package-mark-scene-created"
+    assert confirm.confirm is True
+
+
 def test_package_stages_verified_numbered_sequence_and_mapping_plan(tmp_path):
     fixture = make_fixture(tmp_path)
     studio, project, shot, batch, root, scene, sources, source_hashes = fixture
