@@ -376,6 +376,23 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
         limit = len(pending) if max_frames is None else min(len(pending), int(max_frames))
         last_error = ""
         for checkpoint in pending[:limit]:
+            try:
+                _check_source_snapshot(job)
+            except InbetweenError as exc:
+                with studio.db.connect() as con:
+                    con.execute(
+                        "UPDATE inbetween_job_frames SET status='PENDING',updated_at=? "
+                        "WHERE job_id=? AND status='RUNNING'",
+                        (now(), job_id),
+                    )
+                    con.execute(
+                        "UPDATE inbetween_jobs SET status='BLOCKED',last_error=?,updated_at=? WHERE id=?",
+                        (str(exc), now(), job_id),
+                    )
+                log_event(studio.db, "ANIMATION", "system", "inbetween_source_changed",
+                          "inbetween_job", job_id,
+                          {"frame_no": checkpoint["frame_no"], "error": str(exc)})
+                break
             control = _project_control(studio, job["project_id"])
             current_job = studio.db.one(
                 "SELECT cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,)
@@ -434,6 +451,7 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                     [job["source_start_path"], job["source_end_path"]],
                     image_config,
                 )
+                _check_source_snapshot(job)
                 current_job = studio.db.one(
                     "SELECT cancel_requested FROM inbetween_jobs WHERE id=?", (job_id,)
                 )
