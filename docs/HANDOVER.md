@@ -696,9 +696,10 @@
 - [x] 合并后 main push CI run `49442023078` 四格全部 success：Ubuntu/Python 3.10 和 3.12 各 106 passed、1 skipped；Windows/Python 3.10 和 3.12 各 107 passed。
 
 ## V0.2.7 下一优先级（代码缺口复核）
-- [ ] 文本 `OpenAICompatibleProvider.generate()` 仍通过默认 `urllib.request.urlopen()` 发送 Bearer Token，尚未像 Image Provider 一样拒绝 API 重定向；需新增 fail-closed 请求 handler 与回归测试。
+- [x] 文本 `OpenAICompatibleProvider.generate()` 已改用 `_open_llm_provider_request()`，复用 fail-closed handler；认证 `/chat/completions` 遇到 3xx 时不跟随，必须配置最终 endpoint。
+- [x] 已新增 LLM 请求 helper 集成测试（endpoint、timeout、Authorization）及 redirect handler 拒绝行为测试。
 - [ ] 审查文本 Provider 响应大小、配置超时值、HTTP 错误体脱敏/截断与 JSON 结构校验，避免异常响应耗尽内存或把远端敏感错误内容写入任务日志。
-- [ ] 对新策略完成 Ubuntu/Windows × Python 3.10/3.12 CI，再 squash 合并；不添加 macOS CI。
+- [ ] 对文档调整后的最终 PR #9 head 完成 Ubuntu/Windows × Python 3.10/3.12 CI，再 squash 合并；不添加 macOS CI。
 
 
 ## V0.2.6 Provider redirect hardening — PR #7 merged (2026-12-15)
@@ -709,11 +710,3 @@
 - [x] Generated-image URL downloads retain their separate explicit host allow-list behavior.
 - [x] Post-merge main push run `49442023078` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu 106 passed/1 skipped each; Windows 107 passed each).
 - [ ] Real provider calls, model visual quality/continuity, production-size uploads and external workstation acceptance remain outstanding.
-
-
-## V0.2.7 LLM Provider redirect hardening — PR in progress
-- [x] 代码复核确认文本 `OpenAICompatibleProvider.generate()` 之前通过默认 `urlopen()` 发送 Bearer Token，存在认证请求跟随重定向风险。
-- [x] 已新增 `_open_llm_provider_request()`，复用 fail-closed Provider redirect handler；文本 Provider API 3xx 不再自动跟随，必须配置最终 endpoint。
-- [x] 已新增 LLM 请求集成路径测试和 redirect handler 拒绝行为测试。
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI 全部通过后方可合并；不得将 PR-head 以外或单平台测试结果当作门禁。
-- [ ] 不改变独立的图片下载 host allow-list 策略；真实 LLM endpoint / redirect 服务端行为仍需外部验证。
