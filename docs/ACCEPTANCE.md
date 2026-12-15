@@ -262,3 +262,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Windows 3.10: 88 passed; Windows 3.12: 88 passed.
 - [ ] Post-merge main CI run 49430022643 still pending at document update time.
 - [ ] Real OpenToonz Level Load, Xsheet exposure, save/reopen/playback and supported-version acceptance remains open.
+
+### V0.2.4 post-merge CI
+- [x] Main push run 49430154846 completed successfully on Ubuntu/Windows × Python 3.10/3.12.
+- [ ] Real OpenToonz load, Xsheet, save/reopen and playback acceptance remains open.
