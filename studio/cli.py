@@ -5,6 +5,7 @@ from .core import Studio
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .rendering import render_shot
+from .backup import create_backup, restore_backup
 from .providers import build_provider, build_image_provider, ProviderError
 from .director import DirectorRunner
 from .inbetween import (create_inbetween_job, run_inbetween_job, retry_inbetween_job, cancel_inbetween_job, get_inbetween_job, approve_inbetween_frame, reject_inbetween_frame)
@@ -199,6 +200,10 @@ def build_parser():
     pex.add_argument('project_id'); pex.add_argument('output_path')
     rs=sub.add_parser('render-shot',help='Render registered shot frames with FFmpeg and write a verified report')
     rs.add_argument('shot_id'); rs.add_argument('output_path'); rs.add_argument('--ffmpeg-path'); rs.add_argument('--timeout',type=int,default=1800)
+    cb=sub.add_parser('backup-create',help='Create a verified portable Studio backup')
+    cb.add_argument('output_path')
+    rb=sub.add_parser('backup-restore',help='Verify and restore a backup into a new or empty directory')
+    rb.add_argument('archive_path'); rb.add_argument('destination')
     fii=sub.add_parser("frame-image-inspect",help="Inspect image dimensions, color mode, bit depth, alpha and ICC profile")
     fii.add_argument("files",nargs="+")
     iqa=sub.add_parser("image-quality-audit",help="Create read-only blank/blur image quality candidates for human review")
@@ -262,8 +267,10 @@ def build_parser():
     return p
 
 def main(argv=None):
-    args=build_parser().parse_args(argv); s=Studio(Path(args.root))
-    cmd=args.command
+    args=build_parser().parse_args(argv); cmd=args.command
+    if cmd == 'backup-restore':
+        dump(restore_backup(args.archive_path,args.destination)); return 0
+    s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)
     elif cmd=="opentoonz-scene-inspect": out=inspect_scene(args.scene)
@@ -278,6 +285,7 @@ def main(argv=None):
     elif cmd=="project-preflight": out=preflight_project(s,args.project_id)
     elif cmd=="project-export": out=export_project_archive(s,args.project_id,args.output_path)
     elif cmd=="render-shot": out=render_shot(s,args.shot_id,args.output_path,args.ffmpeg_path,args.timeout)
+    elif cmd=="backup-create": out=create_backup(s,args.output_path)
     elif cmd=="frame-image-inspect": out=inspect_images(args.files)
     elif cmd=="frame-image-validate":
         out=validate_images(args.files,args.width,args.height,args.color_space,args.bit_depth,
