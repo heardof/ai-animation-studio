@@ -848,3 +848,8 @@ If the current revision differs, the operation is rejected before changing the p
 ## V0.6.0 Desktop workbench
 
 Install with `python -m pip install -e .`, then run `aianim-workbench --root ./workspace` (or `python -m studio.workbench --root ./workspace`). The Tkinter workbench shows project, shot, frame batch, task, asset, frame and open review data. It provides audited project pause/takeover/release controls and human review accept/reject/resolve actions; rejection requires a note. The GUI does not automatically modify frames or assets.
+
+
+## V0.7.0 — Image quality candidates
+
+Run `aianim --root ./workspace image-quality-audit ./frames/*.png` to flag possible blank or blurry images for human review. Thresholds can be set with `--blank-stddev-threshold` (0–32, default 2) and `--blur-edge-threshold` (0–128, default 4). The audit is heuristic and read-only: it does not modify files or decide whether a frame is acceptable. It requires the Pillow images extra and enforces 100 MiB per image and 100 megapixels.
