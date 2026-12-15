@@ -691,3 +691,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Final PR-head run 49477846944 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu 266 passed/1 skipped each; Windows 267 passed each).
 - [ ] Post-merge main push run 49478905320 confirmation.
 - [ ] Validate scene/environment thresholds on real footage across camera motion, lighting, weather, occlusion, depth of field and intentional background changes.
+
+
+## V0.3.9 — pose/keypoint sidecar continuity audit (implementation in progress)
+
+- [x] Define and validate external pose sidecar schema with provider/model provenance.
+- [x] Bind sidecar to the exact registered frame SHA-256 and reject stale annotations.
+- [x] Detect adjacent-frame keypoint displacement and three-frame midpoint jitter candidates.
+- [x] Persist candidates in human-review queue with deduplication; no automatic decisions or frame edits.
+- [x] Add CLI audit/review commands and synthetic regression tests.
+- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on final PR head.
+- [ ] Validate sidecar compatibility with an authorized external pose estimator or animator annotation export.
+- [ ] Calibrate thresholds on real animation with fast motion, occlusion, intentional pose changes and camera movement.
+- [ ] No built-in pose estimation or semantic action recognition is included in this slice.
