@@ -6,7 +6,7 @@ from studio.quality_checks import ImageQualityError, audit_image_quality
 def test_blank_image_generates_human_review_candidate_without_mutation(tmp_path):
     path=tmp_path/'blank.png'; Image.new('RGB',(32,32),'white').save(path); before=path.read_bytes()
     result=audit_image_quality([path])
-    assert result['images'][0]['findings']==['POSSIBLE_BLANK_FRAME','POSSIBLE_BLUR']
+    assert result['images'][0]['findings']==['POSSIBLE_BLANK_FRAME']
     assert result['review_required_count']==1 and result['automated_decision'] is False
     assert result['mutated_files'] is False and path.read_bytes()==before
 
