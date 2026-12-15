@@ -1,4 +1,14 @@
-## 当前开发状态 — V0.3.6 Visual Reference Descriptor（PR #32 已合并）
+## 当前开发状态 — V0.3.7 HTTP Visual Embedding Provider（实现与 CI 验证中）
+
+- [x] V0.3.6 PR #32 已 squash 合并至 main，merge SHA：`bd114e1c511130b1dacf7ed75424c884a0991874`。
+- [x] 从 main `7dce91135611eda314c9d5b9d69bef967690f56c` 创建 V0.3.7 分支 `feat/v0.3.7-visual-embedding-provider`。
+- [x] 新增通用 HTTP 图像 Embedding Provider：显式网络上传 opt-in、HTTPS/loopback 限制、重定向拒绝、超时与请求/响应大小限制、错误脱敏。
+- [x] 候选证据扩展：embedding 模型/Provider 版本、请求 ID、帧哈希、参考哈希、归一化余弦距离。
+- [x] CLI 仍默认 builtin 且离线；远端调用必须提供 endpoint/model 并显式添加 `--allow-network-upload`。
+- [ ] V0.3.7 PR-head 与合并后 main push 的 Ubuntu/Windows × Python 3.10/3.12 CI 结果待核实。
+- [ ] 真实本地/远端视觉服务兼容性、模型质量、隐私/保留策略和阈值校准仍需用户环境验收；CI 不发送图像。
+
+## 已完成版本基线 — V0.3.6 Visual Reference Descriptor（PR #32 已合并）
 
 - [x] PR #31 V0.3.5 已 squash 合并，merge SHA：7d32fb495d5ad6d903c5d04ff693c383c06d5888。
 - [x] V0.3.5 合并后 main push run 49471030806：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
@@ -997,3 +1007,18 @@
 - [ ] Post-merge main push workflow run `49465758748` is queued; record its result separately.
 - [ ] Heuristic thresholds need calibration on real animation sequences. Intentional cuts/flashes/fast motion/static backgrounds may create false positives/negatives; this is not semantic character/action continuity understanding.
 - [ ] Real Provider multi-reference behavior and visual quality, reference GUI, OpenToonz/Krita GUI round trips, and real production artwork acceptance remain manual/future tasks.
+
+
+## V0.3.7 — 可选 HTTP 语义视觉 Embedding Provider（2026-12-15）
+
+### 已实现（等待本分支 CI）
+- [x] 新增 HTTPVisualEmbeddingProvider，采用自定义 JSON 图像输入协议；支持 PNG/JPEG/WebP/GIF/BMP/TIFF。
+- [x] 默认网络关闭；CLI 只有在明确指定 --provider http-embedding 且传入 --allow-network-upload 时才构造远端 Provider。
+- [x] 要求非 loopback HTTP 服务使用 HTTPS；loopback HTTP 仅用于本机服务；拒绝 URL 凭据、查询参数、重定向和不支持的 MIME。
+- [x] 校验超时 1–120 秒、单图 8 MiB、JSON 响应 4 MiB、向量维度/数值/非零范数；响应只允许一个 embedding。
+- [x] HTTP 错误不读取/回显响应体，不记录密钥或完整 URL；保留清洗后的 request ID。
+- [x] Embedding 使用归一化余弦距离；候选保留 provider/model、请求 ID、帧 SHA-256 和参考资产版本/hash。
+- [x] 新增模拟请求测试；CI 不连接真实 Provider，不会产生网络上传或计费。
+- [ ] 真实服务端须实现图像输入请求和 data[0].embedding 响应契约；文本-only Embeddings API 不视为兼容。
+- [ ] 用真实动画素材验证角色身份/服装/道具语义质量；embedding 阈值必须针对具体模型校准。
+- [ ] 审查服务商的数据保留、训练使用、区域/传输和隐私条款；启用前取得素材上传授权。

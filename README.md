@@ -679,3 +679,30 @@ aianim --root ./workspace quality-review-create SHOT_ID \
 内置描述器由 4×4 RGB 空间采样和 RGB 直方图构成，输出 0–1 归一化特征，并以平均绝对距离形成候选。它只能发现颜色与粗略布局差异，不能识别角色身份、服装语义、姿势或道具类别，也可能受光照、镜头、裁切、背景与动画动作影响。候选不代表错误，不会自动批准、驳回或修改帧/参考资产。仅使用主参考，场景环境参考暂不参与该项比较。
 
 描述器接口允许后续接入本地/远端 embedding provider；当前没有内置或调用语义视觉模型，也不发送网络请求。需要安装 Pillow：python -m pip install -e ".[images]"。真实素材阈值校准及语义模型验收仍待后续阶段。
+
+
+## V0.3.7 — 可选 HTTP 语义视觉 Embedding Provider
+
+在 V0.3.6 可替换描述器接口上新增通用 HTTP 图像向量适配器。它采用明确的 JSON 图像输入协议（model、input.type=image、MIME 和 Base64 图像数据）以及 data[0].embedding 响应结构。该适配器不是对仅支持文本的通用 Embeddings API 的兼容承诺；本地或远端服务须实现文档中的图像输入契约。
+
+**默认仍使用本地 builtin 描述器，不发送网络请求。** 使用 HTTP Provider 时，必须同时指定端点、模型并显式添加 --allow-network-upload。本次审计中的每张已选参考图和每张待审帧都会被上传到配置端点；远端处理可能产生费用，也可能涉及素材出域，使用前应确认服务商的数据保留和隐私条款。
+
+```bash
+# 可选：把 API Key 放在环境变量中，不写入命令、配置文件或仓库
+# Windows PowerShell
+$env:AIANIM_VISUAL_EMBEDDING_API_KEY = "your-key"
+# Linux / macOS
+export AIANIM_VISUAL_EMBEDDING_API_KEY="your-key"
+# 显式启用网络上传；端点可填写服务根路径，程序自动补 /embeddings
+aianim --root ./workspace quality-review-visual-create SHOT_ID \
+  --provider http-embedding \
+  --endpoint https://vision.example/v1 \
+  --model your-image-embedding-model \
+  --api-key-env AIANIM_VISUAL_EMBEDDING_API_KEY \
+  --timeout 30 --max-frames 100 --threshold 0.18 \
+  --allow-network-upload
+```
+
+HTTP Provider 安全边界：外部 HTTP 端点强制 HTTPS；明文 HTTP 仅允许 loopback（localhost/127.0.0.1/::1）；拒绝 URL 用户名/密码、查询参数、重定向和非图像 MIME；单图最大 8 MiB、响应最大 4 MiB、超时 1–120 秒；错误不回显 URL、密钥或响应体。请求 ID、模型标识、参考/帧 SHA-256、Provider 版本与比较距离会进入候选证据。Embedding 使用归一化余弦距离（0–1），不同模型的阈值不可直接互换，需要真实素材校准。
+
+CI 仅使用模拟 HTTP 响应，不访问真实服务、不上传用户素材、不需要 API Key。真实模型兼容性、模型语义质量、数据保留政策和生产阈值仍须人工验收。
