@@ -716,5 +716,5 @@
 - [x] Cross-origin redirects now strip Authorization, Proxy-Authorization and Cookie headers; same-origin redirects retain normal behavior.
 - [x] Redirect URLs containing embedded username/password credentials are rejected.
 - [x] Added regression tests for cross-origin credential stripping and credential-bearing redirect rejection.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [x] First CI run `49442133563` exposed a test-order issue on Ubuntu/Python 3.12: a credential-bearing redirect URL was rejected by the allow-list before the dedicated URL-credential validation. The redirect handler now validates URL structure before allow-list matching; a fresh full matrix is required.
 - [ ] Real HTTP redirect integration and live Provider/CDN behavior remain external acceptance work.
