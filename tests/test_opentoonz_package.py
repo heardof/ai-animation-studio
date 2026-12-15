@@ -314,7 +314,7 @@ def test_package_archive_rechecks_paused_project_and_restores_directory(tmp_path
     package_dir = Path(result["package_dir"])
     studio.set_project_status(project["id"], "PAUSED")
 
-    with pytest.raises(PermissionError, match="protected state"):
+    with pytest.raises(PermissionError, match="paused"):
         rollback_opentoonz_import_package(studio, result["package_id"], True)
 
     assert package_dir.is_dir()
