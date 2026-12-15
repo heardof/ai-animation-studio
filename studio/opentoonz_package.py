@@ -192,6 +192,7 @@ def create_opentoonz_import_package(
         raise OpenToonzPackageError("OpenToonz package destination already exists")
     staging_dir.mkdir(parents=False, exist_ok=False)
     moved_to_final = False
+    registered = False
     try:
         padding = max(4, len(str(int(batch["frame_end"]))))
         extension = next(iter(extensions))
@@ -335,6 +336,7 @@ This archives, rather than deletes, the staged files. Do not archive a package t
         mapping_source.unlink()
 
         manifest_hash = sha256_file(package_manifest_path)
+        mapping_plan_hash = sha256_file(mapping_plan_path)
         with studio.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
             current_batch = con.execute(
@@ -383,14 +385,16 @@ This archives, rather than deletes, the staged files. Do not archive a package t
             con.execute(
                 """INSERT INTO opentoonz_import_packages
                 (id,project_id,shot_id,batch_id,scene_path,scene_sha256,opentoonz_project_root,
-                 extras_dir,package_dir,manifest_path,manifest_sha256,level_name,column_index,start_row,
-                 fps,frame_count,status,created_at,updated_at)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 extras_dir,package_dir,manifest_path,manifest_sha256,mapping_plan_sha256,
+                 level_name,column_index,start_row,fps,frame_count,status,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (package_id, batch["project_id"], batch["shot_id"], batch_id, str(scene_file),
                  scene_hash, str(project_root), str(extras_dir), str(package_dir),
-                 str(package_manifest_path), manifest_hash, level_name, int(column_index),
-                 int(start_row), int(batch["fps"]), len(packaged_items), "READY", now(), now()),
+                 str(package_manifest_path), manifest_hash, mapping_plan_hash, level_name,
+                 int(column_index), int(start_row), int(batch["fps"]), len(packaged_items),
+                 "READY", now(), now()),
             )
+        registered = True
         log_event(
             studio.db, "OPENTOONZ", "user", "opentoonz_import_package_created",
             "opentoonz_import_package", package_id,
@@ -414,10 +418,13 @@ This archives, rather than deletes, the staged files. Do not archive a package t
             "write_performed": False,
         }
     except Exception:
-        if moved_to_final and package_dir.exists():
-            shutil.rmtree(package_dir, ignore_errors=True)
-        elif staging_dir.exists():
-            shutil.rmtree(staging_dir, ignore_errors=True)
+        # Once the package row is committed, keep its directory even if a later
+        # audit-log write fails; deleting it would leave a dangling DB record.
+        if not registered:
+            if moved_to_final and package_dir.exists():
+                shutil.rmtree(package_dir, ignore_errors=True)
+            elif staging_dir.exists():
+                shutil.rmtree(staging_dir, ignore_errors=True)
         raise
 
 
@@ -442,12 +449,21 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise OpenToonzPackageError(f"Invalid OpenToonz package manifest: {exc}") from exc
-    if manifest.get("package_id") != package_id or manifest.get("status") != "READY_FOR_MANUAL_LOAD":
+    if (manifest.get("package_id") != package_id
+            or manifest.get("status") != "READY_FOR_MANUAL_LOAD"
+            or manifest.get("source", {}).get("batch_id") != package["batch_id"]
+            or manifest.get("target", {}).get("level_name") != package["level_name"]):
         raise OpenToonzPackageError("OpenToonz package manifest identity/status mismatch")
+    if int(manifest.get("source", {}).get("frame_count", -1)) != int(package["frame_count"]):
+        raise OpenToonzPackageError("OpenToonz package frame count differs from its database record")
     frames = _verify_package_files(package_dir, manifest)
+    if len(frames) != int(package["frame_count"]):
+        raise OpenToonzPackageError("OpenToonz package contents do not match the registered frame count")
     plan_path = package_dir / "opentoonz-mapping-plan.json"
     if not plan_path.is_file():
         raise OpenToonzPackageError("OpenToonz mapping plan is missing")
+    if sha256_file(plan_path) != package["mapping_plan_sha256"]:
+        raise OpenToonzPackageError("OpenToonz mapping plan SHA-256 mismatch")
     try:
         plan = json.loads(plan_path.read_text(encoding="utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -495,6 +511,7 @@ def mark_opentoonz_package_imported(studio, package_id: str, confirmed: bool = F
 def mark_opentoonz_package_detached(studio, package_id: str, confirmed: bool = False) -> dict:
     if not confirmed:
         raise PermissionError("Explicit --confirm is required after removing the level and saving the scene")
+    verify_opentoonz_import_package(studio, package_id)
     with studio.db.connect() as con:
         con.execute("BEGIN IMMEDIATE")
         package = con.execute(
