@@ -430,3 +430,14 @@
 - Added read-only CLI audit and persistent human-review queue integration with deduplication.
 - Added tests for discontinuity, jitter, missing sidecars, stale frame hashes, provider/model consistency, invalid coordinates, option validation, review persistence and CLI parsing.
 - Status: tests authored but not yet run in CI. Real pose-estimator integration and animation footage calibration remain manual/future acceptance.
+
+
+## V0.3.9 — pose/keypoint sidecar continuity audit (PR #39 merged)
+
+- PR #39 squash merge: `b0711e3a3e6732362bc821a8c2228f2efa7d14fd`.
+- PR-head workflow run `49482906787`: all four matrix jobs succeeded.
+- Ubuntu Python 3.10: 285 passed, 1 skipped (19.67s); Ubuntu Python 3.12: 285 passed, 1 skipped (16.81s).
+- Windows Python 3.10: 286 passed (238.89s); Windows Python 3.12: 286 passed (280.54s).
+- Coverage includes strict bounded sidecar schema, frame SHA-256 binding/stale annotation rejection, provider/model consistency, normalized finite keypoints/confidence, adjacent-frame discontinuity, three-frame jitter, missing annotations, deduplicated human-review persistence and CLI parsing.
+- Post-merge main push run `49483722296` was queued at merge time; final documentation commit requires its own main push CI confirmation.
+- No real pose model inference or real-footage calibration is claimed; these remain manual acceptance items.
