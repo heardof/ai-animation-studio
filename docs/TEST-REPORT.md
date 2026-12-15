@@ -371,3 +371,10 @@
 - Follow-up removed Pillow Image.getdata deprecation warnings and added symlinked reference-directory rejection before the final CI run.
 - Post-merge main push run 49473757448 was queued after merge and must be checked independently.
 - The built-in descriptor is a color/coarse-layout heuristic only. Semantic character/clothing/pose recognition and real footage calibration are not claimed.
+
+
+### V0.3.6 post-merge main push CI
+
+- Merge commit push run 49473757448 was cancelled by the subsequent documentation commits.
+- Latest main documentation commit push run 49473857986 completed successfully: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Windows Python 3.10 and 3.12 each reported 240 passed; Ubuntu jobs also completed successfully.
