@@ -284,7 +284,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Manual OpenToonz scene load, Level import, Xsheet exposure, save/reopen and playback remain unverified. `.tnz` write automation remains out of scope for this release.
 
 
-## V0.2.6 AI in-between provider and review workflow — CI pending
+## V0.2.6 AI in-between provider and review workflow
 
 ### Automated implementation checks
 - [x] Compatible image-edit Provider contract sends two registered endpoint keyframes as references and parses a base64 image response.
@@ -297,7 +297,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Failed frame retry does not overwrite earlier attempt artifacts.
 - [x] Per-frame approval rechecks output SHA-256 and inserts an AI_DRAFT FRAME asset, version record and Shot frame row in one SQLite transaction.
 - [x] Rejection requires a reason and does not register the rejected image in the Shot frame table.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merging.
+- [x] External allow-listed image download hosts do not receive the Provider bearer API Key.
+- [x] Approval rejects output/metadata paths outside the job directory and metadata sidecars that do not match persisted job/frame/source hashes.
+- [x] Cancellation intent cannot be cleared by retry after a runner crash; source keyframe changes during a Provider call block the job and discard the response.
+- [x] PR #6 run `49440656217` passed Ubuntu/Windows × Python 3.10/3.12 on feature HEAD `af0d0c751bd0f5f9a109039a5e4a25d8ffa254da` (Ubuntu 3.10/3.12: 105 passed, 1 skipped each; Windows 3.10/3.12: 106 passed each). Documentation-sync commit must receive a new four-cell pass before merge.
 
 ### External/manual acceptance still required
 - [ ] Configure a real compatible image-edit endpoint and run a paid/authorized test with a protected API key in the environment.

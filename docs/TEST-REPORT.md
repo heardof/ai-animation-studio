@@ -27,7 +27,7 @@
 - No macOS CI was used. Real OpenToonz GUI compatibility and `.tnz` write/save automation are not covered by these synthetic parser tests.
 
 
-## V0.2.6 AI in-between Provider — implementation and automated coverage (CI pending)
+## V0.2.6 AI in-between Provider — implementation and automated coverage
 
 ### Implemented modules
 - `studio/providers.py`: OpenAI-compatible image editing adapter; multipart endpoint construction; two reference images; base64 response parsing; optional URL response restricted to an allow-list; API-key environment variable handling; response-size and image-signature validation.
@@ -41,9 +41,15 @@
 - `tests/test_inbetween.py`: multi-call checkpoint execution, output metadata, per-frame approval/rejection, failed-frame retry, paused-project guard, source-keyframe tamper blocking, cancellation and output-hash tamper protection.
 - Test doubles are used for the remote image service; no API key, paid API call or actual model output is used by CI.
 - Required CI matrix: Ubuntu + Windows × Python 3.10 + 3.12. No macOS jobs.
-- CI outcome: pending for this feature branch; do not record pass counts until the Actions run finishes.
+- CI run `49440656217` passed all four jobs on tested feature HEAD `af0d0c751bd0f5f9a109039a5e4a25d8ffa254da`: Ubuntu/Python 3.10 = 105 passed, 1 skipped; Ubuntu/Python 3.12 = 105 passed, 1 skipped; Windows/Python 3.10 = 106 passed; Windows/Python 3.12 = 106 passed. The documentation-sync commit requires a fresh matrix on its new HEAD.
 
 ### Validation boundary
 - Provider config check is offline-only and does not prove network reachability.
 - The fake provider validates adapter contracts and lifecycle behavior, not model quality, temporal continuity, visual identity preservation, provider billing, network reliability or local GPU inference.
 - Real provider/OpenToonz/Krita integration remains a separate manual acceptance gate.
+
+
+### PR #6 CI correction record
+- Earlier run `49440529254` had 104 passed, 1 skipped and one failed assertion: the retry guard correctly reported `CANCELLED`, but the test still expected the word `final`.
+- The test now asserts the explicit `CANCELLED` terminal state. The subsequent run `49440656217` passed all four matrix cells.
+- Compileall passed in the successful run. No real model endpoint or paid API call was used.

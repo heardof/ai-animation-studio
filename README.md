@@ -410,7 +410,7 @@ Windows CI includes a platform-specific assertion that the per-job lock file is 
   "image_generation": {
     "provider": "openai-compatible",
     "base_url": "https://api.openai.com/v1",
-    "model": "gpt-image-1",
+    "model": "YOUR_COMPATIBLE_IMAGE_MODEL",
     "api_key_env": "OPENAI_API_KEY",
     "timeout_seconds": 180,
     "image_field_name": "image[]",
@@ -426,7 +426,7 @@ $env:OPENAI_API_KEY = "在本机安全设置的密钥"
 aianim image-provider-check
 ```
 
-Provider 调用 OpenAI-compatible `/images/edits` multipart 接口，并把前后关键帧作为两张参考图发送。兼容服务必须支持多张 `image[]` 输入及 `b64_json` 输出；若返回下载 URL，必须把该 URL 的 host 加入 `allowed_download_hosts`。`image-provider-check` 只检查配置，不会联网，也不会产生费用。可将 `base_url` 指向本地兼容服务；原生 ComfyUI/其他私有 API 若不兼容该协议，仍需单独适配器。
+Provider 调用 OpenAI-compatible `/images/edits` multipart 接口，并把前后关键帧作为两张参考图发送。`YOUR_COMPATIBLE_IMAGE_MODEL` 是占位符，应替换成你所连接服务实际支持的模型 ID；这不是对某个模型当前可用性的承诺。兼容服务必须支持多张 `image[]` 输入及 `b64_json` 输出；若返回下载 URL，必须把该 URL 的 host 加入 `allowed_download_hosts`。`image-provider-check` 只检查配置，不会联网，也不会产生费用。可将 `base_url` 指向本地兼容服务；原生 ComfyUI/其他私有 API 若不兼容该协议，仍需单独适配器。
 
 ### 建立并运行中间帧任务
 
