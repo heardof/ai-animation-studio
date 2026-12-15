@@ -175,7 +175,7 @@ def audit_shot_reference_similarity(studio, shot_id, threshold=DEFAULT_THRESHOLD
         path = _safe_image_path(item["stored_path"], reference_root)
         if path.stat().st_size != int(item["size_bytes"]):
             raise VisualDescriptorError("Reference asset size changed; re-import or revise the asset")
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        hasher = hashlib.sha256()\n        with path.open("rb") as stream:\n            for chunk in iter(lambda: stream.read(1024 * 1024), b""):\n                hasher.update(chunk)\n        digest = hasher.hexdigest()
         if digest != item["sha256"]:
             raise VisualDescriptorError("Reference asset hash changed; visual audit blocked")
         name, version, vector = _describe(provider, path)
