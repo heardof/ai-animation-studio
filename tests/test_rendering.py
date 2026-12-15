@@ -8,7 +8,7 @@ from studio.cli import build_parser
 def test_render_shot_creates_hash_report(tmp_path, monkeypatch):
     studio = Studio(tmp_path)
     project = studio.create_project("Render project")
-    shot = studio.create_shot(project["id"], "Shot", 1, fps=12, start=1, end=2)
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=12, frame_start=1, frame_end=2)
     root = tmp_path / studio.config["projects_dir"] / project["id"]
     frames = root / "frames"
     frames.mkdir(parents=True)
