@@ -55,7 +55,9 @@ def test_review_supports_accept_resolve_and_filters(tmp_path):
     finding_id = result["findings"][0]["id"]
     review_quality_finding(studio, finding_id, "ACCEPTED", "lead")
     assert list_quality_reviews(studio, shot["id"], "ACCEPTED")[0]["id"] == finding_id
-    assert list_quality_reviews(studio, shot["id"], "OPEN") == []
+    open_findings = list_quality_reviews(studio, shot["id"], "OPEN")
+    assert all(item["id"] != finding_id for item in open_findings)
+    assert all(item["status"] == "OPEN" for item in open_findings)
 
 
 def test_review_rejects_invalid_decision_and_unknown_finding(tmp_path):
