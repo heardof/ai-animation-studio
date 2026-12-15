@@ -735,6 +735,7 @@ The feature branch contains an initial repository-native implementation. It is n
 
 - [x] Preview additions, existing bindings, unavailable assets and primary conflicts without changing the Shot.
 - [x] Preview explicit primary replacement/promotion without applying it.
+- [x] Explicit replacement preview identifies both the promoted profile reference and the target primary reference that will be demoted.
 - [x] Keep preview separate from the mutating apply command.
 - [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on final PR head.
 - [ ] Validate preview output against a real production continuity profile.
