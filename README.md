@@ -720,3 +720,33 @@ aianim --root ./workspace quality-review-list --shot-id SHOT_ID --status OPEN
 ```
 
 环境候选使用同一 Provider 和归一化距离阈值；它只表示相对所选参考图的视觉差异，不判断背景变化是否符合镜头运动、景深、光照、天气或剧情意图。多视角环境参考仍需明确设置主参考；误报/漏报由动画师人工复核。自动检测不会自动接受、拒绝、修改或删除任何帧/参考资产。
+
+## V0.3.9 — 外部姿势关键点连续性审核（开发中）
+
+本阶段不从像素自动推断人体姿势，而是消费外部姿势估计器或人工标注生成的 sidecar JSON，检测相邻帧关键点突变，以及三帧中间帧偏离首尾插值的局部抖动。候选进入现有人工审核队列，不会自动判错或修改帧。
+
+每张帧图旁放置一个 sidecar 文件，例如 frame_0001.png.pose.json：
+
+```json
+{
+  "schema_version": 1,
+  "provider": "your-pose-estimator",
+  "model_version": "model-2026-12",
+  "frame_sha256": "64-character-lowercase-sha256-of-the-exact-frame",
+  "keypoints": {
+    "nose": {"x": 0.50, "y": 0.12, "confidence": 0.98},
+    "left_shoulder": {"x": 0.40, "y": 0.28, "confidence": 0.93},
+    "right_shoulder": {"x": 0.60, "y": 0.28, "confidence": 0.94},
+    "hip": {"x": 0.50, "y": 0.60, "confidence": 0.91}
+  }
+}
+```
+
+x/y 为相对于画面宽高归一化到 0–1 的坐标；confidence 也必须在 0–1。sidecar 必须绑定当前帧的 SHA-256，防止帧图更新后误用旧姿势标注。provider/model_version 在同一 Shot 中必须一致。
+
+命令示例：
+
+    aianim --root ./workspace pose-continuity-audit SHOT_ID --jump-threshold 0.25 --jitter-threshold 0.12
+    aianim --root ./workspace quality-review-pose-create SHOT_ID --min-confidence 0.25 --min-common-keypoints 4
+
+限制：每个 sidecar 最大 1 MiB、每帧最多 256 个关键点、帧图最大 100 MiB。缺少 sidecar 的帧会列入 missing_sidecar_frames，不会推测关键点。快速动作、遮挡、镜头切换和有意姿势变化可能触发候选；这不是动作语义理解，也不包含内置姿势估计模型。CI 使用合成 sidecar，不调用真实 pose 服务。

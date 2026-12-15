@@ -237,3 +237,67 @@ def create_visual_quality_review(studio, shot_id: str, threshold: float = 0.22,
         "automated_decision": False,
         "note": report["note"],
     }
+
+
+def create_pose_quality_review(studio, shot_id: str, jump_threshold: float = 0.25,
+                               jitter_threshold: float = 0.12,
+                               min_confidence: float = 0.25,
+                               min_common_keypoints: int = 4,
+                               max_frames: int = 500):
+    """Persist pose-sidecar continuity candidates for human review."""
+    from .pose_audit import audit_shot_pose_continuity
+
+    report = audit_shot_pose_continuity(
+        studio, shot_id, jump_threshold=jump_threshold,
+        jitter_threshold=jitter_threshold, min_confidence=min_confidence,
+        min_common_keypoints=min_common_keypoints, max_frames=max_frames,
+    )
+    created = []
+    with studio.db.connect() as con:
+        for candidate in report["candidates"]:
+            start = end = candidate["frame_no"]
+            identity = _json([shot_id, candidate["category"], start, end, candidate])
+            finding_key = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+            existing = con.execute(
+                "SELECT id,status FROM quality_review_findings WHERE finding_key=?",
+                (finding_key,),
+            ).fetchone()
+            if existing:
+                created.append({"id": existing["id"], "status": existing["status"],
+                                "created": False, "category": candidate["category"],
+                                "frame_start": start, "frame_end": end})
+                continue
+            finding_id = uid("qrf")
+            timestamp = now()
+            detector = "pose-sidecar-v1"
+            con.execute(
+                """INSERT INTO quality_review_findings
+                (id,finding_key,project_id,shot_id,category,severity,frame_start,
+                 frame_end,evidence_json,detector,status,created_at,updated_at)
+                VALUES(?, ?, (SELECT project_id FROM shots WHERE id=?), ?, ?, 'WARNING',
+                       ?, ?, ?, ?, 'OPEN', ?, ?)""",
+                (finding_id, finding_key, shot_id, shot_id, candidate["category"],
+                 start, end, _json(candidate), detector, timestamp, timestamp),
+            )
+            con.execute(
+                """INSERT INTO quality_review_events
+                (finding_id,actor,action,details_json,created_at)
+                VALUES(?, 'system', 'CREATED', ?, ?)""",
+                (finding_id, _json({"detector": detector,
+                                    "provider": candidate["provider"],
+                                    "model_version": candidate["model_version"]}), timestamp),
+            )
+            created.append({"id": finding_id, "status": "OPEN", "created": True,
+                            "category": candidate["category"],
+                            "frame_start": start, "frame_end": end})
+    return {
+        "shot_id": shot_id,
+        "detector": "pose-sidecar-v1",
+        "created_count": sum(1 for item in created if item["created"]),
+        "existing_count": sum(1 for item in created if not item["created"]),
+        "findings": created,
+        "annotated_frame_count": report["annotated_frame_count"],
+        "missing_sidecar_frames": report["missing_sidecar_frames"],
+        "automated_decision": False,
+        "note": report["note"],
+    }
