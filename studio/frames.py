@@ -1,6 +1,7 @@
 """Safe raster frame-sequence inspection, preview, import, and batch lifecycle."""
 from __future__ import annotations
 import json
+import os
 import re
 import shutil
 import struct
@@ -100,6 +101,98 @@ def list_frame_batches(studio, project_id: str, shot_id: str | None = None) -> l
     return studio.db.rows("SELECT * FROM frame_batches WHERE project_id=? ORDER BY created_at DESC", (project_id,))
 
 
+def _rollback_inbetween_snapshot_batch(studio, batch: dict,
+                                     manifest_path: Path, manifest: dict) -> dict:
+    """Archive snapshot metadata only; never unregister its source frames/assets."""
+    origin = manifest.get("batch_origin") or {}
+    if origin.get("kind") != "AI_INBETWEEN_SNAPSHOT" or not origin.get("job_id"):
+        raise FrameBatchError("Invalid AI in-between snapshot provenance")
+    batch_dir = manifest_path.parent.resolve()
+    project_root = (studio.root / studio.config["projects_dir"] / batch["project_id"]).resolve()
+    if not batch_dir.is_dir() or not batch_dir.is_relative_to(project_root):
+        raise FrameBatchError("AI in-between batch directory is missing or outside project storage")
+    archive_dir = batch_dir.parent / "archive" / batch["id"]
+    archive_dir.parent.mkdir(parents=True, exist_ok=True)
+    if archive_dir.exists():
+        raise FrameBatchError("Archive destination already exists; refusing to overwrite")
+    os.replace(batch_dir, archive_dir)
+    try:
+        with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current = con.execute(
+                "SELECT status,manifest_path FROM frame_batches WHERE id=?", (batch["id"],)
+            ).fetchone()
+            project = con.execute(
+                "SELECT status FROM projects WHERE id=?", (batch["project_id"],)
+            ).fetchone()
+            active_package = con.execute(
+                """SELECT id,status FROM opentoonz_import_packages
+                   WHERE batch_id=? AND status IN ('READY','IMPORTED') LIMIT 1""",
+                (batch["id"],),
+            ).fetchone()
+            later_batch = con.execute(
+                """SELECT id FROM frame_batches
+                   WHERE shot_id=? AND status='IMPORTED'
+                     AND rowid > (SELECT rowid FROM frame_batches WHERE id=?)
+                   LIMIT 1""",
+                (batch["shot_id"], batch["id"]),
+            ).fetchone()
+            if not current or current["status"] != "IMPORTED":
+                raise FrameBatchError("Snapshot batch state changed before archive")
+            if current["manifest_path"] != str(manifest_path):
+                raise FrameBatchError("Snapshot batch manifest path changed before archive")
+            if not project or project["status"] in {
+                "PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"
+            }:
+                raise PermissionError("Project entered a protected state before snapshot archive")
+            if active_package:
+                raise FrameBatchError(
+                    f"Snapshot is referenced by active OpenToonz package {active_package['id']} "
+                    f"({active_package['status']}); archive or detach it first"
+                )
+            if later_batch:
+                raise FrameBatchError(
+                    f"Rollback newer imported batch {later_batch['id']} before {batch['id']}"
+                )
+            archived_manifest = archive_dir / manifest_path.name
+            archived = json.loads(archived_manifest.read_text(encoding="utf-8"))
+            if (archived.get("batch_id") != batch["id"]
+                    or (archived.get("batch_origin") or {}).get("job_id") != origin["job_id"]):
+                raise FrameBatchError("Archived snapshot manifest identity changed")
+            if archived.get("preview"):
+                for key, value in list(archived["preview"].items()):
+                    if isinstance(value, str):
+                        archived["preview"][key] = value.replace(str(batch_dir), str(archive_dir))
+            archived_manifest.write_text(
+                json.dumps(archived, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            con.execute(
+                """UPDATE frame_batches
+                   SET status='ROLLED_BACK',manifest_path=?,preview_path='',updated_at=?
+                   WHERE id=? AND status='IMPORTED'""",
+                (str(archived_manifest), now(), batch["id"]),
+            )
+            # Deliberately do not modify Shot frames, assets, asset versions or Shot FPS/range.
+    except Exception:
+        os.replace(archive_dir, batch_dir)
+        raise
+    from .util import log_event
+    log_event(
+        studio.db, "FRAMEOPS", "user", "inbetween_frame_batch_archived",
+        "frame_batch", batch["id"],
+        {"job_id": origin["job_id"], "archive": str(archive_dir),
+         "source_frames_preserved": True, "frame_assets_preserved": True},
+    )
+    return {
+        "status": "ROLLED_BACK",
+        "batch_id": batch["id"],
+        "archive": str(archive_dir),
+        "source_frames_preserved": True,
+        "frame_assets_preserved": True,
+        "snapshot_only": True,
+    }
+
+
 def rollback_frame_batch(studio, batch_id: str) -> dict:
     batch = studio.db.one("SELECT * FROM frame_batches WHERE id=?", (batch_id,))
     if not batch:
@@ -136,6 +229,15 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
     project = studio.db.one("SELECT status FROM projects WHERE id=?", (batch["project_id"],))
     if project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"}:
         raise PermissionError("Project is paused, under user control, cancelled or blocked")
+    manifest_path = Path(batch["manifest_path"]).expanduser().resolve()
+    try:
+        batch_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise FrameBatchError(f"Cannot read frame batch manifest before rollback: {exc}") from exc
+    if (batch_manifest.get("batch_origin") or {}).get("kind") == "AI_INBETWEEN_SNAPSHOT":
+        return _rollback_inbetween_snapshot_batch(
+            studio, batch, manifest_path, batch_manifest
+        )
     # Rollbacks must follow reverse import order (LIFO), otherwise a newer
     # batch's Shot metadata could be overwritten by an older batch.
     later_batch = studio.db.one(
