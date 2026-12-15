@@ -553,8 +553,11 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
         output_path = Path(package["output_scene_path"]).resolve()
         if not output_path.is_file():
             raise OpenToonzPackageError("Confirmed output scene is missing")
-        if sha256_file(output_path) != package["output_scene_sha256"]:
-            raise OpenToonzPackageError("Confirmed output scene SHA-256 mismatch")
+        if not _within(output_path, Path(package["opentoonz_project_root"]).resolve()):
+            raise OpenToonzPackageError("Confirmed output scene moved outside the OpenToonz project")
+        # The user may continue editing/saving the imported scene after the
+        # initial confirmation; output_scene_sha256 records the last confirmed
+        # save, and DETACHED confirmation refreshes it after removal.
     return {
         "status": "VERIFIED",
         "package_id": package_id,
@@ -906,20 +909,44 @@ def mark_opentoonz_package_detached(studio, package_id: str, confirmed: bool = F
     if not confirmed:
         raise PermissionError("Explicit --confirm is required after removing the level and saving the scene")
     verify_opentoonz_import_package(studio, package_id)
+    package = studio.db.one(
+        "SELECT * FROM opentoonz_import_packages WHERE id=?", (package_id,)
+    )
+    if not package or package["status"] != "IMPORTED":
+        raise OpenToonzPackageError("Only an IMPORTED package can be marked DETACHED")
+    final_scene_hash = ""
+    if package["output_scene_path"]:
+        final_scene = Path(package["output_scene_path"]).resolve()
+        if not final_scene.is_file():
+            raise FileNotFoundError(final_scene)
+        if not _within(final_scene, Path(package["opentoonz_project_root"]).resolve()):
+            raise OpenToonzPackageError("Output scene is outside the OpenToonz project")
+        inspect_scene(final_scene)
+        final_scene_hash = sha256_file(final_scene)
     with studio.db.connect() as con:
         con.execute("BEGIN IMMEDIATE")
-        package = con.execute(
+        current = con.execute(
             "SELECT * FROM opentoonz_import_packages WHERE id=?", (package_id,)
         ).fetchone()
-        if not package or package["status"] != "IMPORTED":
-            raise OpenToonzPackageError("Only an IMPORTED package can be marked DETACHED")
+        if not current or current["status"] != "IMPORTED":
+            raise OpenToonzPackageError("Package state changed before DETACHED confirmation")
         project = con.execute("SELECT status FROM projects WHERE id=?", (package["project_id"],)).fetchone()
         if not project or project["status"] in BLOCKING_PROJECT_STATES:
             raise PermissionError("Project is paused, under user control, cancelled or blocked")
-        con.execute(
-            "UPDATE opentoonz_import_packages SET status='DETACHED',detached_at=?,updated_at=? WHERE id=?",
-            (now(), now(), package_id),
-        )
+        if package["output_scene_path"] and final_scene_hash:
+            if sha256_file(final_scene) != final_scene_hash:
+                raise OpenToonzPackageError("Output scene changed during DETACHED confirmation")
+            con.execute(
+                """UPDATE opentoonz_import_packages
+                SET status='DETACHED',detached_at=?,output_scene_sha256=?,scene_sha256=?,updated_at=?
+                WHERE id=?""",
+                (now(), final_scene_hash, final_scene_hash, now(), package_id),
+            )
+        else:
+            con.execute(
+                "UPDATE opentoonz_import_packages SET status='DETACHED',detached_at=?,updated_at=? WHERE id=?",
+                (now(), now(), package_id),
+            )
     log_event(studio.db, "OPENTOONZ", "user", "opentoonz_import_package_marked_detached",
               "opentoonz_import_package", package_id,
               {"confirmation": "user_confirmed_level_removed_and_scene_saved"})
