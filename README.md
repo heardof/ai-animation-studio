@@ -504,3 +504,6 @@ OpenToonz 包含有 `source.batch_origin`、FrameOps 验证任务 ID，以及每
 `frame-batch-rollback BATCH_ID` 对 AI 中间帧快照只归档 manifest/contact sheet/preview，不会删除或移动 Shot 中的原始帧文件、AI_DRAFT assets 或 asset_versions。若快照仍被 READY/IMPORTED OpenToonz 包引用，必须先完成包的安全归档/DETACHED 生命周期，不能直接回滚来源批次。
 
 普通由文件导入的传统 FrameBatch 回滚行为保持原样。AI 快照指纹绑定具体 in-between job，避免两个不同生成任务因为像素哈希碰巧一致而串用来源记录。
+
+
+**导出前提：** Shot 的端点关键帧和 AI 中间帧都必须位于 Studio 项目存储目录内。若端点帧当前登记在外部目录，请先复制到项目目录，再重新登记；桥接本身不会复制或移动原始素材。
