@@ -5,6 +5,7 @@ from .core import Studio
 from .providers import build_provider, build_image_provider, ProviderError
 from .director import DirectorRunner
 from .inbetween import (create_inbetween_job, run_inbetween_job, retry_inbetween_job, cancel_inbetween_job, get_inbetween_job, approve_inbetween_frame, reject_inbetween_frame)
+from .inbetween_batch import create_inbetween_frame_batch
 from .krita import create_ora_template, export_document, probe_krita
 from .opentoonz import probe_opentoonz
 from .opentoonz_scene import inspect_scene, create_mapping_plan
@@ -110,6 +111,8 @@ def build_parser():
     ibapprove.add_argument("job_id"); ibapprove.add_argument("frame_no",type=int)
     ibreject=sub.add_parser("inbetween-reject",help="Reject one generated in-between frame with a reason")
     ibreject.add_argument("job_id"); ibreject.add_argument("frame_no",type=int); ibreject.add_argument("--reason",required=True)
+    ibbatch=sub.add_parser("inbetween-batch-create",help="Promote a fully approved full-shot AI in-between job into a FrameOps/OpenToonz batch")
+    ibbatch.add_argument("job_id")
     q=sub.add_parser("quality"); q.add_argument("project_id")
     d=sub.add_parser("defect-add"); d.add_argument("project_id"); d.add_argument("severity"); d.add_argument("category"); d.add_argument("description"); d.add_argument("--shot-id"); d.add_argument("--frame-no",type=int)
     sub.add_parser("logs",help="Show recent audit events")
@@ -153,6 +156,7 @@ def main(argv=None):
     elif cmd=="inbetween-cancel": out=cancel_inbetween_job(s,args.job_id)
     elif cmd=="inbetween-approve": out=approve_inbetween_frame(s,args.job_id,args.frame_no)
     elif cmd=="inbetween-reject": out=reject_inbetween_frame(s,args.job_id,args.frame_no,args.reason)
+    elif cmd=="inbetween-batch-create": out=create_inbetween_frame_batch(s,args.job_id)
     elif cmd=="krita-check": out=probe_krita(args.executable)
     elif cmd=="krita-template":
         project=s.db.one("SELECT id FROM projects WHERE id=?",(args.project_id,))
