@@ -414,11 +414,18 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Real LLM endpoint interoperability and production-scale response/timeout behavior remain external acceptance items.
 
 
-## V0.2.7 LLM Provider retry policy — pending CI
+## V0.2.7 LLM Provider retry policy — PR #18 merged
 - [x] Retry is opt-in and defaults to 0; maximum retry count is 3.
 - [x] Only 429 and selected 5xx statuses are retried; permanent 4xx, network failures and timeouts are not retried.
 - [x] Exponential backoff and numeric Retry-After are bounded; wait per attempt cannot exceed 30 seconds.
 - [x] Regression tests cover retry success, retry timing, non-retryable statuses, connection errors and invalid policy values.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [x] PR #18 run `49450096685` passed Ubuntu/Windows × Python 3.10/3.12 (Ubuntu: 142 passed, 1 skipped each; Windows: 143 passed each).
 - [ ] Validate real provider Retry-After behavior using an authorized test endpoint.
 - [ ] Active rate limiting, circuit breaker and mid-request cancellation remain out of scope for this patch.
+
+
+## V0.2.7 PR #18 merge record
+- [x] PR #18 squash-merged as `95332434f997669ada46e418b1306a731fb7abf6`.
+- [x] All four PR-head CI jobs passed: Ubuntu 3.10/3.12 each 142 passed, 1 skipped; Windows 3.10/3.12 each 143 passed.
+- [ ] Post-merge main push CI run `49450679175` must be verified separately.
+- [ ] Real Provider Retry-After interoperability and production traffic behavior remain external acceptance items.
