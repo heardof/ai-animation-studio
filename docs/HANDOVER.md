@@ -1,17 +1,19 @@
-## 当前开发状态 — V0.3.5 Color Drift & Local Flicker（PR #31 已合并）
+## 当前开发状态 — V0.3.6 Visual Reference Descriptor（PR 开发中）
 
-- [x] PR #31 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/31
-- [x] Merge SHA：`7d32fb495d5ad6d903c5d04ff693c383c06d5888`；main HEAD 已核实为同一提交。
-- [x] 最终 PR-head workflow run `49470352499`：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
-- [x] Ubuntu Python 3.10/3.12：各 221 passed、1 skipped；Windows Python 3.10/3.12：各 222 passed。
-- [x] 新增 32×32 RGB 色度漂移候选检测，去除中性灰度分量，降低纯亮度变化误报。
-- [x] 新增 4×4 局部亮度网格，检测连续三帧的局部孤立亮度尖峰；全局闪光由 V0.3.4 检测器处理。
-- [x] 两类候选进入持久化人工审核队列，CLI 阈值可配置；检测只读，不自动批准或修改帧。
-- [x] finding 与审计事件 detector 元数据统一为 `continuity-v3`。
-- [ ] PR #31 合并后的 main push run `49470930688` 尚待完成验证；PR-head 四格成功不代表 post-merge CI 已成功。
-- [ ] 真实动画素材校准：有意调色、局部运动、遮挡、镜头切换及局部光效。
-- [ ] V0.3.6 后续：角色外观/服装/道具一致性候选检测与可解释证据；必须明确区分启发式与真正视觉模型能力。
-- [ ] 后续：GUI 审核面板、Krita/OpenToonz 原生工作流、FrameOps 返工联动。
+- [x] V0.3.5 PR #31 已 squash 合并，merge SHA：7d32fb495d5ad6d903c5d04ff693c383c06d5888。
+- [x] V0.3.5 最终 PR-head CI run 49470352499 四项全绿；Ubuntu 各 221 passed/1 skipped，Windows 各 222 passed。
+- [x] V0.3.5 合并后的 main push run 49471030806：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
+- [x] 创建 V0.3.6 分支 feat/v0.3.6-visual-reference-descriptors。
+- [x] 新增可替换的 VisualDescriptorProvider 接口与内置 builtin-color-layout-v1 描述器（4×4 RGB 布局 + RGB 直方图）。
+- [x] 只比较当前 APPROVED、Shot 已绑定的角色/道具/视觉风格参考；验证项目内路径、文件大小与 SHA-256；限制图片解码尺寸、帧数和 descriptor 向量范围。
+- [x] 超阈值差异转为持久化人工审核 finding，记录 reference ID/version/hash、provider/version、距离和阈值；支持重复检测去重。
+- [x] 新增 CLI：quality-review-visual-create SHOT_ID [--threshold 0.22] [--max-frames 500]。
+- [x] 新增自动化测试文件 tests/test_visual_descriptors.py，覆盖检测、相同图排除、审核队列去重、参考篡改阻断、阈值/帧数验证和 CLI 参数。
+- [ ] 尚未执行本分支完整测试；需要 CI Ubuntu/Windows × Python 3.10/3.12 全绿后才能合并。
+- [ ] 当前描述器仅为颜色/粗布局启发式，不能声称角色语义、服装语义、姿势或道具类别识别。
+- [ ] 后续接入真实 embedding provider（可选本地/远端），需独立实现超时、响应大小限制、错误脱敏、模型/版本来源和离线 mock 测试。
+- [ ] 真实动画素材阈值校准：同一角色跨动作/光照/镜头/裁切，以及不同角色但相似配色；误报漏报需要人工记录。
+- [ ] 环境/场景一致性、姿势/keypoint 比较、GUI 审核面板和 Krita/OpenToonz 工作流仍待后续阶段。
 
 # AI Animation Studio — 后续任务总交接清单
 
