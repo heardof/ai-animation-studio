@@ -405,6 +405,8 @@ def create_inbetween_frame_batch(studio, job_id: str, batch_size: int = 25) -> d
                 {"job_id": job_id, "frames": len(frame_items), "fingerprint": fingerprint},
             )
 
+    from .frameops import _ensure_schema
+    _ensure_schema(studio)
     existing_jobs = studio.db.rows(
         "SELECT * FROM frame_ops_jobs WHERE batch_id=? ORDER BY created_at DESC,rowid DESC",
         (batch_result["batch_id"],),
