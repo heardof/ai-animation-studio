@@ -729,3 +729,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on final PR head.
 - [ ] Validate the workflow with real production Shots and the art team's reference naming/approval process.
 - [ ] No automatic identity recognition, pose transfer or semantic continuity judgment is included.
+
+
+## V0.4.1 — continuity profile application preview (implementation in progress)
+
+- [x] Preview additions, existing bindings, unavailable assets and primary conflicts without changing the Shot.
+- [x] Preview explicit primary replacement/promotion without applying it.
+- [x] Keep preview separate from the mutating apply command.
+- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on final PR head.
+- [ ] Validate preview output against a real production continuity profile.
