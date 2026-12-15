@@ -630,3 +630,12 @@
 - [x] Added regression tests for a DTD placed after >1 MiB leading whitespace and output-path collision against scene, manifest and frame source.
 - [ ] Current branch CI must pass Ubuntu/Windows × Python 3.10/3.12 before PR acceptance.
 - [ ] This is parser/output safety hardening only; it does not implement .tnz mutation or replace real OpenToonz GUI acceptance.
+
+
+## V0.2.5 PR #5 merge record — 2026-12-15
+- [x] PR #5 `fix: harden OpenToonz scene inspection and mapping output` squash-merged into `main`: https://github.com/heardof/ai-animation-studio/pull/5
+- [x] Merge commit: `7a897fcea511368cadd71cf1bd53e0996c99fa40`.
+- [x] PR-head Actions run `49436498094` passed all four jobs: Ubuntu/Windows × Python 3.10/3.12. Ubuntu jobs each reported 91 passed, 1 skipped; Windows jobs completed successfully.
+- [x] No macOS jobs were added.
+- [ ] Post-merge main push run `49437003960`: Ubuntu/Python 3.10 and 3.12 passed; Windows/Python 3.10 and 3.12 were still running at the time of this update. Recheck before claiming post-merge CI complete.
+- [ ] Real OpenToonz GUI load, Level import, Xsheet exposure, save/reopen and playback acceptance remains open. This parser hardening does not implement `.tnz` mutation or native level creation.
