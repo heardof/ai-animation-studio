@@ -498,3 +498,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Service, SQLite trigger, and CLI parser tests added.
 - [ ] All four Ubuntu/Windows × Python 3.10/3.12 PR CI jobs pass.
 - [ ] Live Provider image conditioning, actual visual identity consistency, GUI browsing and production-art-team acceptance remain future acceptance.
+
+
+## V0.3.1 — Shot reference conditioning (PR CI pending)
+
+- [x] Shot references are captured as immutable job snapshots only when currently APPROVED.
+- [x] Only project-contained, non-symlink PNG/JPEG/WebP files under 25 MiB with matching stored size and SHA-256 are eligible.
+- [x] Every request revalidates the current asset status/version/path/hash; archived, revised or tampered references block the job before request.
+- [x] Default cap: four Shot references plus two endpoint keyframes; exceeding the configured 0–4 limit fails closed.
+- [x] Multipart provider checks content signatures instead of trusting extensions and refuses more than six image inputs.
+- [x] Generated sidecar/audit provenance includes reference asset identity, usage, version, hash and fingerprint; metadata is not used as prompt text.
+- [ ] Final PR-head Ubuntu/Windows × Python 3.10/3.12 CI success.
+- [ ] Validate real provider multipart multi-image support, reference-image ordering/semantics, billing and actual identity/environment consistency using an authorized test endpoint.
+- [ ] Real OpenToonz/Krita GUI validation remains separate and is not covered by this acceptance section.

@@ -195,6 +195,53 @@ CREATE TRIGGER IF NOT EXISTS shot_reference_assets_clear_primary_on_archive
    WHERE reference_asset_id=NEW.id;
  END;
 
+CREATE TABLE IF NOT EXISTS inbetween_job_references (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ job_id TEXT NOT NULL REFERENCES inbetween_jobs(id) ON DELETE CASCADE,
+ reference_asset_id TEXT NOT NULL REFERENCES reference_assets(id),
+ category TEXT NOT NULL CHECK(category IN ('character','scene','prop','style')),
+ usage TEXT NOT NULL CHECK(usage IN ('identity','environment','prop','visual_style')),
+ is_primary INTEGER NOT NULL CHECK(is_primary IN (0,1)),
+ weight INTEGER NOT NULL CHECK(weight BETWEEN 1 AND 100),
+ version INTEGER NOT NULL CHECK(version > 0),
+ stored_path TEXT NOT NULL,
+ sha256 TEXT NOT NULL,
+ size_bytes INTEGER NOT NULL CHECK(size_bytes > 0),
+ name TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ tags_json TEXT NOT NULL DEFAULT '[]',
+ metadata_json TEXT NOT NULL DEFAULT '{}',
+ created_at TEXT NOT NULL,
+ UNIQUE(job_id,reference_asset_id)
+);
+CREATE INDEX IF NOT EXISTS idx_inbetween_job_references
+ ON inbetween_job_references(job_id,usage,is_primary,weight);
+CREATE TRIGGER IF NOT EXISTS inbetween_job_references_validate_insert
+ BEFORE INSERT ON inbetween_job_references
+ BEGIN
+   SELECT CASE WHEN NOT EXISTS (
+     SELECT 1
+     FROM inbetween_jobs j
+     JOIN shots s ON s.id=j.shot_id AND s.project_id=j.project_id
+     JOIN shot_reference_assets b
+       ON b.shot_id=j.shot_id AND b.project_id=j.project_id
+      AND b.reference_asset_id=NEW.reference_asset_id
+     JOIN reference_assets a
+       ON a.id=NEW.reference_asset_id AND a.project_id=j.project_id
+     WHERE j.id=NEW.job_id AND a.status='APPROVED'
+       AND a.category=NEW.category AND b.category=NEW.category
+       AND b.usage=NEW.usage AND b.is_primary=NEW.is_primary
+       AND b.weight=NEW.weight
+       AND a.version=NEW.version AND a.stored_path=NEW.stored_path
+       AND a.sha256=NEW.sha256 AND a.size_bytes=NEW.size_bytes
+       AND a.name=NEW.name AND a.description=NEW.description
+       AND a.tags_json=NEW.tags_json AND a.metadata_json=NEW.metadata_json
+   ) THEN RAISE(ABORT, 'in-between reference snapshot requires a current approved Shot binding') END;
+ END;
+CREATE TRIGGER IF NOT EXISTS inbetween_job_references_no_update
+ BEFORE UPDATE ON inbetween_job_references
+ BEGIN SELECT RAISE(ABORT, 'in-between reference snapshots are immutable'); END;
+
 """
 
 class Database:

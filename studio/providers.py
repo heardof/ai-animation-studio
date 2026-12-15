@@ -23,6 +23,7 @@ class ProviderError(RuntimeError):
 
 LLM_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 LLM_MAX_TIMEOUT_SECONDS = 600
+MAX_IMAGE_INPUTS_PER_REQUEST = 6
 
 
 def _validate_llm_timeout(value):
@@ -307,13 +308,23 @@ class OpenAICompatibleImageProvider:
 
         if not reference_images:
             raise ProviderError("At least one reference image is required for image editing")
-        if len(reference_images) > 4:
-            raise ProviderError("At most four reference images are supported per request")
+        if len(reference_images) > MAX_IMAGE_INPUTS_PER_REQUEST:
+            raise ProviderError(
+                "At most six image inputs are supported per request (two keyframes plus four Shot references)"
+            )
+        if not re.fullmatch(r"[A-Za-z0-9_\[\]-]{1,64}", image_field):
+            raise ProviderError("image_field_name contains unsupported characters")
 
         for item in reference_images:
-            path = Path(item).expanduser().resolve()
+            unresolved_path = Path(item).expanduser()
+            if unresolved_path.is_symlink():
+                raise ProviderError("Reference image symbolic links are not accepted")
+            try:
+                path = unresolved_path.resolve(strict=True)
+            except OSError:
+                raise ProviderError("Reference image does not exist") from None
             if not path.is_file():
-                raise ProviderError(f"Reference image does not exist: {path}")
+                raise ProviderError("Reference image does not exist")
             if not re.fullmatch(r"[A-Za-z0-9_\[\]-]{1,64}", image_field):
                 raise ProviderError("image_field_name contains unsupported characters")
             if path.stat().st_size > 25 * 1024 * 1024:
@@ -322,9 +333,7 @@ class OpenAICompatibleImageProvider:
                 image_data = image_stream.read(25 * 1024 * 1024 + 1)
             if len(image_data) > 25 * 1024 * 1024:
                 raise ProviderError(f"Reference image exceeds 25 MiB: {path.name}")
-            mime_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-            if mime_type not in {"image/png", "image/jpeg", "image/webp"}:
-                raise ProviderError(f"Unsupported reference image type: {mime_type}")
+            mime_type = OpenAICompatibleImageProvider._detect_mime(image_data)
             safe_filename = re.sub(r"[^A-Za-z0-9._-]", "_", path.name)[:128] or "reference-image"
             chunks.extend([
                 f"--{boundary}\r\n".encode("ascii"),
