@@ -269,3 +269,13 @@
 - Synthetic Pillow tests cover duplicates, abrupt changes, missing frames, dimension mismatch, symlink and invalid-image rejection, threshold validation and CLI parsing.
 - Post-merge main push run `49465758748` was queued at documentation update time; its result is tracked separately.
 - This heuristic is not semantic continuity understanding; real sequence threshold calibration and review of intentional cuts/flashes/fast motion remain manual.
+
+
+## V0.3.3 — Persistent animation quality review workflow
+
+- Added SQLite-backed quality review findings and append-only decision events, linked to project and Shot.
+- Converts continuity audit signals into deduplicated OPEN review candidates for possible duplicates, abrupt visual changes, missing frames, dimension mismatches and out-of-range frames.
+- Human decisions: ACCEPTED, REJECTED, RESOLVED and WAIVED. Reviewer identity is mandatory; rejection/waiver requires a note; closed findings cannot be silently overwritten.
+- Added CLI create/list/decide/history commands and tests for deduplication, required reviewer/note, decision transitions, filters and immutable source-frame count.
+- Automated detection only creates candidates. It does not claim semantic identity/action understanding, alter frames or automatically approve output.
+- PR CI and post-merge CI results are recorded only after GitHub Actions completes.
