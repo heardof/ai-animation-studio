@@ -221,3 +221,14 @@
 - Added CLI parser and service/database tests for cross-project rejection, unapproved assets, category mismatch, duplicate binding, primary selection, archive behavior, unbinding and manifest fingerprint stability.
 - CI results will be recorded from the final PR-head Ubuntu/Windows × Python 3.10/3.12 matrix only.
 - The structured manifest is not yet uploaded or injected into a live image-generation Provider request; no model consistency score is claimed.
+
+
+## V0.3.1 — Shot reference conditioning (PR CI pending)
+
+- Added immutable per-job snapshots for the approved Shot references attached at job creation.
+- Revalidates approval status, asset version/path/size/SHA-256, project-contained storage and PNG/JPEG/WebP signatures before provider requests.
+- Sends up to four approved Shot references plus the two temporal endpoint keyframes (six image inputs total) through the existing multipart image_field_name.
+- Records the reference manifest fingerprint and structured provenance in every generated frame sidecar and audit event.
+- Metadata remains provenance data and is not interpolated into the model prompt.
+- Automated tests cover injection, tamper/revision blocking, over-limit rejection, multipart limits and byte-sniffed MIME.
+- Real multi-image endpoint compatibility and visual consistency remain manual acceptance; no API credentials are used in CI.

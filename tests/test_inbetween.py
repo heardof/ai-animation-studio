@@ -16,6 +16,8 @@ from studio.inbetween import (
     run_inbetween_job,
 )
 from studio.providers import GeneratedImage, ProviderError
+from studio.reference_assets import add_reference_asset, set_reference_asset_status
+from studio.shot_references import bind_shot_reference
 
 
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABpfZFQAAAAABJRU5ErkJggg==")
@@ -281,3 +283,101 @@ def test_retry_preserves_pending_cancellation_after_runner_crash(tmp_path, monke
     assert result["job"]["cancel_requested"] == 1
     assert result["frames"][0]["status"] == "CANCELLED"
     assert provider.calls == []
+
+
+def test_approved_shot_references_are_snapshotted_injected_and_recorded(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+    provider = FakeImageProvider()
+    patch_provider(monkeypatch, provider)
+    source = tmp_path / "approved-character.png"
+    source.write_bytes(PNG)
+    asset = add_reference_asset(
+        studio, project["id"], "character", "Mina", source,
+        tags=["hero"], metadata={"costume": "blue jacket"},
+    )["asset"]
+    set_reference_asset_status(studio, asset["id"], "APPROVED")
+    bind_shot_reference(studio, shot["id"], asset["id"], is_primary=True, weight=100)
+
+    created = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate the walk.")
+    job_id = created["job"]["id"]
+    snapshot = studio.db.one(
+        "SELECT * FROM inbetween_job_references WHERE job_id=?", (job_id,)
+    )
+    assert snapshot["reference_asset_id"] == asset["id"]
+    assert snapshot["sha256"] == asset["sha256"]
+
+    result = run_inbetween_job(studio, job_id, max_frames=1)
+    assert result["frames"][0]["status"] == "GENERATED_REVIEW"
+    sent_images = provider.calls[0][1]
+    assert len(sent_images) == 3
+    assert sent_images[2] == snapshot["stored_path"]
+
+    metadata = json.loads(Path(result["frames"][0]["metadata_path"]).read_text(encoding="utf-8"))
+    assert metadata["provider_image_input_count"] == 3
+    assert metadata["reference_inputs"][0]["reference_id"] == asset["id"]
+    assert metadata["reference_inputs"][0]["metadata"] == {"costume": "blue jacket"}
+    assert len(metadata["reference_manifest_sha256"]) == 64
+    assert "blue jacket" not in provider.calls[0][0]
+
+
+def test_shot_reference_tampering_blocks_job_before_provider_request(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+    provider = FakeImageProvider()
+    patch_provider(monkeypatch, provider)
+    source = tmp_path / "approved-scene.png"
+    source.write_bytes(PNG)
+    asset = add_reference_asset(studio, project["id"], "scene", "Forest", source)["asset"]
+    set_reference_asset_status(studio, asset["id"], "APPROVED")
+    bind_shot_reference(studio, shot["id"], asset["id"])
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
+    snapshot = studio.db.one(
+        "SELECT stored_path FROM inbetween_job_references WHERE job_id=?",
+        (job["job"]["id"],),
+    )
+    altered = bytearray(Path(snapshot["stored_path"]).read_bytes())
+    altered[-1] ^= 0x01  # Keep file size constant so this specifically exercises the SHA-256 guard.
+    Path(snapshot["stored_path"]).write_bytes(altered)
+
+    with pytest.raises(InbetweenError, match="SHA-256"):
+        run_inbetween_job(studio, job["job"]["id"])
+    assert provider.calls == []
+    assert get_inbetween_job(studio, job["job"]["id"])["job"]["status"] == "BLOCKED"
+
+
+def test_revised_reference_invalidates_existing_job_snapshot(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+    provider = FakeImageProvider()
+    patch_provider(monkeypatch, provider)
+    source = tmp_path / "approved-prop.png"
+    source.write_bytes(PNG + b"v1")
+    asset = add_reference_asset(studio, project["id"], "prop", "Lantern", source)["asset"]
+    set_reference_asset_status(studio, asset["id"], "APPROVED")
+    bind_shot_reference(studio, shot["id"], asset["id"])
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
+    revised = tmp_path / "approved-prop-v2.png"
+    revised.write_bytes(PNG + b"v2")
+    from studio.reference_assets import revise_reference_asset
+    revise_reference_asset(studio, asset["id"], revised, "Update shape")
+
+    with pytest.raises(InbetweenError, match="archived or revised"):
+        run_inbetween_job(studio, job["job"]["id"])
+    assert provider.calls == []
+    assert get_inbetween_job(studio, job["job"]["id"])["job"]["status"] == "BLOCKED"
+
+
+def test_shot_reference_limit_fails_closed_instead_of_dropping_inputs(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+    provider = FakeImageProvider()
+    patch_provider(monkeypatch, provider)
+    for index in range(5):
+        source = tmp_path / ("character-%d.png" % index)
+        source.write_bytes(PNG + bytes([index]))
+        asset = add_reference_asset(
+            studio, project["id"], "character", "Character %d" % index, source
+        )["asset"]
+        set_reference_asset_status(studio, asset["id"], "APPROVED")
+        bind_shot_reference(studio, shot["id"], asset["id"], is_primary=(index == 0))
+    with pytest.raises(InbetweenError, match="approved references"):
+        create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
+    assert provider.calls == []
+    assert studio.db.one("SELECT COUNT(*) AS n FROM inbetween_jobs")["n"] == 0

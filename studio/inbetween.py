@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import uuid
@@ -176,6 +177,139 @@ def _refresh_job_state(studio, job_id: str, last_error: str = "") -> dict:
     return _snapshot(studio, job_id)
 
 
+
+MAX_PROVIDER_REFERENCE_BYTES = 25 * 1024 * 1024
+MAX_SHOT_REFERENCE_IMAGES = 4
+
+
+def _validated_reference_asset_path(studio, project_id: str, row: dict) -> Path:
+    project_root = (
+        studio.root / studio.config["projects_dir"] / project_id
+    ).resolve()
+    references_root = project_root / "assets" / "references"
+    if references_root.is_symlink() or not _inside(references_root, project_root):
+        raise InbetweenError("Shot reference storage is not a safe project directory")
+    raw_path = Path(row["stored_path"]).expanduser()
+    try:
+        relative = raw_path.relative_to(references_root)
+    except ValueError:
+        raise InbetweenError("Shot reference path is outside the project reference library") from None
+    cursor = references_root
+    for part in relative.parts:
+        cursor = cursor / part
+        if cursor.is_symlink():
+            raise InbetweenError("Shot reference storage must not contain symbolic links")
+    try:
+        resolved = raw_path.resolve(strict=True)
+    except OSError:
+        raise InbetweenError("A bound Shot reference file is missing") from None
+    if not _inside(resolved, references_root) or resolved == references_root or not resolved.is_file():
+        raise InbetweenError("Shot reference path escaped the project reference library")
+    size = resolved.stat().st_size
+    if size <= 0 or size > MAX_PROVIDER_REFERENCE_BYTES or size != int(row["size_bytes"]):
+        raise InbetweenError("Shot reference size is invalid or exceeds the 25 MiB Provider limit")
+    if sha256_file(resolved) != row["sha256"]:
+        raise InbetweenError("Shot reference SHA-256 changed; recreate the in-between job")
+    with resolved.open("rb") as stream:
+        signature = stream.read(12)
+    supported = (
+        signature.startswith(bytes((137, 80, 78, 71, 13, 10, 26, 10)))
+        or signature.startswith(bytes((255, 216, 255)))
+        or (len(signature) >= 12 and signature[:4] == b"RIFF" and signature[8:12] == b"WEBP")
+    )
+    if not supported:
+        raise InbetweenError("Shot reference must be a valid PNG, JPEG or WebP image")
+    return resolved
+
+
+def _capture_shot_reference_rows(studio, con, project_id: str, shot_id: str) -> list[dict]:
+    image_config = studio.config.get("image_generation", {})
+    limit = image_config.get("max_shot_references", MAX_SHOT_REFERENCE_IMAGES)
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= MAX_SHOT_REFERENCE_IMAGES:
+        raise ValueError("image_generation.max_shot_references must be an integer from 0 to 4")
+    rows = con.execute(
+        """SELECT a.id AS reference_asset_id,a.project_id,a.category,b.usage,
+                  b.is_primary,b.weight,a.version,a.stored_path,a.sha256,a.size_bytes,
+                  a.name,a.description,a.tags_json,a.metadata_json,a.status
+           FROM shot_reference_assets b
+           JOIN reference_assets a ON a.id=b.reference_asset_id
+           WHERE b.shot_id=? AND b.project_id=?
+           ORDER BY b.usage,b.is_primary DESC,b.weight DESC,a.id""",
+        (shot_id, project_id),
+    ).fetchall()
+    active = []
+    for row in rows:
+        item = dict(row)
+        if item["status"] == "ARCHIVED":
+            continue
+        if item["status"] != "APPROVED":
+            raise InbetweenError(
+                "A bound Shot reference is no longer APPROVED; approve or unbind it before creating a job"
+            )
+        _validated_reference_asset_path(studio, project_id, item)
+        active.append(item)
+    if len(active) > limit:
+        raise InbetweenError(
+            "Shot has %d approved references but image_generation.max_shot_references is %d; "
+            "reduce bindings or raise the configured limit (maximum 4)" % (len(active), limit)
+        )
+    return active
+
+
+def _job_reference_inputs(studio, job: dict):
+    rows = studio.db.rows(
+        """SELECT r.*,a.status AS current_status,a.version AS current_version,
+                  a.stored_path AS current_stored_path,a.sha256 AS current_sha256,
+                  a.size_bytes AS current_size_bytes
+           FROM inbetween_job_references r
+           JOIN reference_assets a ON a.id=r.reference_asset_id
+           WHERE r.job_id=?
+           ORDER BY r.usage,r.is_primary DESC,r.weight DESC,r.reference_asset_id""",
+        (job["id"],),
+    )
+    paths = []
+    manifest = []
+    for row in rows:
+        if (row["current_status"] != "APPROVED"
+                or row["current_version"] != row["version"]
+                or row["current_stored_path"] != row["stored_path"]
+                or row["current_sha256"] != row["sha256"]
+                or row["current_size_bytes"] != row["size_bytes"]):
+            raise InbetweenError(
+                "A Shot reference was archived or revised after job creation; create a new in-between job"
+            )
+        path = _validated_reference_asset_path(studio, job["project_id"], row)
+        try:
+            tags = json.loads(row["tags_json"])
+            metadata = json.loads(row["metadata_json"])
+        except (TypeError, ValueError):
+            raise InbetweenError("Shot reference metadata snapshot is invalid") from None
+        if not isinstance(tags, list) or not isinstance(metadata, dict):
+            raise InbetweenError("Shot reference metadata snapshot has an invalid structure")
+        paths.append(str(path))
+        manifest.append({
+            "reference_id": row["reference_asset_id"],
+            "category": row["category"],
+            "usage": row["usage"],
+            "priority": "primary" if row["is_primary"] else "supporting",
+            "weight": row["weight"],
+            "name": row["name"],
+            "version": row["version"],
+            "sha256": row["sha256"],
+            "size_bytes": row["size_bytes"],
+            "tags": tags,
+            "metadata": metadata,
+            "stored_path": path.relative_to(
+                (studio.root / studio.config["projects_dir"] / job["project_id"]).resolve()
+            ).as_posix(),
+        })
+    fingerprint = hashlib.sha256(
+        json.dumps(manifest, ensure_ascii=False, sort_keys=True,
+                   separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return paths, manifest, fingerprint
+
+
 def create_inbetween_job(studio, shot_id: str, start_frame: int,
                          end_frame: int, prompt: str) -> dict:
     prompt = (prompt or "").strip()
@@ -252,6 +386,21 @@ def create_inbetween_job(studio, shot_id: str, start_frame: int,
                 [(job_id, number, timestamp, timestamp)
                  for number in range(start_frame + 1, end_frame)],
             )
+            reference_rows = _capture_shot_reference_rows(
+                studio, con, shot["project_id"], shot_id
+            )
+            for reference in reference_rows:
+                con.execute(
+                    """INSERT INTO inbetween_job_references
+                    (job_id,reference_asset_id,category,usage,is_primary,weight,version,
+                     stored_path,sha256,size_bytes,name,description,tags_json,metadata_json,created_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (job_id, reference["reference_asset_id"], reference["category"],
+                     reference["usage"], reference["is_primary"], reference["weight"],
+                     reference["version"], reference["stored_path"], reference["sha256"],
+                     reference["size_bytes"], reference["name"], reference["description"],
+                     reference["tags_json"], reference["metadata_json"], timestamp),
+                )
     except Exception:
         try:
             output_dir.rmdir()
@@ -263,7 +412,10 @@ def create_inbetween_job(studio, shot_id: str, start_frame: int,
         "inbetween_job", job_id,
         {"shot_id": shot_id, "start_frame": start_frame, "end_frame": end_frame,
          "total_frames": total, "source_start_sha256": sha256_file(start_path),
-         "source_end_sha256": sha256_file(end_path)},
+         "source_end_sha256": sha256_file(end_path),
+         "shot_reference_count": len(studio.db.rows(
+             "SELECT reference_asset_id FROM inbetween_job_references WHERE job_id=?", (job_id,)
+         ))},
     )
     return _snapshot(studio, job_id)
 
@@ -281,6 +433,10 @@ def _make_frame_prompt(job: dict, frame_no: int) -> str:
         "line quality, palette, lighting, background, camera, scale and composition. "
         "Continue the movement naturally and consistently; do not create a contact sheet, "
         "split panel, storyboard, labels, text, border or multiple frames. "
+        "The first two attached images are temporal endpoint keyframes. Any additional "
+        "attached images are approved Shot references in the order recorded by the "
+        "reference manifest; use them as identity, environment, prop or visual-style "
+        "constraints, not as additional temporal endpoints. "
         "Respect the following animation direction: "
         + job["prompt"]
     )
@@ -332,6 +488,18 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                     (str(exc), now(), job_id),
                 )
             log_event(studio.db, "ANIMATION", "system", "inbetween_source_changed",
+                      "inbetween_job", job_id, {"error": str(exc)})
+            raise
+
+        try:
+            _job_reference_inputs(studio, job)
+        except InbetweenError as exc:
+            with studio.db.connect() as con:
+                con.execute(
+                    "UPDATE inbetween_jobs SET status='BLOCKED',last_error=?,updated_at=? WHERE id=?",
+                    (str(exc), now(), job_id),
+                )
+            log_event(studio.db, "ANIMATION", "system", "inbetween_reference_changed",
                       "inbetween_job", job_id, {"error": str(exc)})
             raise
 
@@ -425,6 +593,21 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                 last_error = f"Project control changed to {control}"
                 break
 
+            try:
+                reference_paths, reference_manifest, reference_fingerprint = _job_reference_inputs(
+                    studio, job
+                )
+            except InbetweenError as exc:
+                with studio.db.connect() as con:
+                    con.execute(
+                        "UPDATE inbetween_jobs SET status='BLOCKED',last_error=?,updated_at=? WHERE id=?",
+                        (str(exc), now(), job_id),
+                    )
+                log_event(studio.db, "ANIMATION", "system", "inbetween_reference_changed",
+                          "inbetween_job", job_id,
+                          {"frame_no": checkpoint["frame_no"], "error": str(exc)})
+                break
+
             with studio.db.connect() as con:
                 con.execute("BEGIN IMMEDIATE")
                 current = con.execute(
@@ -448,7 +631,7 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
             try:
                 generated = provider.generate_image(
                     _make_frame_prompt(job, checkpoint["frame_no"]),
-                    [job["source_start_path"], job["source_end_path"]],
+                    [job["source_start_path"], job["source_end_path"]] + reference_paths,
                     image_config,
                 )
                 current_job = studio.db.one(
@@ -539,6 +722,9 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                         "model": generated.model,
                         "request_id": generated.request_id,
                         "revised_prompt": generated.revised_prompt,
+                        "reference_manifest_sha256": reference_fingerprint,
+                        "reference_inputs": reference_manifest,
+                        "provider_image_input_count": 2 + len(reference_paths),
                         "output_path": str(output_path),
                         "output_sha256": output_hash,
                         "width": width,
@@ -567,7 +753,9 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                     studio.db, "ANIMATION", "provider", "inbetween_frame_generated",
                     "inbetween_job", job_id,
                     {"frame_no": checkpoint["frame_no"], "model": generated.model,
-                     "request_id": generated.request_id, "output_sha256": output_hash},
+                     "request_id": generated.request_id, "output_sha256": output_hash,
+                     "reference_count": len(reference_manifest),
+                     "reference_manifest_sha256": reference_fingerprint},
                 )
             except Exception as exc:
                 last_error = f"{type(exc).__name__}: {exc}"[:1000]

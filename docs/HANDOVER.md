@@ -4,8 +4,8 @@
 
 ## 1. 当前基线
 
-- 当前仓库 main 基线：**V0.2.7**（PR #8 图片下载跨源重定向凭据隔离、PR #11 文本 LLM 认证请求拒绝重定向、PR #14 已批准 AI 中间帧接入 FrameOps/OpenToonz 均已合入）。
-- 当前后续开发目标：**V0.2.7 Provider 通信安全与可靠性**，已完成认证请求拒绝重定向；本轮补齐文本 LLM 响应大小、超时配置、错误信息脱敏与 JSON 结构校验。后续继续完善限流/重试退避/断路器与取消策略；真实 OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放验收仍需单独实机完成。
+- 当前仓库 main 基线：**V0.3.0**（V0.2.8 参考资产库、V0.2.9 图像规格检查和 V0.3.0 Shot 级参考资产绑定均已合并）。
+- 当前开发目标：**V0.3.1 Shot 参考图注入 Provider**。作业创建时保存已审批参考资产版本快照；每次请求前校验审批状态、版本、项目内路径、文件大小与 SHA-256；参考图随端点关键帧一并进入多图 multipart 请求。真实 Provider 多图兼容性和模型视觉一致性仍需实机验收。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
@@ -906,3 +906,26 @@
 - [x] 新增同项目约束、审批门禁、usage 匹配、重复绑定、primary 切换、归档、解绑、manifest 稳定性和数据库 trigger 测试。
 - [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后合并。
 - [ ] 真实 Provider reference-image conditioning、图像上传、镜头连续性自动评估、GUI 资产浏览器仍为后续版本/手工验收。
+
+
+## V0.3.0 Shot 级参考资产绑定 — PR #24 merged (2026-12-15)
+
+- [x] PR #24 squash-merged：23fb0f14ae699edc14cc798570591a7cf3e98ddd。
+- [x] PR-head CI run 49460990274：Ubuntu / Windows × Python 3.10 / 3.12 四项全部成功。
+- [x] SQLite 强制同项目、已审批、类别/用途映射和每个 Shot/usage 一个主参考。
+- [x] 参考清单确定性 fingerprint、归档排除、主参考槽释放和解绑保留资产历史。
+- [x] PR #22/#23 为过时或重复候选，已关闭，未合并其旧分支。
+- [ ] Post-merge main push CI 独立运行需另行记录。
+- [ ] Reference GUI、真实 Provider conditioning 与画面一致性人工评估仍未完成。
+
+## V0.3.1 Shot reference image conditioning — implementation
+
+- [x] 新增 inbetween_job_references 作业级不可变参考输入快照，记录资产类别/用途、优先级、权重、版本、存储路径、SHA-256、大小、名称、标签、结构化 metadata。
+- [x] 作业创建时只采集当前 Shot 已绑定且 APPROVED 的参考；归档资产排除，非 APPROVED 绑定、超出配置数量或文件异常均拒绝创建。
+- [x] 每次实际 Provider 请求前复核当前资产状态/版本/路径/大小/哈希与作业快照一致；已归档、已修订、文件被改写、符号链接、项目外路径或不支持图像格式会阻断任务。
+- [x] 默认最多 4 张 Shot 参考图，与两个端点关键帧合计最多 6 张输入；配置 image_generation.max_shot_references 范围 0–4。
+- [x] OpenAI-compatible /images/edits 使用重复 multipart 图片字段提交参考图；基于文件内容签名识别 PNG/JPEG/WebP，而非相信扩展名。
+- [x] 每帧 sidecar 与审计事件记录 reference manifest SHA-256 和参考资产来源信息；metadata 不被注入 prompt。
+- [x] 新增作业快照、Provider 注入、篡改阻断、版本变化阻断、数量上限和 MIME 签名测试。
+- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿。
+- [ ] 真实端点对多张 image[] / image_field_name 的兼容性、Provider 如何利用参考图及真实角色/场景一致性仍需实机验收；CI 使用 fake Provider，不发送真实请求。

@@ -215,7 +215,7 @@ AI-Animation-Studio-V0.1/
 - V0.2.3：FPS 计划/审批/执行/回滚；支持最近帧重采样与帧号保持、降帧、复制帧；真实 OpenToonz 场景写入与实机验收仍待完成。
 - V0.2.4：OpenToonz +extras 栅格导入包、哈希校验、Xsheet 映射计划、导入状态和归档保护；.tnz GUI 写入与实机验收仍待完成。
 - V0.2.4：Krita 桥接插件、图层读写和锁定图层保护。
-- V0.3.x：图像生成 Provider、可编辑资产、提示词/模型元数据与人工审核。
+- V0.3.x：参考资产库、Shot 级绑定与参考图像注入 Provider；下一步补齐可编辑图层资产。
 - V0.4.x：关键帧/中间帧生产、逐帧审核、角色一致性和局部返工。
 - V0.5.x：Blender / FFmpeg 合成渲染与音画同步。
 - V0.6.x：跨平台桌面 GUI 与人工接管工作台。
@@ -589,3 +589,12 @@ aianim shot-reference-unbind SHOT_ID REF_ASSET_ID
 ```
 
 Manifest 包含资产版本、SHA-256、项目内路径、标签和 metadata，并计算 fingerprint。Metadata 保持为结构化数据，不会被拼接或执行成模型指令。源资产保持只读。该清单为后续图像生成 Provider 提供可审计输入，但当前版本尚未自动将参考图像上传/注入真实 Provider 请求。
+
+
+## V0.3.1：镜头参考图注入 AI 图像 Provider
+
+AI 中间帧作业创建时，会把该 Shot 当前已审批的参考资产快照写入 SQLite。每次真正发起图像请求前，系统重新检查资产仍为 APPROVED、版本/路径/大小/SHA-256 与作业快照一致，参考文件位于当前项目的 assets/references/ 内且无符号链接；变化、归档、修订或损坏都会阻断作业，不会悄悄退回到只用端点帧。
+
+默认最多注入 4 张 Shot 参考图，连同起始/结束关键帧，单次请求最多 6 张图片。可在 config.json 的 image_generation.max_shot_references 设置 0–4。Provider 使用重复的 image_field_name multipart 字段提交图片；服务端必须支持多图输入，否则应使用适配该服务的专用 Provider。生成帧的 JSON sidecar 与审计事件记录参考资产 ID、类别/用途、优先级、权重、版本、哈希和 manifest fingerprint。参考 metadata 只保存为结构化来源数据，不会拼接进提示词。
+
+该功能使用模拟 Provider 完成自动化测试；真实 Provider 是否支持多张 image[] 输入、如何区分端点帧与设定图、生成结果是否保持角色/场景一致，仍须对实际服务端点和代表性素材进行人工验收。真实联网调用可能产生费用，CI 不发送 API 请求。

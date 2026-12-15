@@ -203,3 +203,55 @@ def test_download_redirect_rejects_url_with_embedded_credentials():
         assert False, "redirect URLs containing credentials must be rejected"
     except ProviderError as exc:
         assert "credentials" in str(exc)
+
+
+def test_image_provider_accepts_two_keyframes_plus_four_shot_references(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEST_IMAGE_PROVIDER_KEY", "not-a-real-secret")
+    images = []
+    for index in range(6):
+        path = tmp_path / ("input-%d.png" % index)
+        path.write_bytes(PNG)
+        images.append(path)
+    seen = {}
+
+    def fake_urlopen(request, timeout):
+        seen["body"] = request.data
+        return FakeResponse()
+
+    monkeypatch.setattr("studio.providers._open_image_provider_request", fake_urlopen)
+    provider = OpenAICompatibleImageProvider(
+        "https://images.example/v1", "test-image-model", "TEST_IMAGE_PROVIDER_KEY"
+    )
+    provider.generate_image("Use all approved references", images)
+    for path in images:
+        assert seen["body"].count(('filename="%s"' % path.name).encode("ascii")) == 1
+
+
+def test_image_provider_rejects_seventh_image_input(tmp_path):
+    images = []
+    for index in range(7):
+        path = tmp_path / ("input-%d.png" % index)
+        path.write_bytes(PNG)
+        images.append(path)
+    try:
+        OpenAICompatibleImageProvider._multipart({"model": "test"}, "image[]", images)
+        assert False, "seventh image input must be rejected"
+    except ProviderError as exc:
+        assert "At most six" in str(exc)
+
+
+def test_image_provider_detects_mime_from_bytes_not_filename(tmp_path):
+    source = tmp_path / "misleading.jpg"
+    source.write_bytes(PNG)
+    body, _ = OpenAICompatibleImageProvider._multipart({"model": "test"}, "image[]", [source])
+    assert b"Content-Type: image/png" in body
+
+
+def test_image_provider_rejects_invalid_reference_file_signature(tmp_path):
+    source = tmp_path / "fake.png"
+    source.write_bytes(b"not actually an image")
+    try:
+        OpenAICompatibleImageProvider._multipart({"model": "test"}, "image[]", [source])
+        assert False, "invalid image content must be rejected"
+    except ProviderError as exc:
+        assert "unsupported or invalid image payload" in str(exc)
