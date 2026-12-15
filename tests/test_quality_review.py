@@ -97,3 +97,35 @@ def test_flicker_audit_candidate_enters_human_review_queue(tmp_path):
     assert findings[0]["frame_start"] == 1
     assert findings[0]["frame_end"] == 3
     assert result["automated_decision"] is False
+
+
+def test_color_and_local_flicker_findings_enter_human_review_queue(tmp_path):
+    studio, shot = _studio(tmp_path)
+    Image = pytest.importorskip("PIL.Image")
+    ImageDraw = pytest.importorskip("PIL.ImageDraw")
+    # Frame 1 and 2 form a near-equal-luminance color shift.
+    one = Image.new("RGB", (32, 32), (255, 0, 0))
+    two = Image.new("RGB", (32, 32), (0, 109, 0))
+    # Use a third frame to make a local transient region in a stable background.
+    three = Image.new("RGB", (32, 32), (80, 80, 80))
+    ImageDraw.Draw(two).rectangle((0, 0, 7, 7), fill=(255, 255, 255))
+    paths = {}
+    for frame_no, image in ((1, one), (2, two), (3, three)):
+        path = tmp_path / ("review-%s.png" % frame_no)
+        image.save(path)
+        paths[frame_no] = path
+    with studio.db.connect() as con:
+        con.execute("UPDATE frames SET path=? WHERE shot_id=? AND frame_no=1",
+                    (str(paths[1]), shot["id"]))
+        con.execute("UPDATE frames SET path=? WHERE shot_id=? AND frame_no=2",
+                    (str(paths[2]), shot["id"]))
+    studio.add_frame(shot["id"], 3, paths[3], 32, 32)
+    result = create_quality_review(studio, shot["id"], abrupt_threshold=0.95)
+    categories = {x["category"] for x in list_quality_reviews(studio, shot["id"])}
+    assert "POSSIBLE_COLOR_DRIFT" in categories
+    color_finding = next(x for x in list_quality_reviews(studio, shot["id"])
+                         if x["category"] == "POSSIBLE_COLOR_DRIFT")
+    assert color_finding["detector"] == "continuity-v3"
+    history = quality_review_history(studio, color_finding["id"])
+    assert '"detector":"continuity-v3"' in history[0]["details_json"]
+    assert result["automated_decision"] is False

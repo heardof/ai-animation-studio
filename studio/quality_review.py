@@ -34,6 +34,12 @@ def _candidate_rows(report):
     for spike in report.get("flicker_candidates", []):
         candidates.append(("POSSIBLE_LUMINANCE_FLICKER", "WARNING", spike["from_frame"],
                            spike["to_frame"], spike))
+    for drift in report.get("color_drift_candidates", []):
+        candidates.append(("POSSIBLE_COLOR_DRIFT", "WARNING", drift["from_frame"],
+                           drift["to_frame"], drift))
+    for spike in report.get("local_flicker_candidates", []):
+        candidates.append(("POSSIBLE_LOCALIZED_FLICKER", "WARNING", spike["from_frame"],
+                           spike["to_frame"], spike))
     for frame_no in report["missing_frame_numbers"]:
         candidates.append(("MISSING_FRAME", "MAJOR", frame_no, frame_no,
                            {"frame_no": frame_no}))
@@ -48,9 +54,12 @@ def _candidate_rows(report):
 
 def create_quality_review(studio, shot_id: str, duplicate_distance: int = 2,
                           abrupt_threshold: float = 0.40,
-                          flicker_threshold: float = 0.20) -> dict:
+                          flicker_threshold: float = 0.20,
+                          color_drift_threshold: float = 0.18,
+                          local_flicker_threshold: float = 0.22) -> dict:
     report = audit_shot_continuity(
-        studio, shot_id, duplicate_distance, abrupt_threshold, flicker_threshold
+        studio, shot_id, duplicate_distance, abrupt_threshold, flicker_threshold,
+        color_drift_threshold, local_flicker_threshold
     )
     created = []
     with studio.db.connect() as con:
@@ -74,7 +83,7 @@ def create_quality_review(studio, shot_id: str, duplicate_distance: int = 2,
                  frame_start, frame_end, evidence_json, detector, status,
                  created_at, updated_at)
                 VALUES (?, ?, (SELECT project_id FROM shots WHERE id=?), ?,
-                        ?, ?, ?, ?, ?, 'continuity-v1', 'OPEN', ?, ?)""",
+                        ?, ?, ?, ?, ?, 'continuity-v3', 'OPEN', ?, ?)""",
                 (finding_id, finding_key, shot_id, shot_id, category, severity,
                  start, end, _json(evidence), timestamp, timestamp),
             )
@@ -82,13 +91,13 @@ def create_quality_review(studio, shot_id: str, duplicate_distance: int = 2,
                 """INSERT INTO quality_review_events
                 (finding_id, actor, action, details_json, created_at)
                 VALUES (?, 'system', 'CREATED', ?, ?)""",
-                (finding_id, _json({"detector": "continuity-v2"}), timestamp),
+                (finding_id, _json({"detector": "continuity-v3"}), timestamp),
             )
             created.append({"id": finding_id, "status": "OPEN", "created": True,
                             "category": category, "frame_start": start, "frame_end": end})
     return {
         "shot_id": shot_id,
-        "detector": "continuity-v2",
+        "detector": "continuity-v3",
         "created_count": sum(1 for item in created if item["created"]),
         "existing_count": sum(1 for item in created if not item["created"]),
         "findings": created,

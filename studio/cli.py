@@ -20,7 +20,7 @@ from .quality_review import create_quality_review, list_quality_reviews, review_
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.4")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.5")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
@@ -100,10 +100,14 @@ def build_parser():
     sca.add_argument("shot_id"); sca.add_argument("--duplicate-distance",type=int,default=2)
     sca.add_argument("--abrupt-threshold",type=float,default=0.40)
     sca.add_argument("--flicker-threshold",type=float,default=0.20)
+    sca.add_argument("--color-drift-threshold",type=float,default=0.18)
+    sca.add_argument("--local-flicker-threshold",type=float,default=0.22)
     qrc=sub.add_parser("quality-review-create",help="Create human-review candidates from the read-only Shot continuity audit")
     qrc.add_argument("shot_id"); qrc.add_argument("--duplicate-distance",type=int,default=2)
     qrc.add_argument("--abrupt-threshold",type=float,default=0.40)
     qrc.add_argument("--flicker-threshold",type=float,default=0.20)
+    qrc.add_argument("--color-drift-threshold",type=float,default=0.18)
+    qrc.add_argument("--local-flicker-threshold",type=float,default=0.22)
     qrl=sub.add_parser("quality-review-list",help="List persistent animation quality review findings")
     qrl.add_argument("--shot-id"); qrl.add_argument("--status",choices=["OPEN","ACCEPTED","REJECTED","RESOLVED","WAIVED"])
     qrv=sub.add_parser("quality-review-decide",help="Record a human decision for an OPEN finding")
@@ -259,9 +263,9 @@ def main(argv=None):
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
     elif cmd=="frame-check": out=s.frame_manifest(args.shot_id)
     elif cmd=="shot-continuity-audit":
-        out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold)
+        out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold,args.color_drift_threshold,args.local_flicker_threshold)
     elif cmd=="quality-review-create":
-        out=create_quality_review(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold)
+        out=create_quality_review(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold,args.color_drift_threshold,args.local_flicker_threshold)
     elif cmd=="quality-review-list":
         out=list_quality_reviews(s,args.shot_id,args.status)
     elif cmd=="quality-review-decide":

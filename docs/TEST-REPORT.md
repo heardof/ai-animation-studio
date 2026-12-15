@@ -310,3 +310,22 @@
 - Flicker candidates are persisted in the human quality-review queue with frame-triplet evidence; detection remains read-only.
 - Known limitations: intentional flashes can be flagged; local-region and color-only flicker can be missed. Real footage calibration remains outstanding.
 - Post-merge push run `49469117480` was in progress when this report was updated; its result is not inferred from PR CI.
+
+
+## V0.3.5 — color drift and localized flicker (PR validation pending)
+
+- Added frame-wide RGB chroma drift detection using 32×32 sampled channel means with neutral-gray component removed.
+- Added localized transient luminance detection on a 4×4 grid over consecutive frame triplets; excludes events affecting at least half the tiles to avoid duplicating global flash candidates.
+- Added candidate categories `POSSIBLE_COLOR_DRIFT` and `POSSIBLE_LOCALIZED_FLICKER` to persistent human review.
+- Added threshold validation, CLI parser, equal-luminance chroma-shift, neutral-gray brightness-change exclusion and localized-spike tests.
+- Updated detector provenance label to `continuity-v3`.
+- PR CI has not yet completed; no pass claim is made.
+
+
+## V0.3.5 — initial implementation CI results
+
+- Code head `4580c0729d25ba67269cbb425d86d4b38798a5b4`, run `49469746772`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu Python 3.10: 221 passed, 1 skipped; Ubuntu Python 3.12: 221 passed, 1 skipped.
+- Windows Python 3.10: 222 passed; Windows Python 3.12: 222 passed.
+- Main push run `49469202795` for the V0.3.4 merge/docs baseline: all four matrix jobs passed.
+- Documentation was then synchronized with the verified results; the updated PR head must complete a fresh four-cell CI run before merge.
