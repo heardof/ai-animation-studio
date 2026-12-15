@@ -604,7 +604,10 @@ var targetStartRow = CONFIG.startRow - 1;
 // Refuse to overwrite any occupied Xsheet cells before loading the level.
 if (targetColumn < scene.columnCount) {
     for (var rowIndex = 0; rowIndex < CONFIG.frames.length; rowIndex++) {
-        var existingCell = scene.getCell(targetStartRow + rowIndex, targetColumn);
+        var absoluteRow = targetStartRow + rowIndex;
+        if (absoluteRow >= scene.frameCount)
+            continue;
+        var existingCell = scene.getCell(absoluteRow, targetColumn);
         if (existingCell !== undefined && existingCell !== null &&
             existingCell.level !== undefined && existingCell.level !== null)
             abortImport("Target Xsheet cell is occupied at row " +
@@ -722,6 +725,30 @@ def generate_opentoonz_scene_copy_script(
         }
         script_text = _build_toonzscript(config)
         script_path.write_text(script_text, encoding="utf-8")
+        instructions_path = package_dir / "RUN-ToonzScript.md"
+        instructions_path.write_text(
+            """# Create a new OpenToonz scene copy
+
+1. Ensure the source scene is closed or not being edited.
+2. In OpenToonz choose **File → Script → Run Script…**.
+3. Select the generated `import-into-scene-copy.js` file in this package.
+4. Read the Script Console output. The script checks the source scene timestamp, target level name,
+   output path, frame files, target Xsheet cells and sequence frame count.
+5. The script saves a new scene copy at the path returned by the CLI. It never saves over the source .tnz.
+6. Open the new scene copy, inspect the loaded level and Xsheet exposure, save again if needed,
+   close/reopen and play the sequence to confirm it.
+7. After the new scene is verified, record the user's confirmation:
+
+```bash
+aianim --root WORKSPACE opentoonz-package-mark-scene-created PACKAGE_ID --confirm
+```
+
+The package contains a byte-for-byte backup of the original source scene. If the script aborts,
+the original scene is still the authoritative scene; review the error and regenerate a package
+rather than manually editing the original.
+""",
+            encoding="utf-8",
+        )
         script_hash = sha256_file(script_path)
         backup_hash = sha256_file(backup_path)
 
