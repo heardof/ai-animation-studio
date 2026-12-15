@@ -11,3 +11,10 @@
 ### 测试边界
 
 本轮没有安装或启动真实 OpenToonz。场景 XML 使用合成样例测试，不能视为 OpenToonz 官方场景文件的跨版本兼容性验收。映射计划仅生成 JSON，不修改 `.tnz` 文件，也不创建 OpenToonz 原生 level 文件。
+
+
+## V0.2.5 OpenToonz scene parser safety — CI pending
+- DTD/entity declarations are now checked across the entire input, bounded by the existing 64 MiB scene limit. This closes the gap where leading whitespace/comments could place declarations beyond the previous 1 MiB prefix scan.
+- Mapping-plan output is prevented from overwriting the selected .tnz scene, manifest JSON, or any referenced source frame (including symlink-resolved aliases).
+- Regression tests cover the late-DTD case and all three protected output targets.
+- Status: implementation committed to feature/v0.2.5-opentoonz-scene-safety; current branch CI is pending.

@@ -266,3 +266,11 @@ The feature branch contains an initial repository-native implementation. It is n
 ### V0.2.4 post-merge CI
 - [x] Main push run 49430154846 completed successfully on Ubuntu/Windows × Python 3.10/3.12.
 - [ ] Real OpenToonz load, Xsheet, save/reopen and playback acceptance remains open.
+
+
+## V0.2.5 OpenToonz scene parser safety — CI pending
+- [x] Full-input DTD/entity detection within the 64 MiB scene bound.
+- [x] Mapping-plan output collision protection for scene, manifest and source frame files.
+- [x] Regression tests for DTD prefix bypass and protected input overwrite.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass.
+- [ ] Real OpenToonz GUI acceptance and .tnz write automation remain separate work.

@@ -622,3 +622,11 @@
 - [x] Post-merge main HEAD `2d2376f127ac197aae1204fd58064186849fdc2b` Actions run `49430154846` completed successfully.
 - [x] Ubuntu/Python 3.10, Ubuntu/Python 3.12, Windows/Python 3.10 and Windows/Python 3.12 jobs all concluded `success`.
 - [x] PR-head CI and post-merge main CI are now independently green. Real OpenToonz GUI load/save/reopen/playback acceptance remains open.
+
+
+## V0.2.5 OpenToonz scene parser safety — implementation on feature branch (CI pending)
+- [x] Hardened .tnz DTD/entity detection to scan the complete bounded scene input (maximum 64 MiB), rather than only the first 1 MiB. Leading whitespace/comments can no longer move a DTD past the inspection window.
+- [x] create_mapping_plan now resolves and protects all source inputs: scene file, source manifest and every frame image. A mapping output path that aliases any protected input is rejected before writing.
+- [x] Added regression tests for a DTD placed after >1 MiB leading whitespace and output-path collision against scene, manifest and frame source.
+- [ ] Current branch CI must pass Ubuntu/Windows × Python 3.10/3.12 before PR acceptance.
+- [ ] This is parser/output safety hardening only; it does not implement .tnz mutation or replace real OpenToonz GUI acceptance.
