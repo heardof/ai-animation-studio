@@ -56,7 +56,7 @@ class OpenAICompatibleProvider:
         req = urllib.request.Request(self.endpoint, data=json.dumps(body).encode("utf-8"),
                                      headers=self._headers(), method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with _open_llm_provider_request(req, timeout=self.timeout) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
             content = payload["choices"][0]["message"]["content"]
             if isinstance(content, list):
@@ -95,11 +95,16 @@ class _NoProviderRedirectHandler(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise ProviderError(
-            "Image provider API redirects are disabled; configure the final endpoint URL"
+            "Authenticated Provider API redirects are disabled; configure the final endpoint URL"
         )
 
 
 def _open_image_provider_request(request, timeout: int):
+    opener = urllib.request.build_opener(_NoProviderRedirectHandler())
+    return opener.open(request, timeout=timeout)
+
+
+def _open_llm_provider_request(request, timeout: int):
     opener = urllib.request.build_opener(_NoProviderRedirectHandler())
     return opener.open(request, timeout=timeout)
 
