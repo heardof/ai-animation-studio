@@ -2,8 +2,9 @@ from __future__ import annotations
 import argparse, json
 from pathlib import Path
 from .core import Studio
-from .providers import build_provider, ProviderError
+from .providers import build_provider, build_image_provider, ProviderError
 from .director import DirectorRunner
+from .inbetween import (create_inbetween_job, run_inbetween_job, retry_inbetween_job, cancel_inbetween_job, get_inbetween_job, approve_inbetween_frame, reject_inbetween_frame)
 from .krita import create_ora_template, export_document, probe_krita
 from .opentoonz import probe_opentoonz
 from .opentoonz_scene import inspect_scene, create_mapping_plan
@@ -13,7 +14,7 @@ from .frameops import create_verify_job, run_job, resume_job, retry_failed, canc
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.4")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.6")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
@@ -93,6 +94,22 @@ def build_parser():
     fpr.add_argument("plan_id")
     fd=sub.add_parser("frame-batch-diff",help="Compare two imported frame batches")
     fd.add_argument("left_batch_id"); fd.add_argument("right_batch_id")
+    ip=sub.add_parser("image-provider-check",help="Check image-generation provider configuration without sending a request")
+    ibc=sub.add_parser("inbetween-create",help="Create a checkpointed AI in-between job from two registered keyframes")
+    ibc.add_argument("shot_id"); ibc.add_argument("start_frame",type=int); ibc.add_argument("end_frame",type=int)
+    ibc.add_argument("--prompt",required=True)
+    ibr=sub.add_parser("inbetween-run",help="Generate pending in-between frames; outputs remain pending human review")
+    ibr.add_argument("job_id"); ibr.add_argument("--max-frames",type=int)
+    ibretry=sub.add_parser("inbetween-retry",help="Retry failed in-between frame checkpoints")
+    ibretry.add_argument("job_id"); ibretry.add_argument("--frame-no",type=int)
+    ibs=sub.add_parser("inbetween-status",help="Show in-between job and per-frame review states")
+    ibs.add_argument("job_id")
+    ibcancel=sub.add_parser("inbetween-cancel",help="Cancel an in-between job at the next safe frame boundary")
+    ibcancel.add_argument("job_id")
+    ibapprove=sub.add_parser("inbetween-approve",help="Approve one generated in-between frame into the project frame registry")
+    ibapprove.add_argument("job_id"); ibapprove.add_argument("frame_no",type=int)
+    ibreject=sub.add_parser("inbetween-reject",help="Reject one generated in-between frame with a reason")
+    ibreject.add_argument("job_id"); ibreject.add_argument("frame_no",type=int); ibreject.add_argument("--reason",required=True)
     q=sub.add_parser("quality"); q.add_argument("project_id")
     d=sub.add_parser("defect-add"); d.add_argument("project_id"); d.add_argument("severity"); d.add_argument("category"); d.add_argument("description"); d.add_argument("--shot-id"); d.add_argument("--frame-no",type=int)
     sub.add_parser("logs",help="Show recent audit events")
@@ -126,6 +143,16 @@ def main(argv=None):
     elif cmd=="frame-fps-execute": out=execute_fps_plan(s,args.plan_id)
     elif cmd=="frame-fps-rollback": out=rollback_fps_conversion(s,args.plan_id)
     elif cmd=="frame-batch-diff": out=diff_batches(s,args.left_batch_id,args.right_batch_id)
+    elif cmd=="image-provider-check":
+        try: out=build_image_provider(s.config).health_check()
+        except ProviderError as exc: out={"status":"NOT_CONFIGURED","reason":str(exc)}
+    elif cmd=="inbetween-create": out=create_inbetween_job(s,args.shot_id,args.start_frame,args.end_frame,args.prompt)
+    elif cmd=="inbetween-run": out=run_inbetween_job(s,args.job_id,args.max_frames)
+    elif cmd=="inbetween-retry": out=retry_inbetween_job(s,args.job_id,args.frame_no)
+    elif cmd=="inbetween-status": out=get_inbetween_job(s,args.job_id)
+    elif cmd=="inbetween-cancel": out=cancel_inbetween_job(s,args.job_id)
+    elif cmd=="inbetween-approve": out=approve_inbetween_frame(s,args.job_id,args.frame_no)
+    elif cmd=="inbetween-reject": out=reject_inbetween_frame(s,args.job_id,args.frame_no,args.reason)
     elif cmd=="krita-check": out=probe_krita(args.executable)
     elif cmd=="krita-template":
         project=s.db.one("SELECT id FROM projects WHERE id=?",(args.project_id,))
