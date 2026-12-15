@@ -336,3 +336,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] PR #7 squash-merged on 2026-12-15 as `8904ea263ec1540ec73dcc21b898015936631bab`.
 - [ ] Post-merge main push CI must pass independently.
 - [ ] Real image Provider endpoint call, response behavior and visual quality/continuity remain external acceptance items.
+
+
+## V0.2.7 LLM Provider redirect hardening — pending CI
+- [x] Text LLM authenticated requests use a redirect-rejecting transport helper.
+- [x] Regression coverage checks the helper call and rejects redirect requests at the handler boundary.
+- [ ] Verify all four Ubuntu/Windows × Python 3.10/3.12 CI jobs before merge.
+- [ ] Verify behavior against a controlled real HTTP redirect endpoint and an authorized provider endpoint; no production secret may be used in tests.
