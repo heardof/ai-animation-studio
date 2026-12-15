@@ -272,6 +272,12 @@ CREATE TABLE IF NOT EXISTS quality_review_events (
 );
 CREATE INDEX IF NOT EXISTS idx_quality_review_events_finding
  ON quality_review_events(finding_id,id);
+CREATE TRIGGER IF NOT EXISTS quality_review_events_no_update
+ BEFORE UPDATE ON quality_review_events
+ BEGIN SELECT RAISE(ABORT, 'quality review event history is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS quality_review_events_no_delete
+ BEFORE DELETE ON quality_review_events
+ BEGIN SELECT RAISE(ABORT, 'quality review event history is append-only'); END;
 
 """
 
