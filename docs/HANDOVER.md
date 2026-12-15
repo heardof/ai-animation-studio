@@ -1,18 +1,14 @@
 # AI Animation Studio — 后续任务总交接清单
 
-## 当前开发状态 — V0.3.3 Quality Review（开发分支）
+## 当前开发状态 — V0.3.3 Quality Review（PR #29 已合并）
 
-- main 基线：`9ccefbb0a0a0535153add8ecc4580dee5b903fcd`（PR #28 已合并）。
-- V0.3.2 合并后 push workflow run `49465843355` 最终结论为 `cancelled`：Ubuntu Python 3.10/3.12 成功，Windows Python 3.10/3.12 被取消；不得记为四格全绿。本分支重新运行主线验证，并以 PR-head 四格 CI 作为合并门禁。
-- [x] V0.3.3 新增持久化质量审查 finding 与 decision event 表；审查记录绑定 Project/Shot，保存 detector、severity、帧范围、结构化证据、审查人、决定和时间。
-- [x] 连续性审计结果可生成可去重的 OPEN 人工审查候选：疑似重复帧、突变、缺帧、画布尺寸不匹配、超出镜头范围帧。
-- [x] 支持 ACCEPTED / REJECTED / RESOLVED / WAIVED 人工决定；拒绝/豁免必须填写说明；只有 OPEN finding 可被决定，决定历史追加保存。
-- [x] CLI：`quality-review-create`、`quality-review-list`、`quality-review-decide`、`quality-review-history`。
-- [x] 自动检测只创建候选，不自动批准、不修改帧、不阻断导出；审查状态不冒充语义视觉理解。
-- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 四项全部通过后合并。
-- [ ] 真实动画师对误报、漏报、不同风格阈值与审查体验验收仍待完成。
-- [ ] 角色身份/服装/道具/姿势的语义一致性检测尚未实现；后续需可插拔视觉 embedding/模型适配器和真实数据验证，不可用像素阈值冒充。
-- [ ] GUI 审查面板、逐帧图像预览/批注、批量审查与 FrameOps 自动化返工队列仍未实现。
+- [x] PR #29 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/29。
+- [x] Merge SHA：`f447bbba2b843ccc10be9e4cb074b33c70f82045`。
+- [x] PR-head workflow run `49466875209` 四项全绿：Ubuntu Python 3.10/3.12、Windows Python 3.10/3.12 全部成功。
+- [x] 持久化质量审查 finding、候选去重、人工决定、审查人/说明/时间与审计事件；CLI 支持 create/list/decide/history。
+- [x] 检测仅生成候选，不自动批准、不修改帧、不声称语义视觉理解。
+- [ ] 合并后 main push workflow 需要独立核实；PR-head 四格成功不代表 post-merge CI 已成功。
+- [ ] 真实动画师阈值校准、真实 Provider 语义一致性、GUI 审查面板、逐帧批注与 FrameOps 返工队列仍待后续。
 
 
 > 本文档以“尚未完成、后续必须做”为主体。只有代码、测试和验收证据齐备后，才能将待办 `[ ]` 改为 `[x]`。每次开发结束必须更新本文件、README、TEST-REPORT、ACCEPTANCE，并生成版本包。
