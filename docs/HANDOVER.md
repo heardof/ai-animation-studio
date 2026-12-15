@@ -709,3 +709,12 @@
 - [x] Generated-image URL downloads retain their separate explicit host allow-list behavior.
 - [ ] Post-merge main CI must be checked independently.
 - [ ] Real provider calls, model visual quality/continuity, production-size uploads and external workstation acceptance remain outstanding.
+
+
+## V0.2.6 image-download redirect credential isolation — in progress
+- [x] Review found that the allow-listed generated-image download redirect handler relied on urllib's default redirect request, which may retain custom headers across origins.
+- [x] Cross-origin redirects now strip Authorization, Proxy-Authorization and Cookie headers; same-origin redirects retain normal behavior.
+- [x] Redirect URLs containing embedded username/password credentials are rejected.
+- [x] Added regression tests for cross-origin credential stripping and credential-bearing redirect rejection.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [ ] Real HTTP redirect integration and live Provider/CDN behavior remain external acceptance work.
