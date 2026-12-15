@@ -731,11 +731,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] No automatic identity recognition, pose transfer or semantic continuity judgment is included.
 
 
-## V0.4.1 — continuity profile application preview (implementation in progress)
+## V0.4.1 — continuity profile application preview (PR #41 merged)
 
 - [x] Preview additions, existing bindings, unavailable assets and primary conflicts without changing the Shot.
 - [x] Preview explicit primary replacement/promotion without applying it.
 - [x] Explicit replacement preview identifies both the promoted profile reference and the target primary reference that will be demoted.
 - [x] Keep preview separate from the mutating apply command.
-- [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on final PR head.
-- [ ] Validate preview output against a real production continuity profile.
+- [x] Read-only regression coverage verifies Shot references and audit-event count remain unchanged.
+- [x] Reject cross-project target Shots and invalid option types.
+- [x] PR #41 squash-merged at `c7cfab86ec8db63b76b5b1b9ee0df3d6bd9562a6`.
+- [x] Final PR-head run `49487776432`: Ubuntu Python 3.10/3.12 each 299 passed, 1 skipped; Windows Python 3.10/3.12 each 300 passed.
+- [ ] Validate preview output against a real production continuity profile and team approval process.
