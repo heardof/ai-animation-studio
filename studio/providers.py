@@ -121,7 +121,7 @@ class OpenAICompatibleProvider:
                 if not isinstance(part, str):
                     raise ProviderError("Provider response content text must be a string")
                 text_parts.append(part)
-            content = "\\n".join(text_parts)
+            content = "\n".join(text_parts)
         if not isinstance(content, str) or not content.strip():
             raise ProviderError("Provider returned empty or invalid assistant content")
         return content.strip()
