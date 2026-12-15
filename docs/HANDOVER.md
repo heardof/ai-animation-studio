@@ -808,11 +808,20 @@
 - [ ] Live provider compatibility, real timeout behavior and large response behavior require a user-authorized service endpoint; CI uses fake responses and no production API key.
 
 
-## V0.2.7 LLM Provider retry policy — PR in progress (2026-12-15)
+## V0.2.7 LLM Provider retry policy — PR #18 merged (2026-12-15)
 - [x] 支持可配置 `llm.max_retries`（0–3，默认 0；默认不自动重发 POST，避免未授权的重复调用/计费）。
 - [x] 仅对 HTTP 429、500、502、503、504 执行重试；400/401/403/404 等永久错误不重试。
 - [x] 指数退避按 `retry_backoff_seconds` 递增，支持数值型 `Retry-After`，单次等待最多 30 秒；基础 backoff 限制 0–10 秒。
 - [x] 网络连接错误与超时不自动重试，因为请求可能已被远端处理，避免不确定的重复生成/计费。
 - [x] 新增 429 Retry-After、503 指数退避、永久错误不重试、连接错误不重试和非法策略配置测试。
-- [ ] PR 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 CI 全部成功后合并；不添加 macOS CI。
+- [x] PR #18 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 CI 全部成功并已 squash 合并；不添加 macOS CI。
 - [ ] 主动限流、断路器、取消运行中的同步 HTTP 请求仍未实现；真实服务的 Retry-After 行为需外部验收。
+
+
+## V0.2.7 LLM Provider retry policy — PR #18 merge record
+- [x] PR #18 `feat(provider): add opt-in retry backoff for transient LLM errors` squash-merged: https://github.com/heardof/ai-animation-studio/pull/18
+- [x] Merge commit / main HEAD at merge: `95332434f997669ada46e418b1306a731fb7abf6`.
+- [x] PR-head run `49450096685` passed all four jobs: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
+- [x] Retry is opt-in (`max_retries=0` by default), limited to 429/500/502/503/504, uses bounded exponential backoff and numeric Retry-After (max 30 seconds per wait).
+- [ ] Post-merge main push CI run `49450679175` must be verified separately.
+- [ ] Active rate limiting, circuit breaker and cancellation during a synchronous HTTP request remain unimplemented; real provider Retry-After behavior needs external acceptance.
