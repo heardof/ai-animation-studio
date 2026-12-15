@@ -297,7 +297,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Failed frame retry does not overwrite earlier attempt artifacts.
 - [x] Per-frame approval rechecks output SHA-256 and inserts an AI_DRAFT FRAME asset, version record and Shot frame row in one SQLite transaction.
 - [x] Rejection requires a reason and does not register the rejected image in the Shot frame table.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merging.
+- [x] PR #6 CI run `49440656217` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu 105 passed/1 skipped each; Windows 106 passed each). PR #6 merged as `9b9c4db2b0474178cbfb7f8c6c5a6f3e0a5d0983`.
 
 ### External/manual acceptance still required
 - [ ] Configure a real compatible image-edit endpoint and run a paid/authorized test with a protected API key in the environment.
@@ -307,3 +307,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Validate Windows/Linux CLI and SQLite behavior, long-running process recovery and shared/network filesystem locking.
 - [ ] Confirm approved AI_DRAFT frames can enter the existing FrameOps / OpenToonz import pipeline without losing audit links.
 - [ ] GUI review, batch approval, rejected-frame regeneration, editable layers and native OpenToonz level creation remain unimplemented.
+
+
+### PR #6 merge gate and remaining acceptance
+- [x] PR-head four-platform/version CI passed and PR #6 was squash-merged to main on 2026-12-15.
+- [ ] Post-merge main push CI must still be checked independently.
+- [ ] Real compatible image-edit endpoint call and visual review of temporal continuity, anatomy, character identity, clothing, line style, background and camera.
+- [ ] Validate production-size uploads, long-running recovery, Windows/Linux real workstations and shared filesystem lock semantics.
+- [ ] Validate approved AI_DRAFT frames through FrameOps and the OpenToonz import package; native `.tnz` writing remains out of scope.
