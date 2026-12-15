@@ -88,7 +88,8 @@ def test_flicker_audit_candidate_enters_human_review_queue(tmp_path):
     for frame_no, color in ((1, (0, 0, 0)), (2, (255, 255, 255)), (3, (0, 0, 0))):
         path = tmp_path / ("%s.png" % frame_no)
         Image.new("RGB", (32, 32), color).save(path)
-        studio.add_frame(shot["id"], frame_no, path, 32, 32)
+        if frame_no == 3:
+            studio.add_frame(shot["id"], frame_no, path, 32, 32)
     result = create_quality_review(studio, shot["id"])
     findings = [x for x in list_quality_reviews(studio, shot["id"])
                 if x["category"] == "POSSIBLE_LUMINANCE_FLICKER"]
