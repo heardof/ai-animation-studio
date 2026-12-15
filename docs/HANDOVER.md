@@ -4,7 +4,7 @@
 
 ## 1. 当前基线
 
-- 当前仓库 main 基线：**V0.2.4**（OpenToonz +extras 栅格导入包已合入；merge commit `cab2f783b7115965f9f8769535c3e65bd1b5752c`）。
+- 当前仓库 main 基线：**V0.2.5**（OpenToonz 场景安全加固已合入；PR #5 merge commit `7a897fcea511368cadd71cf1bd53e0996c99fa40`）。
 - 当前后续开发目标：**V0.2.6 AI 中间帧 Provider 与逐帧审核流程**；V0.2.5 场景解析安全加固已合入 main。真实 OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放验收仍需单独实机完成。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
@@ -132,7 +132,9 @@
 | V0.2.0 | OpenToonz 场景只读检查与曝光映射计划 | 已实现基础版；原生写入和实机验收未完成 |
 | V0.2.2 | FrameOps 校验、检查点、分批执行与恢复流程 | 已合入 main |
 | V0.2.3 | FPS 转换计划/审批/执行/回滚 | 已合入 main；四格 CI 全通过 |
-| V0.2.4 | OpenToonz +extras 栅格导入包与人工 Xsheet 工作流 | 开发中；真实 GUI 导入验收待做 |
+| V0.2.4 | OpenToonz +extras 栅格导入包与人工 Xsheet 工作流 | 已合入 main；真实 GUI 导入验收待做 |
+| V0.2.5 | OpenToonz 场景安全加固 | 已合入 main；PR CI 四格通过 |
+| V0.2.6 | AI 图像编辑 Provider + 中间帧检查点与逐帧审核 | 本分支实现中；CI 待验证 |
 | V0.3.0 | 通用图像生成、参考资产管理与可编辑图层资产 | 待开发 |
 | V0.4.0 | 关键帧/中间帧生产与审核 | 待开发 |
 | V0.5.0 | Blender / FFmpeg 合成渲染 | 待开发 |
