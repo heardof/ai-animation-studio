@@ -800,10 +800,10 @@ aianim --root ./workspace continuity-profile-history PROFILE_ID
 aianim --root ./workspace continuity-profile-revision PROFILE_ID 2
 ```
 
-版本快照不是恢复/回滚功能；当前尚不提供版本差异比较或并发编辑冲突处理。删除配置会按既有删除语义一并删除其版本历史。
+版本快照不是恢复/回滚功能；删除配置会按既有删除语义一并删除其版本历史。当前提供只读版本差异比较，尚不提供恢复/回滚或并发编辑冲突处理。
 
 
-### V0.4.3 — 连续性参考配置历史差异（开发中）
+### V0.4.3 — 连续性参考配置历史差异（已合并 PR #43）
 
 比较两个已保存版本前，系统会分别验证快照 SHA-256。差异按参考资产 ID 对齐，列出新增、移除及字段变化（例如版本号、SHA-256、状态、主参考标记、权重和备注），不修改任何配置或素材。
 
@@ -812,3 +812,12 @@ aianim --root ./workspace continuity-profile-diff PROFILE_ID 2 5
 ```
 
 此命令只读，不提供恢复/回滚，也不会更改 Shot 绑定。
+
+
+版本差异比较命令已在 PR #43 合并：
+
+```bash
+aianim --root ./workspace continuity-profile-diff PROFILE_ID 2 5
+```
+
+命令先验证两个历史快照的 SHA-256，再按参考资产 ID 输出新增、移除和字段级变化；不会修改配置、素材或 Shot 绑定。
