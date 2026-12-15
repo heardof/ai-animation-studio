@@ -465,3 +465,14 @@
 - Regression tests cover read-only behavior including unchanged audit-event count, cross-project rejection, invalid options, archived assets, primary conflict and promotion/replacement planning.
 - V0.4.0 post-merge main push run `49486280581` also passed all four jobs: Ubuntu Python 3.10/3.12 each 296 passed, 1 skipped; Windows Python 3.10/3.12 each 297 passed.
 - Real production workflow and team approval/naming validation remain manual acceptance; CI uses synthetic test projects and does not prove real-world art workflow usability.
+
+
+
+## V0.4.2 — continuity profile revision history (in progress)
+
+- Added an append-only revision table for continuity profiles. Each profile creation/add/remove operation records a deterministic JSON snapshot with a monotonically increasing revision number, reason, timestamp and SHA-256.
+- Added revision list and exact-revision retrieval APIs. Retrieval recomputes the digest and rejects a mismatched snapshot rather than reporting it as verified.
+- Added CLI commands: `continuity-profile-history PROFILE_ID` and `continuity-profile-revision PROFILE_ID REVISION`.
+- Added tests for revision numbering, historical snapshot stability after later edits, asset-status snapshot stability and CLI parsing.
+- Test execution: not yet run in this environment. PR-head Ubuntu/Windows × Python 3.10/3.12 CI is required before merge.
+- Limitation: snapshots provide traceability, not restore/diff or concurrent-edit conflict handling. Deleting a profile cascades its revision history in accordance with the existing explicit profile-delete behavior.
