@@ -386,3 +386,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Post-merge main CI must pass independently.
 - [ ] Real Provider visual review, project-scale data validation and OpenToonz GUI Level/Xsheet/save/reopen/playback acceptance remain outstanding.
 - [ ] Export requires all Shot frames, including endpoint keyframes, to reside inside Studio project storage.
+
+
+## V0.2.7 Provider redirect hardening — PR #8 and PR #11 merged
+- [x] PR #8 merged as `55efc0f1e11f53fe8450014f7d99986cf65127ee`; four-cell PR CI passed (Ubuntu: 108 passed, 1 skipped each; Windows: 109 passed each).
+- [x] Cross-origin image download redirects strip Authorization, Proxy-Authorization and Cookie; credential-bearing URL userinfo and invalid ports are rejected.
+- [x] PR #11 merged as `631caa94c236eae90a5fa362f91c624521f29556`; four-cell PR CI passed (Ubuntu: 110 passed, 1 skipped each; Windows: 111 passed each).
+- [x] Authenticated text LLM `/chat/completions` requests reject redirects rather than forwarding Bearer Token to a new location.
+- [x] Post-merge main push CI run `49444290592` passed all four jobs (Ubuntu: 110 passed, 1 skipped each; Windows: 111 passed each).
+- [ ] Real HTTP/CDN and real LLM endpoint acceptance remains outstanding; mocked CI is not live-service verification.
