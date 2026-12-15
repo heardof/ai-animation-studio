@@ -27,7 +27,7 @@ LLM_MAX_TIMEOUT_SECONDS = 600
 def _validate_llm_timeout(value):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ProviderError("llm.timeout_seconds must be a number between 0 and 600")
-    if not math.isfinite(value) or value <= 0 or value > LLM_MAX_TIMEOUT_SECONDS:
+    if value <= 0 or value > LLM_MAX_TIMEOUT_SECONDS or not math.isfinite(value):
         raise ProviderError("llm.timeout_seconds must be greater than 0 and at most 600")
     return value
 
