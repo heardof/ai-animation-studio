@@ -879,3 +879,17 @@
 - [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后才可合并。
 - [ ] CMYK/TIFF 真实美术文件、各类 ICC 工作流、OpenToonz/Krita 色彩管理往返和高分辨率内存基准需真实素材验收。
 - [ ] 当前验证是元数据与规格检查，不会证明画面美术质量、动画连贯性，也不会自动进行色彩空间转换。
+
+
+## V0.2.9 Image specification validation — PR #21 merged (2026-12-15)
+
+- [x] PR #21 squash-merged: https://github.com/heardof/ai-animation-studio/pull/21
+- [x] Merge commit: 5a5b405b1c09008a1e1cde8f200ce1ee6b4e026b.
+- [x] PR-head Actions run 49457837254 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs:
+  - Ubuntu / Python 3.10: 161 passed, 1 skipped.
+  - Ubuntu / Python 3.12: 161 passed, 1 skipped.
+  - Windows / Python 3.10: 162 passed.
+  - Windows / Python 3.12: 162 passed.
+- [x] The read-only metadata inspector, strict canvas/profile validation, ICC fingerprint reporting, alpha/depth gates and non-zero CLI failure code are merged.
+- [ ] Post-merge main push matrix is tracked separately; PR-head CI is the completed four-cell merge gate.
+- [ ] Real CMYK/TIFF artwork, production ICC profiles, high-resolution resource benchmarks and Krita/OpenToonz color-management round trips remain manual acceptance.
