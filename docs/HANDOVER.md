@@ -686,3 +686,9 @@
 - [ ] 合并后 main push CI 尚未取得成功结果；PR-head 四格通过不替代 post-merge CI。
 - [ ] 真实 Provider 端到端调用、生成画质/动作连续性验收、费用/限流/断路器、GPU 并发调度和 Windows/Linux 实机锁行为仍待外部验收。
 - [ ] 原生 OpenToonz `.tnz` 写入、GUI 导入与可编辑图层输出仍未实现。
+
+## V0.2.6 Provider redirect hardening — follow-up in progress
+- [x] Image Provider authenticated multipart requests now use a redirect-rejecting handler; the configured endpoint must be the final endpoint URL.
+- [x] Added regression coverage that API redirects are rejected rather than forwarding Authorization headers or keyframe uploads to an unexpected host.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [ ] The existing allow-listed image download redirect policy remains separate; Provider API redirects are always rejected.

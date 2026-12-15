@@ -49,7 +49,7 @@ def test_openai_compatible_image_provider_sends_two_references_and_decodes_resul
         seen["headers"] = request.headers
         return FakeResponse()
 
-    monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+    monkeypatch.setattr("studio.providers._open_image_provider_request", fake_urlopen)
     provider = OpenAICompatibleImageProvider(
         "https://images.example/v1", "test-image-model", "TEST_IMAGE_PROVIDER_KEY"
     )
@@ -103,7 +103,7 @@ def test_image_url_download_requires_explicit_host_allowlist(tmp_path, monkeypat
                 "data": [{"url": "https://untrusted.example/generated.png"}]
             }).encode("utf-8")
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: UrlResponse())
+    monkeypatch.setattr("studio.providers._open_image_provider_request", lambda request, timeout: UrlResponse())
     provider = OpenAICompatibleImageProvider(
         "https://images.example/v1", "test-image-model", "TEST_IMAGE_PROVIDER_KEY"
     )
@@ -145,7 +145,7 @@ def test_allowlisted_external_image_host_never_receives_provider_api_key(tmp_pat
             seen["timeout"] = timeout
             return DownloadResponse()
 
-    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: UrlPayload())
+    monkeypatch.setattr("studio.providers._open_image_provider_request", lambda request, timeout: UrlPayload())
     monkeypatch.setattr(urllib.request, "build_opener", lambda handler: FakeOpener())
     provider = OpenAICompatibleImageProvider(
         "https://images.example/v1", "test-image-model", "TEST_IMAGE_PROVIDER_KEY"
@@ -157,3 +157,18 @@ def test_allowlisted_external_image_host_never_receives_provider_api_key(tmp_pat
     assert result.data == PNG
     assert seen["download_request"].get_header("Authorization") is None
     assert seen["timeout"] == 180
+
+
+
+def test_image_provider_api_redirects_are_rejected_before_following():
+    from studio.providers import _NoProviderRedirectHandler
+
+    handler = _NoProviderRedirectHandler()
+    try:
+        handler.redirect_request(
+            None, None, 307, "Temporary Redirect", {},
+            "https://attacker.example/collect",
+        )
+        assert False, "Provider API redirects must never be followed"
+    except ProviderError as exc:
+        assert "redirects are disabled" in str(exc)

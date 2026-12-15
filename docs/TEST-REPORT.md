@@ -54,3 +54,7 @@
 - PR head `af0d0c751bd0f5f9a109039a5e4a25d8ffa254da`; run `49440656217` passed Ubuntu/Windows × Python 3.10/3.12.
 - PR-head test totals: Ubuntu 3.10 and 3.12 each 105 passed / 1 skipped; Windows 3.10 and 3.12 each 106 passed.
 - Post-merge main CI has not yet been confirmed. CI uses a fake image Provider; no real endpoint request, model quality, visual continuity, billing, or GPU inference was tested.
+
+## Image Provider API redirect hardening — validation pending
+- Authenticated `/images/edits` requests now reject HTTP redirects instead of following them. This prevents credentials and reference-frame multipart bodies from being sent to an unexpected redirect target.
+- Added regression coverage for redirect rejection. Full four-cell CI is pending.

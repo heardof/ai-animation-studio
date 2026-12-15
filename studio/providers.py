@@ -90,6 +90,20 @@ class ImageGenerationProvider(Protocol):
     def health_check(self) -> dict: ...
 
 
+class _NoProviderRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Reject redirects for authenticated Provider API requests."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise ProviderError(
+            "Image provider API redirects are disabled; configure the final endpoint URL"
+        )
+
+
+def _open_image_provider_request(request, timeout: int):
+    opener = urllib.request.build_opener(_NoProviderRedirectHandler())
+    return opener.open(request, timeout=timeout)
+
+
 class _AllowedHostRedirectHandler(urllib.request.HTTPRedirectHandler):
     def __init__(self, allowed_hosts: set[str]):
         super().__init__()
@@ -259,7 +273,7 @@ class OpenAICompatibleImageProvider:
         try:
             if self.timeout <= 0:
                 raise ProviderError("Image provider timeout_seconds must be positive")
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+            with _open_image_provider_request(request, timeout=self.timeout) as response:
                 raw_payload = response.read(70 * 1024 * 1024 + 1)
                 if len(raw_payload) > 70 * 1024 * 1024:
                     raise ProviderError("Image provider JSON response exceeds the 70 MiB limit")
