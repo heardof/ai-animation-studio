@@ -745,13 +745,14 @@ The feature branch contains an initial repository-native implementation. It is n
 
 
 
-## V0.4.2 — continuity profile revision history (in progress)
+## V0.4.2 — continuity profile revision history (PR #42 merged)
 
 - [x] Store deterministic immutable snapshots on profile creation, reference add/remove, and referenced asset archive/revision.
 - [x] Include asset identity, category/usage, primary flag, weight, notes, version, hash, size and status in each snapshot; profile create/add/remove and asset lifecycle changes commit atomically with their corresponding history records.
 - [x] List revisions and retrieve an exact revision with SHA-256 integrity verification.
 - [x] Expose revision history and retrieval through CLI commands.
-- [ ] Pass final PR-head Ubuntu/Windows × Python 3.10/3.12 CI.
-- [ ] Verify additive schema initialization against an existing workspace database.
+- [x] PR #42 squash-merged at `db51d7592ece0348ccec1549d6a94bc26036bf66`; final PR-head run `49491989483` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs.
+- [ ] Verify additive schema initialization against an existing workspace database on a representative real workspace.
 - [ ] Validate CLI history output and historical snapshots on a representative real project.
+- [ ] Confirm post-merge main push run `49493315791` passes all four matrix jobs.
 - [ ] Revision restore, revision diff and concurrent editing safeguards are not included in this release.
