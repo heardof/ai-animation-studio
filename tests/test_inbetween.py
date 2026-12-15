@@ -231,3 +231,29 @@ def test_approval_rejects_tampered_metadata_sidecar(tmp_path, monkeypatch):
         "SELECT id FROM frames WHERE shot_id=? AND frame_no=?",
         (shot["id"], row["frame_no"]),
     ) is None
+
+
+def test_keyframe_changed_during_provider_call_blocks_and_discards_output(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+
+    class MutatingProvider(FakeImageProvider):
+        def generate_image(self, prompt, reference_images, config=None):
+            self.calls.append((prompt, reference_images, config))
+            first.write_bytes(PNG + b"mutated-during-request")
+            return GeneratedImage(
+                data=PNG,
+                mime_type="image/png",
+                provider="fake-image-provider",
+                model=self.model,
+                request_id="fake-request-race",
+            )
+
+    provider = MutatingProvider()
+    patch_provider(monkeypatch, provider)
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
+    result = run_inbetween_job(studio, job["job"]["id"], max_frames=1)
+
+    assert result["job"]["status"] == "BLOCKED"
+    assert result["frames"][0]["status"] == "PENDING"
+    assert provider.calls
+    assert list(Path(result["job"]["output_dir"]).glob("frame_*")) == []
