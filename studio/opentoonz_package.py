@@ -709,6 +709,7 @@ def generate_opentoonz_scene_copy_script(
     script_path = package_dir / "import-into-scene-copy.js"
     if backup_path.exists() or script_path.exists():
         raise OpenToonzPackageError("A scene-copy script/backup already exists for this package")
+    registered = False
     source_mtime_ms = int(scene_file.stat().st_mtime * 1000)
     source_hash = package["scene_sha256"]
     try:
@@ -774,7 +775,7 @@ rather than manually editing the original.
             plan_path = package_dir / "opentoonz-mapping-plan.json"
             if sha256_file(plan_path) != package["mapping_plan_sha256"]:
                 raise OpenToonzPackageError("Mapping plan changed while the ToonzScript was being prepared")
-            con.execute(
+            updated = con.execute(
                 """UPDATE opentoonz_import_packages SET status='SCRIPT_READY',
                 script_path=?,script_sha256=?,source_scene_backup_path=?,
                 source_scene_backup_sha256=?,output_scene_path=?,updated_at=?
@@ -782,6 +783,9 @@ rather than manually editing the original.
                 (str(script_path), script_hash, str(backup_path), backup_hash,
                  str(output_file), now(), package_id),
             )
+            if updated.rowcount != 1:
+                raise OpenToonzPackageError("Package was not READY when script metadata was committed")
+        registered = True
         log_event(
             studio.db, "OPENTOONZ", "user", "opentoonz_scene_copy_script_created",
             "opentoonz_import_package", package_id,
@@ -802,8 +806,9 @@ rather than manually editing the original.
             "requires_manual_execution": True,
         }
     except Exception:
-        script_path.unlink(missing_ok=True)
-        backup_path.unlink(missing_ok=True)
+        if not registered:
+            script_path.unlink(missing_ok=True)
+            backup_path.unlink(missing_ok=True)
         raise
 
 
@@ -860,12 +865,18 @@ def mark_opentoonz_package_scene_created(
             raise PermissionError("Project entered a protected state before scene-copy confirmation")
         if current["script_sha256"] != package["script_sha256"] or sha256_file(script_path) != package["script_sha256"]:
             raise OpenToonzPackageError("ToonzScript changed during scene-copy confirmation")
-        con.execute(
+        if (not output_scene.is_file() or sha256_file(output_scene) != output_hash
+                or sha256_file(source_scene) != package["scene_sha256"]
+                or sha256_file(backup_path) != package["source_scene_backup_sha256"]):
+            raise OpenToonzPackageError("Source/output scene or source backup changed during confirmation")
+        updated = con.execute(
             """UPDATE opentoonz_import_packages SET status='IMPORTED',scene_path=?,
             scene_sha256=?,output_scene_sha256=?,imported_at=?,updated_at=?
             WHERE id=? AND status='SCRIPT_READY'""",
             (str(output_scene), output_hash, output_hash, now(), now(), package_id),
         )
+        if updated.rowcount != 1:
+            raise OpenToonzPackageError("Package state changed before scene-copy confirmation could commit")
     log_event(
         studio.db, "OPENTOONZ", "user", "opentoonz_scene_copy_confirmed",
         "opentoonz_import_package", package_id,
