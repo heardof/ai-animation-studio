@@ -1,31 +1,33 @@
 from __future__ import annotations
 import argparse
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 from .core import Studio
 from .frames import list_frame_batches
+from .quality_review import review_quality_finding
 
 class Workbench(ttk.Frame):
     def __init__(self, master, studio):
-        super().__init__(master, padding=12); self.studio=studio; self.project_id=None; self.shot_id=None
+        super().__init__(master,padding=12); self.studio=studio; self.project_id=None; self.shot_id=None; self.finding_id=None
         self.pack(fill='both',expand=True); self.columnconfigure(0,weight=1); self.rowconfigure(1,weight=1)
-        bar=ttk.Frame(self); bar.grid(row=0,column=0,sticky='ew',pady=(0,8))
-        ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left')
-        for title,status in [('Pause project','PAUSED'),('Take control','USER_OVERRIDE'),('Release control','PRODUCTION')]:
-            ttk.Button(bar,text=title,command=lambda s=status:self.set_status(s)).pack(side='left',padx=4)
+        bar=ttk.Frame(self); bar.grid(row=0,column=0,sticky='ew',pady=(0,8)); ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left')
+        for title,status in [('Pause project','PAUSED'),('Take control','USER_OVERRIDE'),('Release control','PRODUCTION')]: ttk.Button(bar,text=title,command=lambda s=status:self.set_status(s)).pack(side='left',padx=4)
         panes=ttk.Panedwindow(self,orient='horizontal'); panes.grid(row=1,column=0,sticky='nsew')
-        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches')
-        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2)): panes.add(frame,weight=weight)
-        self.projects[1].bind('<<TreeviewSelect>>',self._project_selected); self.shots[1].bind('<<TreeviewSelect>>',self._shot_selected); self.refresh()
+        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches'); self.reviews=self._tree(panes,'Open review findings')
+        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2),(self.reviews[0],2)): panes.add(frame,weight=weight)
+        self.projects[1].bind('<<TreeviewSelect>>',self._project_selected); self.shots[1].bind('<<TreeviewSelect>>',self._shot_selected); self.reviews[1].bind('<<TreeviewSelect>>',self._review_selected)
+        actions=ttk.Frame(self); actions.grid(row=2,column=0,sticky='ew',pady=8); ttk.Label(actions,text='Reviewer:').pack(side='left'); self.reviewer=tk.StringVar(value='Animator'); ttk.Entry(actions,textvariable=self.reviewer,width=22).pack(side='left',padx=4)
+        for label,decision in [('Accept','ACCEPTED'),('Reject','REJECTED'),('Resolve','RESOLVED')]: ttk.Button(actions,text=label,command=lambda d=decision:self.decide_finding(d)).pack(side='left',padx=4)
+        self.refresh()
     @staticmethod
     def _tree(parent,title):
         frame=ttk.Labelframe(parent,text=title,padding=6); tree=ttk.Treeview(frame,show='tree',selectmode='browse'); tree.pack(fill='both',expand=True); return frame,tree
     def refresh(self):
-        for _,tree in (self.projects,self.shots,self.batches): tree.delete(*tree.get_children())
+        for tree in (self.projects[1],self.shots[1],self.batches[1],self.reviews[1]): tree.delete(*tree.get_children())
         for row in self.studio.list_projects(): self.projects[1].insert('','end',iid=row['id'],text=f"{row['name']} · {row['status']}")
-        self._load_shots()
+        self._load_shots(); self._load_reviews()
     def _project_selected(self,_event=None):
-        selected=self.projects[1].selection(); self.project_id=selected[0] if selected else None; self.shot_id=None; self._load_shots()
+        selected=self.projects[1].selection(); self.project_id=selected[0] if selected else None; self.shot_id=None; self._load_shots(); self._load_reviews()
     def _load_shots(self):
         tree=self.shots[1]; tree.delete(*tree.get_children())
         if self.project_id:
@@ -34,6 +36,21 @@ class Workbench(ttk.Frame):
         selected=self.shots[1].selection(); self.shot_id=selected[0] if selected else None; tree=self.batches[1]; tree.delete(*tree.get_children())
         if self.shot_id:
             for row in list_frame_batches(self.studio,self.project_id,self.shot_id): tree.insert('','end',text=f"{row['id']} · {row['status']} · {row['frame_count']} frames")
+    def _load_reviews(self):
+        tree=self.reviews[1]; tree.delete(*tree.get_children()); self.finding_id=None
+        if self.project_id:
+            rows=self.studio.db.rows("SELECT f.id,f.category,f.severity,f.frame_start,f.frame_end,s.title FROM quality_review_findings f JOIN shots s ON s.id=f.shot_id WHERE f.project_id=? AND f.status='OPEN' ORDER BY f.created_at",(self.project_id,))
+            for row in rows: tree.insert('','end',iid=row['id'],text=f"{row['severity']} · {row['category']} · {row['title']} · {row['frame_start']}-{row['frame_end']}")
+    def _review_selected(self,_event=None):
+        selected=self.reviews[1].selection(); self.finding_id=selected[0] if selected else None
+    def decide_finding(self,decision):
+        if not self.finding_id: messagebox.showinfo('Select a finding','Select an open finding first.'); return
+        note=''
+        if decision=='REJECTED':
+            note=simpledialog.askstring('Review note','Explain why this finding is rejected:',parent=self.winfo_toplevel())
+            if note is None:return
+        try: review_quality_finding(self.studio,self.finding_id,decision,self.reviewer.get().strip(),note); self._load_reviews()
+        except Exception as exc: messagebox.showerror('Could not record review',str(exc))
     def set_status(self,status):
         if not self.project_id: messagebox.showinfo('Select a project','Select a project first.'); return
         try: self.studio.set_project_status(self.project_id,status); self.refresh()
