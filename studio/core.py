@@ -20,14 +20,15 @@ class Studio:
         env=detect_environment()
         tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"0.2.6","root":str(self.root),
+        report={"studio":"AI Animation Studio","version":"0.2.7","root":str(self.root),
                 "environment":env,"tools":tools,"experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
                 "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
                 "pause_resume":"IMPLEMENTED","frame_manifest":"IMPLEMENTED","quality_reports":"IMPLEMENTED",
                 "llm_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_ADAPTER_CONFIG_REQUIRED",
                 "image_generation_provider":"IMPLEMENTED_OPENAI_COMPATIBLE_IMAGE_EDIT_ADAPTER_CONFIG_REQUIRED",
-                "automatic_inbetweening":"IMPLEMENTED_PROVIDER_BACKED_FRAME_JOBS_WITH_CHECKPOINTS_AND_HUMAN_REVIEW","krita_adapter":"IMPLEMENTED_SAFE_CLI_AND_OPENRASTER_TEMPLATE",
+                "automatic_inbetweening":"IMPLEMENTED_PROVIDER_BACKED_FRAME_JOBS_WITH_CHECKPOINTS_AND_HUMAN_REVIEW",
+                "ai_inbetween_frameops_bridge":"IMPLEMENTED_APPROVAL_GATED_PROVENANCE_FRAME_BATCH_FRAMEOPS_AND_OPENTOONZ_PLUS_EXTRAS","krita_adapter":"IMPLEMENTED_SAFE_CLI_AND_OPENRASTER_TEMPLATE",
                 "krita_live_export":"REQUIRES_LOCAL_KRITA_VERIFICATION",
                 "opentoonz_discovery":"IMPLEMENTED_NON_DESTRUCTIVE_PROBE",
                 "opentoonz_scene_inspection":"IMPLEMENTED_READ_ONLY_GENERIC_TNZ_XML",
@@ -42,7 +43,7 @@ class Studio:
                 "frameops_batch_diff":"IMPLEMENTED_ADDED_REMOVED_HASH_AND_DIMENSION_DIFF",
                 "frameops_fps_conversion":"IMPLEMENTED_NEAREST_FRAME_RETIMING_WITH_ARCHIVE_AND_ROLLBACK",
                 "native_drawing_automation":"PARTIAL_KRITA_EXPORT_ONLY",
-                "automatic_inbetweening":"NOT_IMPLEMENTED","multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
+                "multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
         path=self.root/"logs"/"environment-report.json"
         path.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         log_event(self.db,"SYSTEM","system","initialize",details={"report":str(path)})

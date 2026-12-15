@@ -87,3 +87,30 @@
 - Tests cover the configured endpoint, timeout, Authorization header, parsed response and redirect rejection.
 - The earlier PR #9 head passed four CI jobs, but PR #8 advanced `main`, requiring this follow-up branch based on the merged tree; PR #11 full matrix is pending.
 - No live LLM endpoint or production credential is used in CI.
+
+
+## V0.2.7 approved AI frame → FrameOps → OpenToonz bridge — CI pending
+
+### Implementation under test
+- studio/inbetween_bridge.py creates a read-only frame-batch snapshot only when the full current Shot range exists and every AI in-between checkpoint is approved; snapshot fingerprint is bound to the source job ID.
+- Snapshot frames reference existing Shot files; no frame row, FRAME asset or asset version is copied, removed, or re-registered.
+- Manifest persists batch origin and per-frame AI provenance: job, prompt hash, provider/model/request ID, endpoint hashes, generated output SHA-256 and metadata sidecar SHA-256.
+- A FrameOps verification job is created automatically. OpenToonz package creation and package verification both require a completed FrameOps job with every checkpoint VERIFIED.
+- OpenToonz package manifest carries the original batch origin, FrameOps job ID and per-frame provenance.
+- Snapshot rollback archives only metadata/previews; it does not remove source Shot frames or assets.
+
+### New tests
+- tests/test_inbetween_bridge.py: full approved AI frame flow, FrameOps gate, OpenToonz package provenance, package verification, idempotent snapshot/FrameOps job reuse, revoked-approval block, changed-endpoint block, active-package rollback guard, safe snapshot archive preserving source frames/assets, unapproved-job block and sidecar-tamper block.
+- Full matrix pending: Ubuntu/Windows × Python 3.10/3.12; no macOS jobs.
+- No real image service request or OpenToonz GUI operation is performed in CI.
+
+### Test boundaries
+- FrameOps validation confirms file path containment, byte hash and image dimensions; it does not evaluate animation smoothness.
+- OpenToonz output remains a +extras package and mapping plan. The .tnz scene is not edited.
+- Real OpenToonz load/exposure/save/reopen/playback and real model image quality require manual workstation acceptance.
+
+### CI regression fixes and operational boundary
+- Initial CI exposed lazy FrameOps schema initialization before the existing-job lookup; schema initialization is now explicit.
+- Initial CI exposed a package-builder loop-variable bug that copied the final source frame's provenance onto every packaged frame; package creation now carries provenance alongside each verified source tuple.
+- Snapshot rollback now blocks while its FrameOps verification job is READY, RUNNING or PAUSED; it is permitted after the verification job reaches a terminal state.
+- All Shot frames, including endpoint keyframes, must be inside Studio project storage. The bridge is read-only and does not import or copy external source files.
