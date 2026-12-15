@@ -458,6 +458,7 @@
 
 - Added a read-only preview that classifies profile entries into additions, primary promotions, existing bindings, unavailable assets and primary conflicts.
 - Preview supports the explicit replace-primary mode but performs no Shot binding writes, primary changes or audit writes.
+- Preview now explicitly identifies target primary references that will be demoted when `--replace-primary` is requested.
 - Added CLI and regression coverage for read-only behavior, conflict reporting, archived assets and promotion planning.
 - CI and real production workflow acceptance are pending.
 
