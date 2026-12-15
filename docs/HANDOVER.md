@@ -660,7 +660,7 @@
 - [x] README、测试报告、验收清单和版本号同步更新。
 
 ### 尚未完成与验收边界
-- [ ] 本分支 CI 必须通过 Ubuntu/Windows × Python 3.10/3.12；不得加入 macOS CI。
+- [x] PR #6 head `af0d0c751bd0f5f9a109039a5e4a25d8ffa254da` 的 run `49440656217` 四格 CI 全部 success；Ubuntu 3.10/3.12 各 105 passed、1 skipped，Windows 3.10/3.12 各 106 passed；无 macOS。
 - [ ] 当前 CI 使用 fake Provider 验证协议、状态机和文件生命周期；没有真实 API Key/服务端，未执行真实远端或本地模型调用，也不声称模型画质验收通过。
 - [ ] 实际模型必须验证是否正确理解双关键帧、动作方向、构图与风格一致性；OpenAI-compatible 只保证协议适配，不保证每个服务实现都支持双图编辑。
 - [ ] 原生 ComfyUI、A1111、Diffusers 等非 OpenAI-compatible 服务仍需各自 Provider adapter 与真实机器验收。
@@ -677,3 +677,12 @@
 3. 先用 `inbetween-run --max-frames 1` 生成一帧，核查文件、JSON metadata、SHA-256 和画布尺寸。
 4. 通过 `inbetween-status` 逐帧检查，再批准其中一帧，确认只登记为 AI_DRAFT；拒绝另一帧并确认不会进入 frames。
 5. 在真实模型服务与真实 OpenToonz/Krita 环境分别记录模型版本、软件版本、画质和导入结果。自动化测试不能替代以上人工验收。
+
+
+## V0.2.6 PR #6 合并记录 — 2026-12-15
+- [x] PR #6 `feat(animation): add provider-backed AI in-between workflow` 已 Squash Merge 至 main：https://github.com/heardof/ai-animation-studio/pull/6
+- [x] PR head：`af0d0c751bd0f5f9a109039a5e4a25d8ffa254da`；merge commit：`9b9c4db2b0474178cbfb7f8c6c5a6f3e0a5d0983`；已核实 PR merged 且 main 指向该提交。
+- [x] PR Actions run `49440656217` 四格通过：Ubuntu/Python 3.10 105 passed、1 skipped；Ubuntu/Python 3.12 105 passed、1 skipped；Windows/Python 3.10 106 passed；Windows/Python 3.12 106 passed。
+- [ ] 合并后 main push CI 尚未取得成功结果；PR-head 四格通过不替代 post-merge CI。
+- [ ] 真实 Provider 端到端调用、生成画质/动作连续性验收、费用/限流/断路器、GPU 并发调度和 Windows/Linux 实机锁行为仍待外部验收。
+- [ ] 原生 OpenToonz `.tnz` 写入、GUI 导入与可编辑图层输出仍未实现。
