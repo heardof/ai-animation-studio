@@ -413,9 +413,9 @@ def test_batch_diff_reports_exact_duplicate_hash_groups(tmp_path):
     manifest_path = Path(studio.db.one("SELECT manifest_path FROM frame_batches WHERE id='batch_a'")["manifest_path"])
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     with studio.db.connect() as con:
-        con.execute("UPDATE frame_batches SET frame_count=2,frame_end=3 WHERE id='batch_a'")
+        con.execute("UPDATE frame_batches SET frame_count=3,frame_end=3 WHERE id='batch_a'")
     result = diff_batches(studio, "batch_a", "batch_a")
-    assert result["right_batch_exact_duplicate_frames"] == [[1, 3]]
+    assert result["right_batch_exact_duplicate_frames"] == [[1, 2, 3]]
     assert result["right_batch_incomplete_manifest_frames"] == []
 
 
