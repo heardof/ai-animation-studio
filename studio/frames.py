@@ -125,7 +125,7 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
     if package_table:
         active_package = studio.db.one(
             """SELECT id,status FROM opentoonz_import_packages
-            WHERE batch_id=? AND status IN ('READY','IMPORTED') LIMIT 1""",
+            WHERE batch_id=? AND status IN ('READY','SCRIPT_READY','IMPORTED') LIMIT 1""",
             (batch_id,),
         )
         if active_package:
