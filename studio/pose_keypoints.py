@@ -59,16 +59,23 @@ def validate_pose_result(result):
             value = point.get(key)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise PoseKeypointError("Keypoint coordinates must be numeric")
-            value = float(value)
+            try:
+                value = float(value)
+            except (OverflowError, ValueError):
+                raise PoseKeypointError("Keypoint coordinates must be finite and normalized to 0..1") from None
             if not math.isfinite(value) or not 0.0 <= value <= 1.0:
                 raise PoseKeypointError("Keypoint coordinates must be finite and normalized to 0..1")
             coords.append(value)
         confidence = point.get("confidence")
         if confidence is not None:
-            if (isinstance(confidence, bool) or not isinstance(confidence, (int, float))
-                    or not math.isfinite(float(confidence)) or not 0.0 <= float(confidence) <= 1.0):
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
                 raise PoseKeypointError("Keypoint confidence must be between 0 and 1")
-            confidence = float(confidence)
+            try:
+                confidence = float(confidence)
+            except (OverflowError, ValueError):
+                raise PoseKeypointError("Keypoint confidence must be between 0 and 1") from None
+            if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+                raise PoseKeypointError("Keypoint confidence must be between 0 and 1")
         normalized[name] = {"x": coords[0], "y": coords[1], "confidence": confidence}
     return {"schema_version": 1, "provider": provider.strip(),
             "model": model.strip(), "keypoints": normalized}
@@ -133,13 +140,10 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
     result_provider = model_name = None
     for row in rows:
         raw_result = provider.describe(Path(row["path"]))
-        try:
-            encoded_result = json.dumps(raw_result, ensure_ascii=True, allow_nan=False).encode("utf-8")
-        except (TypeError, ValueError):
-            raise PoseKeypointError("Pose provider returned a non-JSON or non-finite result") from None
-        if len(encoded_result) > MAX_POSE_RESULT_BYTES:
-            raise PoseKeypointError("Pose provider result exceeds the 1 MiB limit")
         result = validate_pose_result(raw_result)
+        encoded_result = json.dumps(result, ensure_ascii=True, allow_nan=False).encode("utf-8")
+        if len(encoded_result) > MAX_POSE_RESULT_BYTES:
+            raise PoseKeypointError("Normalized pose provider result exceeds the 1 MiB limit")
         if result_provider is None:
             result_provider, model_name = result["provider"], result["model"]
         if (getattr(provider, "name", provider.__class__.__name__) != adapter_name
