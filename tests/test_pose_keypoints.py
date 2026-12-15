@@ -3,6 +3,7 @@ import json
 import pytest
 
 from studio.core import Studio
+from studio.cli import build_parser
 from studio.pose_keypoints import (
     JSONSidecarPoseProvider, PoseKeypointError, audit_shot_pose_consistency,
     validate_pose_result,
@@ -160,3 +161,15 @@ def test_pose_schema_rejects_unrepresentably_large_confidence():
     result["keypoints"][0]["confidence"] = 10 ** 10000
     with pytest.raises(PoseKeypointError, match="confidence"):
         validate_pose_result(result)
+
+
+
+def test_pose_review_cli_command_is_registered():
+    args = build_parser().parse_args([
+        "--root", ".", "quality-review-pose-create", "shot-123",
+        "--threshold", "0.08", "--max-frames", "120",
+    ])
+    assert args.command == "quality-review-pose-create"
+    assert args.shot_id == "shot-123"
+    assert args.threshold == 0.08
+    assert args.max_frames == 120
