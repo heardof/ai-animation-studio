@@ -864,3 +864,18 @@
 - [x] SQLite schema now creates reference asset tables before append-only history triggers; active-hash uniqueness is enforced by a partial unique index. Version files are retained on failed concurrent revision cleanup when referenced by the database.
 - [ ] Post-merge main push CI is not yet recorded; PR-head four-cell validation is complete and must not be confused with post-merge validation.
 - [ ] GUI asset browser, semantic image search, cross-shot/FrameOps associations, licensing/source-rights fields and real art-team acceptance remain future work.
+
+
+## V0.2.9 Image specification validation — implementation branch
+
+- [x] 新增独立图像检查模块，覆盖 PNG/JPEG/TIFF/WebP/BMP 的画布尺寸、像素数、格式、Pillow 色彩模式/色彩空间、位深、通道、透明能力、帧数和 ICC 资料。
+- [x] PNG 位深从 IHDR 读取；TIFF 优先读取 BitsPerSample；其余格式按已知格式/模式报告可确认位深，不猜测未知 ICC 为 sRGB。
+- [x] ICC 嵌入状态、配置文件 SHA-256、大小、可解析描述和异常警告。
+- [x] 批次 profile 差异归纳与一致性门禁；可通过显式参数允许混用。
+- [x] 预期宽高、色彩空间、位深、透明通道策略和 ICC 必须存在等规则校验。
+- [x] 校验失败返回非零 CLI 退出码；只读报告，不自动转换/覆盖图像。
+- [x] 100 MP 解码像素上限，拒绝符号链接图像路径。
+- [x] 新增测试覆盖 RGB/RGBA/16-bit PNG/ICC/混合 profile/画布和透明规格/无效图像/CLI 退出码。
+- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后才可合并。
+- [ ] CMYK/TIFF 真实美术文件、各类 ICC 工作流、OpenToonz/Krita 色彩管理往返和高分辨率内存基准需真实素材验收。
+- [ ] 当前验证是元数据与规格检查，不会证明画面美术质量、动画连贯性，也不会自动进行色彩空间转换。
