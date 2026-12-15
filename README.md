@@ -99,12 +99,6 @@ aianim --root ./workspace opentoonz-package-mark-imported PACKAGE_ID --confirm
 aianim --root ./workspace opentoonz-package-mark-detached PACKAGE_ID --confirm
 aianim --root ./workspace opentoonz-package-rollback PACKAGE_ID --confirm-unused
 aianim --root ./workspace opentoonz-package-list --project-id PROJECT_ID
-aianim --root ./workspace opentoonz-package-frames BATCH_ID ./ot_project/+scenes/shot.tnz --project-root ./ot_project --level-name MainCharacter --column 3 --start-row 1
-aianim --root ./workspace opentoonz-package-verify PACKAGE_ID
-aianim --root ./workspace opentoonz-package-mark-imported PACKAGE_ID --confirm
-aianim --root ./workspace opentoonz-package-mark-detached PACKAGE_ID --confirm
-aianim --root ./workspace opentoonz-package-rollback PACKAGE_ID --confirm-unused
-aianim --root ./workspace opentoonz-package-list --project-id PROJECT_ID
 aianim --root ./workspace frame-batch-inspect ./frames/shot_0001.png ./frames/shot_0002.png --start 1 --end 2
 aianim --root ./workspace frame-batch-import PROJECT_ID SHOT_ID ./frames/shot_0001.png ./frames/shot_0002.png --fps 24
 aianim --root ./workspace frame-batch-list PROJECT_ID
@@ -150,33 +144,6 @@ aianim --root ./workspace frame-fps-rollback FPS_PLAN_ID
 ```
 
 转换期间若源批次有未完成的 FrameOps 作业、资产被锁定、文件哈希变化、Shot 元数据变化或目标帧号发生冲突，执行会拒绝提交。旧批次回滚必须先处理更新的活动批次。
-
-### OpenToonz 栅格导入包（V0.2.4）
-
-该功能将已验证的帧批次复制到用户指定 OpenToonz 项目的 +extras 目录，并生成带 SHA-256 清单、编号图片序列、Xsheet 映射建议和人工操作说明的导入包。目标 OpenToonz 项目必须已存在 +extras 目录；每一帧必须连续、同尺寸、同格式，并通过源文件哈希校验。
-
-```bash
-# 为现有 .tnz 场景创建导入包（示例列 3，从第 1 行开始）
-aianim --root ./workspace opentoonz-package-frames BATCH_ID ./ot_project/+scenes/shot.tnz --project-root ./ot_project --level-name MainCharacter --column 3 --start-row 1
-
-# 验证包内所有帧、manifest 和映射计划
-aianim --root ./workspace opentoonz-package-verify PACKAGE_ID
-```
-
-然后在 OpenToonz 中打开场景，在 Xsheet/Timeline 选择起始单元，使用 **Level → Load Level…** 载入包内第一个编号图片，并将该 level 放入目标列/行；检查曝光表后保存场景。确认已加载并保存后，执行：
-
-```bash
-aianim --root ./workspace opentoonz-package-mark-imported PACKAGE_ID --confirm
-```
-
-只有在用户确认 level 已从场景移除并保存场景后，才能标记 DETACHED 并归档包：
-
-```bash
-aianim --root ./workspace opentoonz-package-mark-detached PACKAGE_ID --confirm
-aianim --root ./workspace opentoonz-package-rollback PACKAGE_ID --confirm-unused
-```
-
-**边界：** V0.2.4 只负责安全暂存、核验、映射建议和包归档；它不会修改或保存 .tnz，也不会自动操作 OpenToonz GUI。实际导入与场景保存必须在真实 OpenToonz 软件中完成，版本兼容和逐帧播放尚待实机验收。
 
 ### OpenToonz 栅格导入包（V0.2.4）
 
