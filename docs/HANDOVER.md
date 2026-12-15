@@ -1126,11 +1126,20 @@
 - [ ] 手工验证真实团队参考配置审批流程；CI 不替代真实项目工作流验收。
 
 
-## V0.4.3 — 连续性参考配置历史差异（开发中）
+## V0.4.3 — 连续性参考配置历史差异（PR #43 已合并）
 
 - [x] 新增只读 revision diff API，先分别验证两个版本快照的 SHA-256，再比较配置字段和参考资产条目。
 - [x] 差异按 reference asset ID 稳定匹配，分别输出 added / removed / changed；changed 逐字段列出 from/to，覆盖资产版本、哈希、状态、主参考、权重和备注等快照字段。
 - [x] 新增 CLI `continuity-profile-diff PROFILE_ID FROM_REVISION TO_REVISION`。
 - [x] 新增测试覆盖新增/移除参考、资产修订引起的字段变化、无效/不存在版本和 CLI 参数。
-- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 四项全绿后合并。
-- [ ] 在代表性真实项目中核对 diff 输出可读性；该功能只比较已保存快照，不恢复配置、不修改资产或 Shot。
+- [x] PR #43 squash 合并：`3ef7eddd0aced61054567ad7ee674f2e9cff2682`。
+- [x] PR-head workflow run `49494796968`：Ubuntu / Windows × Python 3.10 / 3.12 四项全部成功。
+- [ ] 在代表性真实项目中核对 diff 输出可读性；CI 不替代真实项目手工验收。该功能只比较已保存快照，不恢复配置、不修改资产或 Shot。
+
+
+## V0.4.3 — PR #43 合并与主线验证（2026-12-15）
+
+- [x] PR #43 已 squash 合并；merge commit：`3ef7eddd0aced61054567ad7ee674f2e9cff2682`。
+- [x] PR-head CI run `49494796968`：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
+- [x] 合并前 main 文档提交 `5edbfb0a232d77cd2998fe589ff38a0432fb587f` 的 push CI run `49493832950` 四项全部成功。
+- [ ] 确认本次合并后的最新 main push workflow 四项全绿；真实项目 diff 可读性仍需手工验收。
