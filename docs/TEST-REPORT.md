@@ -279,3 +279,13 @@
 - Added CLI create/list/decide/history commands and tests for deduplication, required reviewer/note, decision transitions, filters and immutable source-frame count.
 - Automated detection only creates candidates. It does not claim semantic identity/action understanding, alter frames or automatically approve output.
 - PR CI and post-merge CI results are recorded only after GitHub Actions completes.
+
+
+## V0.3.3 — PR #29 merged
+
+- PR #29 squash-merged to main at `f447bbba2b843ccc10be9e4cb074b33c70f82045`.
+- PR-head workflow run `49466875209`: all four jobs passed (Ubuntu/Windows × Python 3.10/3.12).
+- Added SQLite-backed human quality review, candidate deduplication, reviewer decisions and decision history.
+- Added CLI create/list/decide/history and tests for deduplication, review constraints, decision transitions and immutable frame inventory.
+- Follow-up hardening: SQLite triggers now prevent UPDATE/DELETE of quality review event history.
+- Post-merge main push CI is tracked separately and is not inferred from PR-head CI.
