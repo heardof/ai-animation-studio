@@ -4,8 +4,8 @@
 
 ## 1. 当前基线
 
-- 当前仓库 main 基线：**V0.2.0**（commit `67c48405d241193afe29581918e753e42c5263cb`）。
-- 本次交接目标版本：**V0.2.2 FrameOps 集成补丁**；当前先同步交接记录，代码补丁是否已进入仓库须以实际提交记录为准。
+- 当前仓库 main 基线：**V0.2.3**（FPS 转换执行器已合入；merge commit `91641cf186213ea1852849423574f1c4a0bc22bb`，之后 main 文档提交继续记录验收状态）。
+- 当前开发目标：**V0.2.4 OpenToonz 栅格导入包**；代码在 `feature/v0.2.4-opentoonz-import-package`，尚待四格 CI、PR review/merge 和真实 OpenToonz GUI 验收。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
@@ -19,7 +19,8 @@
 - [x] `.tnz` XML 通用只读解析：提取可识别的尺寸、帧率及 level/column/exposure-like 节点（真实版本语义仍待实机确认）。
 - [ ] 在用户确认后创建可被 OpenToonz 实际打开的场景模板。
 - [x] 为已登记帧批次生成 level / column / exposure 映射计划 JSON（仅计划，不写入场景）。
-- [ ] 实现导入前预览、目标路径确认、备份和失败回滚。
+- [x] 实现 OpenToonz +extras 导入包 staging、目标 level/列/行计划、源/包 SHA-256 校验、manifest/mapping-plan 校验、READY/IMPORTED/DETACHED/ARCHIVED 生命周期及安全归档；失败的文件 staging/DB 登记会清理或回滚。
+- [ ] 自动修改 .tnz、写入 exposure table、在软件中保存/重开仍未实现；当前必须由用户在 OpenToonz GUI 执行 Level → Load Level、放入 Xsheet 并保存。
 - [ ] 实机验证场景打开、保存、重开和逐帧播放；记录软件版本与验收证据。
 
 ### B. 逐帧生产管理完善
@@ -129,7 +130,9 @@
 | V0.1.3 | OpenToonz 探测 + PNG 帧批次基础管理 | 已实现代码；真实 OpenToonz 未验收 |
 | V0.1.4 | 帧预览、常见图像格式、批次幂等/归档回滚 | 已实现基础版；跨平台和大批次未验收 |
 | V0.2.0 | OpenToonz 场景只读检查与曝光映射计划 | 已实现基础版；原生写入和实机验收未完成 |
-| V0.2.2 | FrameOps 校验、检查点、分批执行与恢复流程 | 本地集成包已交付；仓库同步及真实生产环境验收待完成 |
+| V0.2.2 | FrameOps 校验、检查点、分批执行与恢复流程 | 已合入 main |
+| V0.2.3 | FPS 转换计划/审批/执行/回滚 | 已合入 main；四格 CI 全通过 |
+| V0.2.4 | OpenToonz +extras 栅格导入包与人工 Xsheet 工作流 | 开发中；真实 GUI 导入验收待做 |
 | V0.3.0 | 图像生成 Provider + 可编辑图层资产 | 待开发 |
 | V0.4.0 | 关键帧/中间帧生产与审核 | 待开发 |
 | V0.5.0 | Blender / FFmpeg 合成渲染 | 待开发 |
@@ -240,7 +243,7 @@
 
 ## 9. 后续版本必须完成的阶段门禁
 
-1. **V0.2.3 OpenToonz**：真实场景样本、导入预览、备份/回滚、曝光表导入、真实打开保存重开播放验收。
+1. **V0.2.4 OpenToonz**：导入包已支持 +extras 暂存、SHA-256 清单、Xsheet 映射、人工导入确认和安全归档；仍需用户在真实软件中完成 Load Level、放入 Xsheet、保存/重开/播放验收。
 2. **V0.2.4 Krita**：可安装桥接插件、图层读写、锁定图层保护、真实 KRA/ORA 往返验收。
 3. **V0.3.x 图像生成 Provider**：本地/远端 Provider、模型元数据、提示词版本、素材来源、用户审核与资产版本化。
 4. **V0.4.x 逐帧动画生产**：关键帧/中间帧工作流、帧间一致性、逐帧审核、局部返工与版本回滚。
@@ -563,3 +566,41 @@
 - [x] 修正测试中归档路径层级断言；Windows 500 帧 synthetic baseline 采用 Ubuntu 30 秒、Windows 60 秒 CI 回归门槛，128 MiB 内存门槛及 500 帧完成断言保持。
 - [ ] 真实高分辨率/长序列 FPS 转换基准、物理磁盘耗尽测试、网络文件系统锁语义、Windows/Linux 手工 CLI 验收、OpenToonz 实际播放/场景读写仍需真实环境验收。
 - [ ] resample 仅从现有绘图中做最近帧采样，不会自动生成 AI 中间帧；该能力仍未实现。
+
+
+## V0.2.4 OpenToonz raster import package — implementation on feature branch (CI pending)
+- [x] New additive SQLite table opentoonz_import_packages tracks batch/Shot/scene/project/package path, scene/manifest/mapping hashes, level/column/start row/FPS/frame count and READY/IMPORTED/DETACHED/ARCHIVED states.
+- [x] New studio/opentoonz_package.py stages a complete contiguous batch into the existing OpenToonz project's +extras directory as a numbered raster sequence (e.g. MainCharacter.0001.png).
+- [x] Source batch manifest, source frame hashes/dimensions, Studio storage boundary, DB frame rows and linked asset version/lock/path/hash states are checked before copy.
+- [x] Each copied image is rechecked by SHA-256 and decoded dimensions; mixed file formats or canvas sizes are rejected.
+- [x] Generate package manifest, README-OpenToonz-Import.md and Xsheet mapping plan; exact intended column, starting row and level name are recorded. Mapping JSON has its own SHA-256 and each exposure is checked against the actual package frame/row/column.
+- [x] The selected .tnz scene must reside inside the selected OpenToonz project root and is only read/hashed; no scene mutation or undocumented CLI is used.
+- [x] Package verification checks package path containment, manifest hash, mapping-plan hash, frame hashes/dimensions and exposure references.
+- [x] Lifecycle confirmation commands record that the user manually loaded/saved the level (IMPORTED) or removed it and saved the scene (DETACHED).
+- [x] Archive is allowed only for READY or DETACHED packages and requires explicit --confirm-unused; files are moved under +extras/AIAnimationStudio_Archive rather than deleted.
+- [x] Generic frame-batch rollback refuses to rollback a source batch while it is referenced by a READY or IMPORTED OpenToonz package.
+- [x] Failure during file copy/mapping/DB registration cleans staging/final package directory; DB state is committed only after project/Shot/batch/scene/frame/asset snapshot rechecks under BEGIN IMMEDIATE.
+- [x] CLI commands added: opentoonz-package-frames, opentoonz-package-verify, opentoonz-package-mark-imported, opentoonz-package-mark-detached, opentoonz-package-rollback, opentoonz-package-list.
+- [x] Project/package capability report and pyproject/runtime/CLI version updated to 0.2.4.
+- [x] Automated tests added for package staging/manifest/mapping, manual lifecycle confirmations, safe archive, tampering, missing +extras, non-.tnz scene, invalid level names, DB registration fault cleanup, batch rollback protection, project pause and CLI parsing.
+- [ ] PR branch four-cell Ubuntu/Windows × Python 3.10/3.12 CI has not yet completed; do not mark acceptance before latest HEAD checks pass.
+- [ ] Real OpenToonz GUI import, scene save/reopen, exposure table playback and version compatibility still require user-machine acceptance. This code creates a verified load package; it does not write .tnz.
+- [ ] Multi-format behavior is limited to common raster sequences; each sequence must use one consistent extension and one consistent canvas size.
+
+### V0.2.4 OpenToonz package hardening — CI pending
+- [x] Existing SQLite databases created during package prototype development are upgraded additively if mapping_plan_sha256 is missing; no database deletion/recreation is required.
+- [x] Package creation rechecks the complete linked asset snapshot (path, version, SHA-256, locked and status) under BEGIN IMMEDIATE before registering the package.
+- [x] Mapping-plan verification checks target FPS/level/column and every exposure frame number, file path, column and 1-based Xsheet row against package metadata.
+- [x] Selected .tnz scene must be inside the chosen OpenToonz project root; +extras and package paths are checked against symlink/path traversal escapes.
+- [x] Level names reject unsafe path characters and reserved Windows device filename stems (CON/PRN/AUX/NUL/COM1-9/LPT1-9).
+- [x] Package archive preflights project state and cleans up an empty newly created archive folder if transactional rechecks fail.
+- [x] Generic frame-batch rollback is blocked for source batches referenced by READY or IMPORTED OpenToonz packages; after detach and archive the source batch can be rolled back normally.
+- [x] Automated package suite now covers schema migration, stage/verify, manual import/detach, archive, package tamper, mapping tamper, frame batch rollback guard, foreign scene root, paused project, concurrent asset revision, DB failure cleanup, CLI parsing and reserved filenames (15 tests).
+- [ ] Latest feature HEAD must pass Ubuntu/Windows × Python 3.10/3.12 CI.
+
+### V0.2.4 first CI failure and correction — 2026-12-15
+- [x] PR run 49428972425 failed in Ubuntu/Python 3.10 and 3.12. Eight package-staging tests shared one root cause: after os.replace moved the staging directory to its final package path, package_manifest_path still referenced the old hidden .staging path.
+- [x] Rebound package_manifest_path to the final package directory immediately after the atomic rename, before generating the mapping plan and hashing/inserting the package manifest.
+- [x] One missing +extras test supplied a scene outside the selected OpenToonz project root and correctly hit the earlier project-boundary guard; the fixture now places the .tnz scene inside the selected project root so it tests the intended missing +extras condition.
+- [x] The source scene/project containment guard remains unchanged; only the test fixture and post-rename manifest path handling were corrected.
+- [ ] Latest PR head after these fixes must pass all Ubuntu/Windows × Python 3.10/3.12 jobs; run 49428972425 remains historical failure evidence.

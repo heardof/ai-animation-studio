@@ -256,3 +256,32 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Windows/Python 3.12: 73 passed.
 - Synthetic 500-frame CI ceiling is 30 seconds on Ubuntu / 60 seconds on Windows, memory below 128 MiB. These are regression ceilings under tracemalloc and hosted runners, not production throughput guarantees.
 - Production-resolution/long-sequence FPS performance, real disk exhaustion, network filesystem locking and manual OpenToonz/Windows/Linux acceptance remain open.
+
+
+## V0.2.4 OpenToonz raster import package — pending CI
+- Added an additive SQLite registry for packages and their lifecycle.
+- Added safe +extras staging of numbered raster images from an imported Studio frame batch.
+- Validates scene location under selected project root, Studio source path containment, contiguous frame numbers, same extension/dimensions, source frame SHA-256, frame DB rows and linked asset states.
+- Generates package manifest, user instructions and an Xsheet mapping plan. The mapping plan is hash-protected and each exposure path/row/column/level/frame identity is checked.
+- .tnz remains read-only. The user loads the level with OpenToonz GUI, places it in the Xsheet and saves the scene; CLI only records the user's explicit confirmation.
+- Package lifecycle: READY → IMPORTED → DETACHED → ARCHIVED. Package archival requires explicit confirmation that it is unused/detached. Files are archived, never deleted.
+- Generic frame batch rollback is blocked while a READY or IMPORTED OpenToonz package references that batch.
+- Automated tests cover staging, verification, lifecycle gates, path/hash tampering, DB fault cleanup, source batch rollback guard, pause state and CLI parsing.
+- **Status:** implementation and tests committed to feature branch; latest four-cell CI pending. No test pass is claimed yet.
+- **Manual acceptance boundary:** no automated .tnz file writing or OpenToonz GUI automation is claimed; real GUI import/save/reopen/playback remains user-machine acceptance.
+
+## V0.2.4 additional hardening — pending CI
+- Added additive migration for the mapping_plan_sha256 field when an existing OpenToonz package table predates this integrity field.
+- Added transaction-time comparison of complete linked frame asset snapshots, including version and lock state, after package files are prepared.
+- Mapping plan verify now checks the exact target FPS/level/column and every exposure's frame number, absolute package path, Xsheet column and starting-row offset.
+- Package scene path must be contained in the selected OpenToonz project root; level names reject traversal, reserved names and Windows device filename stems.
+- Source frame-batch rollback is prevented while READY or IMPORTED OpenToonz packages reference it; after explicit detach and safe archive, source rollback can continue.
+- Added regression coverage for database migration, concurrency asset-version changes during staging, paused-project archive refusal, source batch rollback protection, CLI lifecycle command parsing and reserved filename validation.
+- **Status:** latest package code/test commits are pending the current PR matrix; no pass is claimed.
+
+## V0.2.4 first CI failure correction
+- Run 49428972425: Ubuntu/Python 3.10 and Ubuntu/Python 3.12 failed in package staging; Windows jobs were cancelled as the feature-branch concurrency group superseded the run.
+- Root cause: package_manifest_path retained the old .staging directory path after os.replace. The package file had been moved to the final package directory, so later hashing raised FileNotFoundError.
+- Corrected by rebinding the manifest path to the final package directory immediately after rename.
+- Corrected the missing +extras test fixture so its scene is inside the selected project; the earlier failure was the intended scene-containment guard, not a production defect.
+- The latest four-cell matrix must be rerun on the corrected PR head; no pass is claimed.

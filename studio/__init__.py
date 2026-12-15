@@ -1,2 +1,2 @@
-"""AI Animation Studio V0.1 core package."""
-__version__ = "0.1.0"
+"""AI Animation Studio V0.2.4 core package."""
+__version__ = "0.2.4"

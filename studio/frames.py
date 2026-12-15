@@ -119,6 +119,20 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
             raise FrameBatchError(
                 f"Batch belongs to FPS conversion {active_conversion['id']}; use frame-fps-rollback instead"
             )
+    package_table = studio.db.one(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='opentoonz_import_packages'"
+    )
+    if package_table:
+        active_package = studio.db.one(
+            """SELECT id,status FROM opentoonz_import_packages
+            WHERE batch_id=? AND status IN ('READY','IMPORTED') LIMIT 1""",
+            (batch_id,),
+        )
+        if active_package:
+            raise FrameBatchError(
+                f"Frame batch is referenced by OpenToonz package {active_package['id']} "
+                f"({active_package['status']}); verify/archive or detach the package first"
+            )
     project = studio.db.one("SELECT status FROM projects WHERE id=?", (batch["project_id"],))
     if project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"}:
         raise PermissionError("Project is paused, under user control, cancelled or blocked")
@@ -175,6 +189,21 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
                 raise PermissionError("Project entered a protected state before rollback could commit")
             if not current_batch or current_batch["status"] != "IMPORTED":
                 raise FrameBatchError("Batch state changed before rollback could commit")
+            package_table = con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='opentoonz_import_packages'"
+            ).fetchone()
+            if package_table:
+                active_package = con.execute(
+                    """SELECT id,status FROM opentoonz_import_packages
+                    WHERE batch_id=? AND status IN ('READY','IMPORTED') LIMIT 1""",
+                    (batch_id,),
+                ).fetchone()
+                if active_package:
+                    raise FrameBatchError(
+                        f"Frame batch is referenced by OpenToonz package {active_package['id']} "
+                        f"({active_package['status']}); verify/archive or detach the package first"
+                    )
+
             if later_batch:
                 raise FrameBatchError(
                     f"Rollback newer imported batch {later_batch['id']} before {batch_id}"

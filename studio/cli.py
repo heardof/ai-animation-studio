@@ -7,12 +7,13 @@ from .director import DirectorRunner
 from .krita import create_ora_template, export_document, probe_krita
 from .opentoonz import probe_opentoonz
 from .opentoonz_scene import inspect_scene, create_mapping_plan
+from .opentoonz_package import (create_opentoonz_import_package, verify_opentoonz_import_package, mark_opentoonz_package_imported, mark_opentoonz_package_detached, rollback_opentoonz_import_package, list_opentoonz_import_packages)
 from .frames import inspect_frame_files, import_frame_batch, create_batch_preview, list_frame_batches, rollback_frame_batch
 from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, execute_fps_plan, rollback_fps_conversion, diff_batches
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.2")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.4")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
@@ -24,6 +25,20 @@ def build_parser():
     mp=sub.add_parser("opentoonz-map-plan",help="Create a non-destructive frame-batch to OpenToonz mapping proposal")
     mp.add_argument("scene"); mp.add_argument("manifest"); mp.add_argument("--level-name",required=True)
     mp.add_argument("--column",type=int,default=1); mp.add_argument("--output")
+    opkg=sub.add_parser("opentoonz-package-frames",help="Stage a verified raster sequence under an OpenToonz project's +extras folder; .tnz remains untouched")
+    opkg.add_argument("batch_id"); opkg.add_argument("scene"); opkg.add_argument("--project-root",required=True)
+    opkg.add_argument("--level-name",required=True); opkg.add_argument("--column",type=int,default=1)
+    opkg.add_argument("--start-row",type=int,default=1)
+    opv=sub.add_parser("opentoonz-package-verify",help="Verify an OpenToonz import package and all staged frame hashes")
+    opv.add_argument("package_id")
+    opi=sub.add_parser("opentoonz-package-mark-imported",help="Record that the level was manually loaded and the .tnz scene saved")
+    opi.add_argument("package_id"); opi.add_argument("--confirm",action="store_true",required=True)
+    opd=sub.add_parser("opentoonz-package-mark-detached",help="Record that the level was removed from the scene and the scene saved")
+    opd.add_argument("package_id"); opd.add_argument("--confirm",action="store_true",required=True)
+    opr=sub.add_parser("opentoonz-package-rollback",help="Archive an unused/detached OpenToonz import package without deleting it")
+    opr.add_argument("package_id"); opr.add_argument("--confirm-unused",action="store_true",required=True)
+    opl=sub.add_parser("opentoonz-package-list",help="List OpenToonz import packages")
+    opl.add_argument("--project-id")
     kp=sub.add_parser("krita-check",help="Detect Krita and probe its command-line executable")
     kp.add_argument("--executable",default=None)
     kt=sub.add_parser("krita-template",help="Create a layered OpenRaster canvas inside a project")
@@ -90,6 +105,12 @@ def main(argv=None):
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)
     elif cmd=="opentoonz-scene-inspect": out=inspect_scene(args.scene)
     elif cmd=="opentoonz-map-plan": out=create_mapping_plan(args.scene,args.manifest,args.level_name,args.column,args.output)
+    elif cmd=="opentoonz-package-frames": out=create_opentoonz_import_package(s,args.batch_id,args.scene,args.project_root,args.level_name,args.column,args.start_row)
+    elif cmd=="opentoonz-package-verify": out=verify_opentoonz_import_package(s,args.package_id)
+    elif cmd=="opentoonz-package-mark-imported": out=mark_opentoonz_package_imported(s,args.package_id,args.confirm)
+    elif cmd=="opentoonz-package-mark-detached": out=mark_opentoonz_package_detached(s,args.package_id,args.confirm)
+    elif cmd=="opentoonz-package-rollback": out=rollback_opentoonz_import_package(s,args.package_id,args.confirm_unused)
+    elif cmd=="opentoonz-package-list": out=list_opentoonz_import_packages(s,args.project_id)
     elif cmd=="frame-batch-inspect": out=inspect_frame_files(args.files,args.start,args.end)
     elif cmd=="frame-batch-import": out=import_frame_batch(s,args.project_id,args.shot_id,args.files,args.fps,args.start,args.end,args.allow_incomplete)
     elif cmd=="frame-batch-preview": out=create_batch_preview(args.manifest)

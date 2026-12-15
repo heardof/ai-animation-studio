@@ -1,8 +1,8 @@
-# AI Animation Studio — V0.2.2 Handover Sync
+# AI Animation Studio — V0.2.4 OpenToonz Import Bridge
 
 一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
 
-> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 支持程序发现/版本探测及 V0.2.0 `.tnz` 只读检查/映射计划，原生场景写入尚未实现。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
+> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 支持程序探测、`.tnz` 只读检查/映射计划，以及向现有项目 +extras 暂存带哈希的栅格序列包；场景曝光表仍需在 OpenToonz GUI 中人工加载、保存和验收。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
 
 ## 1. 环境要求
 
@@ -66,9 +66,9 @@ aianim --root ./workspace shot-create PROJECT_ID "开场镜头" --sequence 1 --f
 | 质量报告和硬门禁 | 已实现 | 评分权重来自配置；CRITICAL/MAJOR 缺陷阻断发布建议 |
 | AI 模型实际调用 | 部分实现 | V0.1.1 有 OpenAI-compatible 适配器，需用户配置服务 |
 | Krita 安全适配 | 部分实现 | 生成分层 ORA 模板；可通过 Krita CLI 将工程副本导出 PNG；未实现自动绘画 |
-| OpenToonz | 部分实现 | 可发现可执行程序并尝试版本探测；场景/曝光表自动化未实现 |
+| OpenToonz | 部分实现 | .tnz 只读检查、映射计划和 +extras 编号帧序列导入包；实际加载、曝光表编辑和场景保存由用户在 OpenToonz GUI 完成 |
 | 逐帧批次管理 | 已实现基础版 | 支持常见栅格格式、逐帧资产版本关联、批次幂等导入；回滚按 LIFO 顺序执行并恢复 Shot 原 FPS/范围 |
-| OpenToonz 场景 | 部分实现 | 只读场景检查与映射计划；原生场景写入未实现 |
+| OpenToonz 场景 | 部分实现 | 只读检查、曝光映射计划、+extras 包 staging、校验/状态确认/归档；不自动修改 .tnz |
 | 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |
 | FrameOps 作业 | 已实现基础版 | 持久化检查点、分批校验、失败重试、暂停保护、取消请求、审计 |
 | FPS 转换 | 已实现受控转换 | 支持保持帧号、最近帧重采样、降帧和复制帧；生成独立批次，源批次保留，可审计回滚；不生成 AI 中间帧 |
@@ -86,13 +86,19 @@ aianim --root ./workspace project-status PROJECT_ID PRODUCTION
 aianim --root ./workspace task-update TASK_ID RUNNING
 aianim --root ./workspace task-update TASK_ID COMPLETED --deliverable "docs/story-outline.md"
 aianim --root ./workspace asset-add PROJECT_ID character-design ./character.png
- aianim --root ./workspace asset-lock ASSET_ID
+aianim --root ./workspace asset-lock ASSET_ID
 aianim --root ./workspace asset-lock ASSET_ID --unlock
 aianim --root ./workspace asset-revise ASSET_ID ./character-v2.png --reason "approved character revision"
 aianim --root ./workspace asset-restore ASSET_ID 1 --reason "restore approved version 1"
 aianim --root ./workspace frame-add SHOT_ID 1 ./frames/0001.png --width 1920 --height 1080
 aianim --root ./workspace frame-check SHOT_ID
 aianim --root ./workspace opentoonz-check
+aianim --root ./workspace opentoonz-package-frames BATCH_ID ./ot_project/+scenes/shot.tnz --project-root ./ot_project --level-name MainCharacter --column 3 --start-row 1
+aianim --root ./workspace opentoonz-package-verify PACKAGE_ID
+aianim --root ./workspace opentoonz-package-mark-imported PACKAGE_ID --confirm
+aianim --root ./workspace opentoonz-package-mark-detached PACKAGE_ID --confirm
+aianim --root ./workspace opentoonz-package-rollback PACKAGE_ID --confirm-unused
+aianim --root ./workspace opentoonz-package-list --project-id PROJECT_ID
 aianim --root ./workspace frame-batch-inspect ./frames/shot_0001.png ./frames/shot_0002.png --start 1 --end 2
 aianim --root ./workspace frame-batch-import PROJECT_ID SHOT_ID ./frames/shot_0001.png ./frames/shot_0002.png --fps 24
 aianim --root ./workspace frame-batch-list PROJECT_ID
@@ -139,6 +145,35 @@ aianim --root ./workspace frame-fps-rollback FPS_PLAN_ID
 
 转换期间若源批次有未完成的 FrameOps 作业、资产被锁定、文件哈希变化、Shot 元数据变化或目标帧号发生冲突，执行会拒绝提交。旧批次回滚必须先处理更新的活动批次。
 
+### OpenToonz 栅格导入包（V0.2.4）
+
+该功能将已验证的帧批次复制到用户指定 OpenToonz 项目的 +extras 目录，并生成带 SHA-256 清单、编号图片序列、Xsheet 映射建议和人工操作说明的导入包。目标 OpenToonz 项目必须已存在 +extras 目录；每一帧必须连续、同尺寸、同格式，并通过源文件哈希校验。Level 名称拒绝路径字符和 Windows 保留设备名，避免跨平台文件名问题。
+
+```bash
+# 为现有 .tnz 场景创建导入包（示例列 3，从第 1 行开始）
+aianim --root ./workspace opentoonz-package-frames BATCH_ID ./ot_project/+scenes/shot.tnz --project-root ./ot_project --level-name MainCharacter --column 3 --start-row 1
+
+# 验证包内所有帧、manifest 和映射计划
+aianim --root ./workspace opentoonz-package-verify PACKAGE_ID
+```
+
+然后在 OpenToonz 中打开场景，在 Xsheet/Timeline 选择起始单元，使用 **Level → Load Level…** 载入包内第一个编号图片，并将该 level 放入目标列/行；检查曝光表后保存场景。确认已加载并保存后，执行：
+
+```bash
+aianim --root ./workspace opentoonz-package-mark-imported PACKAGE_ID --confirm
+```
+
+只有在用户确认 level 已从场景移除并保存场景后，才能标记 DETACHED 并归档包：
+
+```bash
+aianim --root ./workspace opentoonz-package-mark-detached PACKAGE_ID --confirm
+aianim --root ./workspace opentoonz-package-rollback PACKAGE_ID --confirm-unused
+```
+
+**边界：** V0.2.4 只负责安全暂存、核验、映射建议和包归档；它不会修改或保存 .tnz，也不会自动操作 OpenToonz GUI。实际导入与场景保存必须在真实 OpenToonz 软件中完成，版本兼容和逐帧播放尚待实机验收。
+
+官方操作说明：[Working in Xsheet/Timeline](https://opentoonz.readthedocs.io/en/latest/working_in_xsheet.html)；[Managing Projects](https://opentoonz.readthedocs.io/en/latest/managing_projects.html)。
+
 ## 6. 用户接管规则
 
 - 将项目状态设为 `PAUSED` 或 `USER_OVERRIDE`，系统会阻止任务进入 `RUNNING` 或 `COMPLETED`。
@@ -178,7 +213,7 @@ AI-Animation-Studio-V0.1/
 
 - V0.2.2：FrameOps 持久化检查点、分批帧校验、恢复/重试、取消请求、人工接管保护和批次差异比较。
 - V0.2.3：FPS 计划/审批/执行/回滚；支持最近帧重采样与帧号保持、降帧、复制帧；真实 OpenToonz 场景写入与实机验收仍待完成。
-- V0.2.4：OpenToonz 真实场景导入、曝光表映射、预览、备份/回滚与实机验收。
+- V0.2.4：OpenToonz +extras 栅格导入包、哈希校验、Xsheet 映射计划、导入状态和归档保护；.tnz GUI 写入与实机验收仍待完成。
 - V0.2.4：Krita 桥接插件、图层读写和锁定图层保护。
 - V0.3.x：图像生成 Provider、可编辑资产、提示词/模型元数据与人工审核。
 - V0.4.x：关键帧/中间帧生产、逐帧审核、角色一致性和局部返工。
