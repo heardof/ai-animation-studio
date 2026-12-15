@@ -72,6 +72,18 @@ def _safe_copy(source, destination):
             temporary.unlink()
 
 
+
+
+def _cleanup_if_unreferenced(studio, path):
+    referenced = studio.db.one(
+        "SELECT id FROM reference_assets WHERE stored_path=?", (str(path),)
+    )
+    versioned = studio.db.one(
+        "SELECT id FROM reference_asset_versions WHERE stored_path=?", (str(path),)
+    )
+    if not referenced and not versioned and Path(path).exists():
+        Path(path).unlink()
+
 def add_reference_asset(studio, project_id, category, name, source_path,
                         description="", tags=None, metadata=None):
     if category not in CATEGORIES:
@@ -128,8 +140,7 @@ def add_reference_asset(studio, project_id, category, name, source_path,
             )
     except Exception:
         # A failed database commit must not leave an orphaned managed copy.
-        if stored.exists():
-            stored.unlink()
+        _cleanup_if_unreferenced(studio, stored)
         raise
     studio_event = {
         "category": category, "name": name.strip(), "sha256": digest,
