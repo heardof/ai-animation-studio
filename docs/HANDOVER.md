@@ -519,7 +519,7 @@
 - [x] 扩展 frame_ops_fps_plans 的增量 SQLite schema migration；旧版 approved=1 的计划迁移为 APPROVED 状态。
 - [x] 新增 CLI：frame-fps-execute PLAN_ID、frame-fps-rollback PLAN_ID；保留 frame-fps-plan 和 frame-fps-approve。
 - [x] 自动化回归测试新增：方向/策略校验、确定性采样索引、执行并创建新批次、恢复 source batch、保留 Shot 元数据和资产关系、普通回滚阻断、DB 注册失败原子性、活跃作业保护、源/输出文件损坏拒绝回滚、keep-frame-numbers 语义。
-- [ ] 新增代码与测试尚未通过当前分支 Ubuntu/Windows × Python 3.10/3.12 CI；以 PR 最新 HEAD 的四格结果为准。
+- [x] PR #3 最新 HEAD `dd97ec6119f5ec97b9b433dc9286320b81316e08` 的 run `49425536946` 四个 Ubuntu/Windows × Python 3.10/3.12 job 全部成功；Ubuntu 3.10/3.12 各 72 passed、1 skipped，Windows 3.10/3.12 各 73 passed。
 - [ ] 真实高分辨率/长序列转码基准、OpenToonz 播放帧率验证和 Windows/Linux 手工端到端操作仍需实机验收。
 - [ ] 当前“resample”是最近帧时间采样；不会生成 AI 插值中间帧。真正的 AI in-between 仍属于后续动画生产阶段。
 
@@ -528,7 +528,7 @@
 - [x] 首轮 PR run 49424646643 的 Ubuntu/Python 3.10 与 Ubuntu/Python 3.12 均在既有测试 test_rollback_preserves_current_revised_frame_asset_version 失败；测试断言归档路径父目录直接名为 archive。
 - [x] 实际归档结构为 frame_batches/archive/<batch_id>/<frame>，实现路径正确，原测试断言少算一层目录。
 - [x] 已将断言修正为检查 parent.parent.name == archive，不改变归档实现和文件布局。
-- [ ] 修正提交后的新 PR HEAD 必须重新跑完整 Ubuntu/Windows × Python 3.10/3.12；旧 run 的失败保留为历史，不以新断言修改直接宣称通过。
+- [x] 修正提交后的最新 PR HEAD 已由 run `49425536946` 完成完整四格矩阵；旧 run 的失败保留为历史。
 
 
 ### FPS 转换 CI 第二轮结果与 Windows 性能门槛校准 — 2026-12-15
@@ -536,4 +536,17 @@
 - [x] Windows/Python 3.10 的全量功能断言均通过；唯一失败为已有 500 帧 synthetic baseline 的 30 秒耗时门槛，Windows 实测 36.4 秒，峰值内存/帧数/作业完成状态均通过。
 - [x] 将 500 帧 CI 性能回归上限区分平台：Ubuntu 30 秒，Windows 60 秒；两者仍保留 128 MiB 峰值内存门槛和 500 帧完整验证断言。
 - [x] 测试注释明确该阈值是 tracemalloc + CI runner 条件下的回归上限，不是生产分辨率吞吐承诺。
-- [ ] 最新提交需重新通过 Ubuntu/Windows × Python 3.10/3.12 四格 CI；run 49424936129 的 Windows 3.10 失败仍保留为历史证据。
+- [x] 平台化门槛调整后，最新 run `49425536946` 的 Ubuntu/Windows × Python 3.10/3.12 四格全部成功；此前 `49424936129` 的 Windows 3.10 timing-only failure 保留为历史证据。
+
+
+## V0.2.3 PR #3 合并与 CI 验收记录 — 2026-12-15
+- [x] PR #3 已 Squash Merge 到 main：https://github.com/heardof/ai-animation-studio/pull/3
+- [x] 合并提交：91641cf186213ea1852849423574f1c4a0bc22bb；合并前 PR head：dd97ec6119f5ec97b9b433dc9286320b81316e08。
+- [x] 最新合并前 CI run：49425536946；四格全部 success。
+- [x] Ubuntu / Python 3.10：72 passed、1 skipped。
+- [x] Ubuntu / Python 3.12：72 passed、1 skipped。
+- [x] Windows / Python 3.10：73 passed。
+- [x] Windows / Python 3.12：73 passed。
+- [x] 修正测试中归档路径层级断言；Windows 500 帧 synthetic baseline 采用 Ubuntu 30 秒、Windows 60 秒 CI 回归门槛，128 MiB 内存门槛及 500 帧完成断言保持。
+- [ ] 真实高分辨率/长序列 FPS 转换基准、物理磁盘耗尽测试、网络文件系统锁语义、Windows/Linux 手工 CLI 验收、OpenToonz 实际播放/场景读写仍需真实环境验收。
+- [ ] resample 仅从现有绘图中做最近帧采样，不会自动生成 AI 中间帧；该能力仍未实现。
