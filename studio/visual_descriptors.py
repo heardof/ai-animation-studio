@@ -81,6 +81,11 @@ class ColorLayoutDescriptor:
         except Exception as exc:
             raise VisualDescriptorError("Unable to decode image for visual descriptor") from exc
 
+    def distance(self, left, right):
+        if len(left) != len(right):
+            raise VisualDescriptorError("Reference and frame descriptor dimensions differ")
+        return sum(abs(a - b) for a, b in zip(left, right)) / float(len(left))
+
 
 def _safe_image_path(path_value, root=None):
     unresolved = Path(path_value)
