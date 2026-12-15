@@ -1221,3 +1221,11 @@
 
 ### 使用约定
 先运行 `continuity-profile-history PROFILE_ID` 读取最新 revision，再在写操作中传入 `--expected-revision N`。若返回 Stale continuity profile revision，先重新读取历史和当前 profile，再由操作者决定如何重试；程序不会自动重放用户编辑。
+
+# 当前开发状态 — V1.0.0 备份恢复与安装包（开发中）
+
+- [x] PR #59 的 FFmpeg Shot 渲染与报告已合并（merge SHA `28da17b0d2e42b23b3c47fb57f10aeec6f05d8cb`）。
+- [x] 实现 SQLite 在线快照、项目文件 SHA-256 清单、CRC 检查、归档路径限制、数据库完整性/外键检查及恢复到空目录；提供 `backup-create`、`backup-restore` CLI。
+- [x] 增加 Ubuntu/Windows/macOS × Python 3.10/3.12 wheel/sdist 构建、Twine 元数据和 CLI smoke workflow。
+- [ ] 本分支 CI 全绿后合并。
+- [ ] Blender/FFmpeg 完整音视频交付规格、Clean install 和 Krita/OpenToonz/Blender 多平台实机验收仍待完成；托管 CI 不等同于真实动画制作流程验收。
