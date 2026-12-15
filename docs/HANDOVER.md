@@ -847,6 +847,20 @@
 - [x] 标签/类别/状态筛选、metadata 和 tag 输入校验、单文件 250 MiB 与 metadata 64 KiB 限制。
 - [x] CLI：reference-asset-add/list/approve/archive/revise/lock。
 - [x] 新增独立测试覆盖导入、哈希、去重、检索、审批、锁定、归档、版本历史、参数校验和 CLI 参数。
-- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后才可合并；本记录不预先宣称测试通过。
+- [x] PR #20 的 Ubuntu / Windows × Python 3.10 / 3.12 四格 CI 全部成功（run `49456215558`）；已 squash 合并至 main。
 - [ ] GUI 资产浏览器、图片语义检索、跨镜头/FrameOps 直接关联、版权/来源授权字段与真实素材生产验收仍待后续版本。
 - [ ] 真实图像文件内容/色彩空间验证不属于本版本；当前验证字节完整性与 SHA-256。
+
+
+## V0.2.8 Reference Asset Library — PR #20 merged (2026-12-15)
+
+- [x] PR #20 squash-merged: https://github.com/heardof/ai-animation-studio/pull/20
+- [x] Merge commit: `d31e0efd3f9b63cbf15f0908cea19f28e76c0558`; main branch verified at this commit immediately after merge.
+- [x] PR-head Actions run `49456215558` passed all four matrix cells:
+  - Ubuntu / Python 3.10: 150 passed, 1 skipped.
+  - Ubuntu / Python 3.12: 150 passed, 1 skipped.
+  - Windows / Python 3.10: 151 passed.
+  - Windows / Python 3.12: 151 passed.
+- [x] SQLite schema now creates reference asset tables before append-only history triggers; active-hash uniqueness is enforced by a partial unique index. Version files are retained on failed concurrent revision cleanup when referenced by the database.
+- [ ] Post-merge main push CI is not yet recorded; PR-head four-cell validation is complete and must not be confused with post-merge validation.
+- [ ] GUI asset browser, semantic image search, cross-shot/FrameOps associations, licensing/source-rights fields and real art-team acceptance remain future work.
