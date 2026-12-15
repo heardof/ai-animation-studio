@@ -170,7 +170,7 @@ def test_cancelled_job_cannot_be_started_or_retried(tmp_path, monkeypatch):
     assert cancelled["job"]["status"] == "CANCELLED"
     with pytest.raises(InbetweenError, match="CANCELLED"):
         run_inbetween_job(studio, job_id)
-    with pytest.raises(InbetweenError, match="final"):
+    with pytest.raises(InbetweenError, match="CANCELLED"):
         retry_inbetween_job(studio, job_id)
     assert provider.calls == []
 
