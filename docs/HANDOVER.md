@@ -698,7 +698,7 @@
 ## V0.2.7 下一优先级（代码缺口复核）
 - [x] 文本 `OpenAICompatibleProvider.generate()` 已改用 `_open_llm_provider_request()`，复用 fail-closed handler；认证 `/chat/completions` 遇到 3xx 不跟随，必须配置最终 endpoint。
 - [ ] 审查文本 Provider 响应大小、配置超时值、HTTP 错误体脱敏/截断与 JSON 结构校验，避免异常响应耗尽内存或把远端敏感错误内容写入任务日志。
-- [ ] 完成 PR #10 在 Ubuntu/Windows × Python 3.10/3.12 的最终 head CI，再 squash 合并；不添加 macOS CI。
+- [ ] 完成 PR #11 在 Ubuntu/Windows × Python 3.10/3.12 的最终 head CI，再 squash 合并；不添加 macOS CI。
 
 
 ## V0.2.6 Provider redirect hardening — PR #7 merged (2026-12-15)
@@ -727,8 +727,8 @@
 - [x] 跨 Origin 的 allow-listed 图片下载重定向会移除 Authorization、Proxy-Authorization、Cookie；含 userinfo 凭据或非法端口的 redirect URL 被拒绝。
 - [ ] PR #8 合并后的 main push CI 仍需单独验证；真实 CDN/HTTP 重定向集成仍待外部验证。
 
-## V0.2.7 LLM Provider redirect hardening — PR #10 in progress
+## V0.2.7 LLM Provider redirect hardening — PR #11 in progress
 - [x] 代码已改为通过 `_open_llm_provider_request()` 发送认证 `/chat/completions` 请求；拒绝所有 API 重定向，防止 Bearer Token 随 3xx 转发。
 - [x] 新增 LLM request helper 集成测试，校验 endpoint、timeout、Authorization 和返回内容；新增 redirect handler fail-closed 测试。
-- [ ] PR #10 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 四格 CI 全部成功后方可合并。
+- [ ] PR #11 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 四格 CI 全部成功后方可合并。
 - [ ] 真实 LLM endpoint 及受控 HTTP redirect integration 仍未执行；CI 使用 fake response。
