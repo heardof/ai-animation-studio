@@ -111,6 +111,27 @@ CREATE INDEX IF NOT EXISTS idx_inbetween_jobs_project
  ON inbetween_jobs(project_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_inbetween_frames_status
  ON inbetween_job_frames(job_id, status, frame_no);
+CREATE TABLE IF NOT EXISTS reference_assets (
+ id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id),
+ category TEXT NOT NULL CHECK(category IN ('character','scene','prop','style')),
+ name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+ tags_json TEXT NOT NULL DEFAULT '[]', metadata_json TEXT NOT NULL DEFAULT '{}',
+ status TEXT NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','APPROVED','ARCHIVED')),
+ locked INTEGER NOT NULL DEFAULT 0, version INTEGER NOT NULL DEFAULT 1,
+ source_path TEXT NOT NULL, stored_path TEXT NOT NULL, sha256 TEXT NOT NULL,
+ size_bytes INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_reference_assets_project_category
+ ON reference_assets(project_id, category, status);
+CREATE INDEX IF NOT EXISTS idx_reference_assets_hash
+ ON reference_assets(project_id, category, sha256);
+CREATE TABLE IF NOT EXISTS reference_asset_versions (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ asset_id TEXT NOT NULL REFERENCES reference_assets(id),
+ version INTEGER NOT NULL, stored_path TEXT NOT NULL, sha256 TEXT NOT NULL,
+ size_bytes INTEGER NOT NULL, change_reason TEXT NOT NULL, created_at TEXT NOT NULL,
+ UNIQUE(asset_id, version)
+);
 """
 
 class Database:
