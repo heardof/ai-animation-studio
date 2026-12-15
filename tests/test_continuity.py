@@ -159,3 +159,65 @@ def test_cli_exposes_flicker_threshold_for_quality_commands(tmp_path):
             "--flicker-threshold", "0.25",
         ])
         assert args.flicker_threshold == 0.25
+
+
+def test_audit_flags_chroma_drift_with_similar_luminance(tmp_path):
+    studio, shot = _studio(tmp_path)
+    first = _image(tmp_path / "1.png", (255, 0, 0))
+    # Pillow grayscale luminance is close to red's for this green value.
+    second = _image(tmp_path / "2.png", (0, 109, 0))
+    _register(studio, shot, 1, first)
+    _register(studio, shot, 2, second)
+    report = audit_shot_continuity(studio, shot["id"], abrupt_threshold=0.9)
+    assert len(report["color_drift_candidates"]) == 1
+    assert report["color_drift_candidates"][0]["normalized_chroma_delta"] >= 0.18
+    assert "POSSIBLE_COLOR_DRIFT" in report["flags"]
+
+
+def test_audit_does_not_flag_neutral_gray_brightness_change_as_color_drift(tmp_path):
+    studio, shot = _studio(tmp_path)
+    _register(studio, shot, 1, _image(tmp_path / "1.png", (30, 30, 30)))
+    _register(studio, shot, 2, _image(tmp_path / "2.png", (180, 180, 180)))
+    report = audit_shot_continuity(studio, shot["id"], abrupt_threshold=0.9)
+    assert report["color_drift_candidates"] == []
+
+
+def test_audit_flags_localized_three_frame_luminance_spike(tmp_path):
+    Image = pytest.importorskip("PIL.Image")
+    ImageDraw = pytest.importorskip("PIL.ImageDraw")
+    studio, shot = _studio(tmp_path)
+    first = Image.new("RGB", (64, 64), (80, 80, 80))
+    center = Image.new("RGB", (64, 64), (80, 80, 80))
+    ImageDraw.Draw(center).rectangle((0, 0, 15, 15), fill=(255, 255, 255))
+    last = Image.new("RGB", (64, 64), (80, 80, 80))
+    for frame_no, image in ((1, first), (2, center), (3, last)):
+        path = tmp_path / ("%s.png" % frame_no)
+        image.save(path)
+        _register(studio, shot, frame_no, path)
+    report = audit_shot_continuity(studio, shot["id"])
+    assert len(report["local_flicker_candidates"]) == 1
+    assert report["local_flicker_candidates"][0]["affected_tile_count"] < 8
+    assert "POSSIBLE_LOCALIZED_FLICKER" in report["flags"]
+
+
+@pytest.mark.parametrize("field,threshold", [
+    ("color_drift_threshold", 0.0), ("color_drift_threshold", 0.81),
+    ("local_flicker_threshold", 0.0), ("local_flicker_threshold", 0.81),
+    ("color_drift_threshold", float("nan")), ("local_flicker_threshold", True),
+])
+def test_audit_rejects_invalid_color_and_local_flicker_thresholds(tmp_path, field, threshold):
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(ContinuityAuditError, match=field):
+        audit_shot_continuity(studio, shot["id"], **{field: threshold})
+
+
+def test_cli_exposes_color_and_local_flicker_thresholds(tmp_path):
+    from studio.cli import build_parser
+    for command in ("shot-continuity-audit", "quality-review-create"):
+        args = build_parser().parse_args([
+            "--root", str(tmp_path), command, "sht_example",
+            "--color-drift-threshold", "0.24",
+            "--local-flicker-threshold", "0.31",
+        ])
+        assert args.color_drift_threshold == 0.24
+        assert args.local_flicker_threshold == 0.31
