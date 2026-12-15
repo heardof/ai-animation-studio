@@ -244,3 +244,15 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Windows/Python 3.12: 73 passed.
 - Synthetic 500-frame CI ceiling is 30 seconds on Ubuntu / 60 seconds on Windows, memory below 128 MiB. These are regression ceilings under tracemalloc and hosted runners, not production throughput guarantees.
 - Production-resolution/long-sequence FPS performance, real disk exhaustion, network filesystem locking and manual OpenToonz/Windows/Linux acceptance remain open.
+
+
+## Final PR #3 merge and CI evidence — 2026-12-15
+- PR #3 squash-merged into main at `91641cf186213ea1852849423574f1c4a0bc22bb`.
+- Latest tested PR head: `dd97ec6119f5ec97b9b433dc9286320b81316e08`.
+- GitHub Actions run: `49425536946`; all four Ubuntu/Windows × Python 3.10/3.12 jobs concluded success.
+- Ubuntu/Python 3.10: 72 passed, 1 skipped.
+- Ubuntu/Python 3.12: 72 passed, 1 skipped.
+- Windows/Python 3.10: 73 passed.
+- Windows/Python 3.12: 73 passed.
+- Synthetic 500-frame CI ceiling is 30 seconds on Ubuntu / 60 seconds on Windows, memory below 128 MiB. These are regression ceilings under tracemalloc and hosted runners, not production throughput guarantees.
+- Production-resolution/long-sequence FPS performance, real disk exhaustion, network filesystem locking and manual OpenToonz/Windows/Linux acceptance remain open.
