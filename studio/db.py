@@ -166,7 +166,7 @@ CREATE TRIGGER IF NOT EXISTS shot_reference_assets_validate_insert
      SELECT 1 FROM shots s JOIN reference_assets a
        ON a.id=NEW.reference_asset_id AND a.project_id=NEW.project_id
      WHERE s.id=NEW.shot_id AND s.project_id=NEW.project_id
-       AND a.category=NEW.category AND a.status='APPROVED'
+       AND a.category=NEW.category AND (a.status='APPROVED' OR (a.status='ARCHIVED' AND NEW.is_primary=0 AND OLD.is_primary=1 AND NEW.reference_asset_id=OLD.reference_asset_id))
        AND ((NEW.usage='identity' AND NEW.category='character')
          OR (NEW.usage='environment' AND NEW.category='scene')
          OR (NEW.usage='prop' AND NEW.category='prop')

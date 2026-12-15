@@ -131,3 +131,30 @@ def test_shot_reference_history_table_is_not_cascaded_on_shot_delete(tmp_path):
     with studio.db.connect() as con:
         con.execute("DELETE FROM shots WHERE id=?", (shot["id"],))
     assert studio.db.one("SELECT id FROM reference_assets WHERE id=?", (asset["id"],)) is not None
+
+
+def test_archiving_primary_reference_releases_primary_slot(tmp_path):
+    studio, project, shot = make_studio(tmp_path)
+    old = make_reference(studio, project["id"], tmp_path, "character", "Old", b"old")
+    new = make_reference(studio, project["id"], tmp_path, "character", "New", b"new")
+    bind_shot_reference(studio, shot["id"], old["id"], is_primary=True)
+    set_reference_asset_status(studio, old["id"], "ARCHIVED")
+    bind_shot_reference(studio, shot["id"], new["id"], is_primary=True)
+    manifest = build_shot_reference_manifest(studio, shot["id"])
+    assert [item["reference_id"] for item in manifest["references"]
+            if item["priority"] == "primary"] == [new["id"]]
+
+
+def test_database_trigger_rejects_cross_project_or_unapproved_direct_insert(tmp_path):
+    studio, project, shot = make_studio(tmp_path)
+    source = tmp_path / "unapproved.png"
+    source.write_bytes(b"unapproved")
+    asset = add_reference_asset(studio, project["id"], "character", "Draft", source)["asset"]
+    with pytest.raises(sqlite3.IntegrityError, match="same-project approved asset"):
+        with studio.db.connect() as con:
+            con.execute(
+                """INSERT INTO shot_reference_assets
+                (id,shot_id,project_id,reference_asset_id,category,usage,created_at,updated_at)
+                VALUES('manual',?,?,?,?,?,?,?)""",
+                (shot["id"], project["id"], asset["id"], "character", "identity", "now", "now"),
+            )
