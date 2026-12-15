@@ -34,7 +34,9 @@ def inspect_scene(scene_path: str | Path) -> dict:
     raw = path.read_bytes()
     if len(raw) > 64 * 1024 * 1024:
         raise OpenToonzSceneError('Scene file exceeds 64 MiB safety limit')
-    upper = raw[:1024 * 1024].upper()
+    # Scan the complete bounded input, not only its prefix: XML permits leading
+    # whitespace/comments before a DTD, which could otherwise evade a prefix check.
+    upper = raw.upper()
     if b'<!DOCTYPE' in upper or b'<!ENTITY' in upper:
         raise OpenToonzSceneError('DOCTYPE/ENTITY declarations are not accepted')
     try:
@@ -144,6 +146,13 @@ def create_mapping_plan(scene_path: str | Path, manifest_path: str | Path,
     }
     if output_path:
         out = Path(output_path).expanduser().resolve()
+        protected_inputs = {scene['scene_path'], str(manifest_file)}
+        protected_inputs.update(str(Path(item.get('project_path') or item.get('source') or '').expanduser().resolve())
+                                for item in frame_rows)
+        if str(out) in protected_inputs:
+            raise OpenToonzSceneError(
+                'Mapping plan output must not overwrite the scene, manifest or source frame files'
+            )
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding='utf-8')
         plan['plan_path'] = str(out)
