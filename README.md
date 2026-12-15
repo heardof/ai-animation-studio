@@ -800,7 +800,7 @@ aianim --root ./workspace continuity-profile-history PROFILE_ID
 aianim --root ./workspace continuity-profile-revision PROFILE_ID 2
 ```
 
-版本快照不是恢复/回滚功能；删除配置会按既有删除语义一并删除其版本历史。当前提供只读版本差异比较，尚不提供恢复/回滚或并发编辑冲突处理。
+版本快照用于追溯；当前支持只读差异比较和受校验的历史配置恢复。删除配置会按既有删除语义一并删除其版本历史。profile 参考条目的并发写入保护见 V0.5.0。
 
 
 ### V0.4.3 — 连续性参考配置历史差异（已合并 PR #43）
@@ -823,7 +823,7 @@ aianim --root ./workspace continuity-profile-diff PROFILE_ID 2 5
 命令先验证两个历史快照的 SHA-256，再按参考资产 ID 输出新增、移除和字段级变化；不会修改配置、素材或 Shot 绑定。
 
 
-连续性参考配置历史版本恢复（V0.4.4，CI 验收中）：
+连续性参考配置历史版本恢复（V0.4.4，已合并 PR #44）：
 
     aianim --root ./workspace continuity-profile-restore PROFILE_ID REVISION
 
