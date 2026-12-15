@@ -1,11 +1,14 @@
-# 当前开发状态 — V1.0.0 渲染交付（开发中）
+# 当前开发状态 — V1.0.0（开发中）
 
-- [x] V1 项目只读预检已合并（PR #57，merge SHA `1c5e7369b65e13d21c6a50cf2e052288e617960f1`）。
-- [x] 项目 ZIP 导出、SHA-256 manifest 与归档回读验证已合并（PR #58，merge SHA `70330a52f4bc008dd0caa8b728e4689230a8d265`）。
-- [x] 本分支增加 FFmpeg Shot 渲染：仅处理项目内已登记帧，拒绝缺帧、帧尺寸不一致、项目外路径和符号链接；使用无 shell 参数调用 FFmpeg，生成 MP4/MOV/MKV/WebM 与包含输出哈希、编码信息和探测信息的 JSON 报告。
-- [x] CLI 命令：`render-shot <shot_id> <output_path> [--ffmpeg-path PATH] [--timeout SECONDS]`。
-- [ ] 合并前 Ubuntu/Windows × Python 3.10/3.12 CI 四项全绿。
-- [ ] 备份/恢复、安装包、Blender/音视频完整交付与跨平台实机验收仍待完成；代码 CI 不替代软件实机验收。
+- [x] PR #57 项目只读预检已合并，SHA `1c5e7369b65e13d21c6a50cf2e052288e617960f1`。
+- [x] PR #58 项目 ZIP 导出与哈希清单验证已合并，SHA `70330a52f4bc008dd0caa8b728e4689230a8d265`。
+- [x] PR #59 FFmpeg Shot 渲染交付已合并，SHA `28da17b0d2e42b23b3c47fb57f10aeec6f05d8cb`；Ubuntu/Windows × Python 3.10/3.12 测试全绿（run 49672382470）。输出媒体带 SHA-256 渲染报告；FFmpeg 可用，ffprobe 可选。
+- [x] PR #61 SQLite 在线快照备份与验证恢复已合并，SHA `1121457dd2144c548e862393f1b0074aedc6a5d5`；只恢复到新目录或空目录。
+- [x] PR #61 测试矩阵 Ubuntu/Windows × Python 3.10/3.12 全绿（run 49677132706）。
+- [x] wheel/sdist 构建、Twine 检查和 CLI 启动在 Ubuntu/Windows/macOS × Python 3.10/3.12 全矩阵通过：macOS Python 3.10 在 run 49674824587 成功，Python 3.12 在 run 49677132901 成功；其余平台/版本也在两轮中通过。
+- [ ] Windows FFmpeg 实机编码尚需用真实项目帧检查成片时长、画面、音画规格和播放器兼容性；此工作站无 Krita、OpenToonz、Blender。
+- [ ] Krita/OpenToonz/Blender GUI 流程、macOS 动画软件实机流程仍需安装相应软件并按用户项目素材验收；CI 只验证代码和包构建。
+- [ ] 完成真实制作流程验收后再标记 V1.0.0 完成并发布版本标签。
 
 # 当前开发状态 — V0.7.0 图像质量与可靠性审查（开发中）
 
