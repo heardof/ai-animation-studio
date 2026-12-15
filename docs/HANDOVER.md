@@ -834,3 +834,19 @@
 - [x] Later main push run `49450766899` also passed all four jobs after PR #18, exercising the merged bridge together with the retry-policy changes.
 - [x] Duplicate stale PR #15 closed; it was not merged because its branch duplicated PR #14 and later diffs removed safeguards already present on main. Temporary audit PR #19 also closed without merging.
 - [ ] Real Provider visual quality, production Shot behavior and OpenToonz GUI Level Load/Xsheet/save/reopen/playback remain manual acceptance items; CI uses synthetic images and does not modify .tnz.
+
+
+## V0.2.8 Reference Asset Library — implementation branch
+
+- [x] 独立参考资产模型：character / scene / prop / style，含名称、描述、标签、JSON metadata、来源路径、项目内存储路径、大小、SHA-256、状态与版本号。
+- [x] SQLite additive schema：`reference_assets`、`reference_asset_versions`，含外键、状态/类别约束和项目/哈希索引。
+- [x] 导入时复制到项目专属参考资产目录，不移动源文件；临时文件写入、SHA-256 复核、原子替换，失败时清理新副本。
+- [x] 同项目/类别/内容哈希重复导入幂等返回 DUPLICATE。
+- [x] DRAFT / APPROVED / ARCHIVED 状态流程；归档不删除资产文件或版本历史。
+- [x] 新版本追加历史记录，保留旧文件与哈希；修订后回到 DRAFT，锁定或归档资产不能修订。
+- [x] 标签/类别/状态筛选、metadata 和 tag 输入校验、单文件 250 MiB 与 metadata 64 KiB 限制。
+- [x] CLI：reference-asset-add/list/approve/archive/revise/lock。
+- [x] 新增独立测试覆盖导入、哈希、去重、检索、审批、锁定、归档、版本历史、参数校验和 CLI 参数。
+- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后才可合并；本记录不预先宣称测试通过。
+- [ ] GUI 资产浏览器、图片语义检索、跨镜头/FrameOps 直接关联、版权/来源授权字段与真实素材生产验收仍待后续版本。
+- [ ] 真实图像文件内容/色彩空间验证不属于本版本；当前验证字节完整性与 SHA-256。
