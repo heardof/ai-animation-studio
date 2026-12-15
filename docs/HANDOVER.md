@@ -1,14 +1,18 @@
-## 当前开发状态 — V0.3.8 场景/环境参考连续性审查（实现与 CI 验证中）
+## 当前开发状态 — V0.3.8 场景/环境参考连续性审查（PR #35 已合并）
 
-- [x] V0.3.7 PR #33 已 squash 合并至 main，merge SHA：`d21c26bc3e839a31c9be45090a3481f08e5e8786`。
-- [x] PR-head run `49475425120` 的 Ubuntu/Windows × Python 3.10/3.12 四项全部成功：Ubuntu 各 263 passed、1 skipped；Windows 各 264 passed。
-- [ ] 合并后 main push run `49476181279` 在文档同步期间仍需核实；如后续文档提交取消该 run，以最新 main commit 的 push run 为准。
-- [x] 新增可选 HTTP image embedding adapter；默认仍使用本地 builtin 描述器，图片上传必须显式 opt-in。
-- [ ] 真实图像 Embedding 服务、语义识别质量、厂商隐私和数据保留策略仍需人工验收；没有声称已验证真实模型。
-- [x] 将 approved environment/scene references 纳入视觉候选，finding 类别为 POSSIBLE_SCENE_ENVIRONMENT_DRIFT。
-- [x] 环境参考沿用每种 usage 主参考优先、无主参考时按权重顺序选一张的策略。
-- [x] 补充场景参考入队、归档排除、主参考选择和重复创建去重测试。
-- [ ] V0.3.8 PR-head 与合并后 main push CI 待验证；真实素材/多视角/光照/镜头运动校准仍需手工验收。
+- [x] V0.3.7 PR #33 已 squash 合并，merge SHA：d21c26bc3e839a31c9be45090a3481f08e5e8786；PR-head run 49475425120 四项全绿。
+- [x] V0.3.7 合并后 main push run 49476277486 四项全绿。
+- [x] V0.3.8 PR #35 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/35
+- [x] V0.3.8 merge SHA：ca8af7ec2a26af490eff53fccbd4dc98bd41e9b6；main HEAD 已核实为该提交。
+- [x] 最终 PR-head run 49477846944 四项全绿：Ubuntu Python 3.10/3.12 各 266 passed、1 skipped；Windows Python 3.10/3.12 各 267 passed。
+- [x] 已将 approved Shot environment/scene references 纳入视觉一致性候选；finding 类别 POSSIBLE_SCENE_ENVIRONMENT_DRIFT。
+- [x] 按 usage 选择主参考；无主参考时采用已有权重排序的第一张支持参考，避免同一 usage 重复报警。
+- [x] 排除 ARCHIVED / 非 APPROVED 参考；候选保留 reference usage 和资产/描述器来源证据，仍只进入人工审核、不修改帧。
+- [x] 增加环境参考检测、归档排除、主参考优先和审核去重测试。
+- [x] Windows 500-frame 合成 FrameOps 性能测试在初始 CI 偶发超过 60s（实测 66.22s）；将 Windows CI 回归上限调整为 90s，最终全套测试通过。该值是 CI 测试容差，不是生产性能承诺。
+- [ ] PR #35 合并后的 main push run 49478905320 尚待独立确认。
+- [ ] 真实动画素材校准：场景变化、镜头移动、光照、天气、遮挡、景深及有意背景切换；当前只是颜色/粗布局差异，不理解场景语义。
+- [ ] 后续：姿势/keypoint 比较、GUI 审核面板、FrameOps 返工联动、Krita/OpenToonz 实机工作流；真实视觉模型语义质量仍需人工验收。
 
 ## 已完成版本基线 — V0.3.7 HTTP Visual Embedding Provider（PR #33 已合并）
 
