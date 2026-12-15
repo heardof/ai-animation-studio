@@ -718,3 +718,14 @@
 - [x] Added regression tests for cross-origin credential stripping and credential-bearing redirect rejection.
 - [x] First CI run `49442133563` exposed a test-order issue on Ubuntu/Python 3.12: a credential-bearing redirect URL was rejected by the allow-list before the dedicated URL-credential validation. The redirect handler now validates URL structure before allow-list matching; a fresh full matrix is required.
 - [ ] Real HTTP redirect integration and live Provider/CDN behavior remain external acceptance work.
+
+
+## V0.2.7 AI in-between → FrameOps/OpenToonz bridge — implementation under review
+- [x] Added `inbetween-batch-create JOB_ID` to promote a completed AI in-between job into a standard `frame_batches` record consumable by FrameOps and the OpenToonz package workflow.
+- [x] Promotion requires the job to cover the complete Shot range and every intermediate checkpoint to be individually APPROVED.
+- [x] Revalidates project/Shot state, source frame and asset identity, dimensions and SHA-256. Creates batch-owned copies and new FRAME assets; original generated files remain untouched.
+- [x] Registers copied frame rows, asset version history and the frame batch in one SQLite transaction. Existing AI FRAME assets are versioned in place; unlinked endpoint frames receive new FRAME assets.
+- [x] Manifest records the source in-between job ID and endpoint hashes; repeated promotion returns the existing batch idempotently.
+- [x] Added regression tests for successful FrameOps verification, idempotent promotion, unapproved-frame rejection, full-Shot-range enforcement and CLI parsing.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass on the latest PR head; no macOS jobs.
+- [ ] Real OpenToonz GUI import/playback and real Provider visual-quality acceptance remain external gates.
