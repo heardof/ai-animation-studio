@@ -23,6 +23,7 @@
 - [x] 内置 JSON sidecar provider 仅读取帧旁的 .pose.json，限制 1 MiB，不下载模型、不联网、不上传图像。
 - [x] 同一 Shot 以跨帧关键点均值作为基线，生成 POSSIBLE_POSE_DEVIATION 候选；只读、人工复核。
 - [ ] 运行完整 Ubuntu/Windows × Python 3.10/3.12 CI；校验真实模型与真实素材仍属手工验收。
+- [x] 首轮 run 49479791958 在 Ubuntu Python 3.10/3.12 暴露测试夹具 bytes 格式化错误（3 failed，均为同一行测试数据构造）；修正为显式 ASCII 编码，未涉及生产代码。
 
 ## 已完成版本基线 — V0.3.7 HTTP Visual Embedding Provider（PR #33 已合并）
 
