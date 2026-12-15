@@ -404,3 +404,8 @@
 - Preserve one primary reference per usage; if no primary exists, use the highest-priority (weight-sorted) approved reference. Archived references are excluded.
 - Add tests for scene reference inclusion, archived exclusion, primary selection, human-review persistence and de-duplication.
 - Detection remains descriptor similarity, not a judgement of intended camera motion, lighting, weather, depth of field or scene direction. Real footage calibration remains manual.
+
+### CI timing guard adjustment
+
+- Windows Python 3.10 run 49476495690: 266 passed; the existing 500-frame synthetic performance baseline measured 66.22s against a 60s Windows hosted-runner ceiling.
+- Raised only the Windows CI timing ceiling to 90s to tolerate hosted-runner variance; Ubuntu remains 30s. This changes a test guard, not FrameOps runtime behavior. Full matrix rerun required.

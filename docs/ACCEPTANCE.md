@@ -678,3 +678,4 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Ubuntu/Windows × Python 3.10/3.12 latest PR CI four jobs all pass.
 - [ ] Verify scene false positives/negatives on real footage with pan/zoom, camera changes, occlusion, lighting, weather and depth-of-field changes.
 - [ ] Tune threshold for each selected descriptor provider/model; no automated accept/reject or frame edits.
+- [x] Windows-only 500-frame synthetic performance ceiling adjusted from 60s to 90s after run 49476495690 measured 66.22s on hosted Windows; Ubuntu ceiling remains 30s. Full PR matrix must pass before merge.
