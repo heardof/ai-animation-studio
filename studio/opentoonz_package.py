@@ -6,6 +6,7 @@ XML or claim that a level has been exposed until the user confirms the GUI step.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -65,6 +66,287 @@ def _read_batch_manifest(batch: dict) -> tuple[Path, dict]:
     if manifest.get("batch_id") and manifest["batch_id"] != batch["id"]:
         raise OpenToonzPackageError("Frame batch manifest ID does not match database record")
     return path, manifest
+
+
+def _verify_ai_inbetween_snapshot(studio, batch: dict,
+                                   source_manifest: dict) -> dict | None:
+    origin = source_manifest.get("batch_origin") or {}
+    if origin.get("kind") != "AI_INBETWEEN_SNAPSHOT":
+        return None
+    from .frameops import _ensure_schema
+    _ensure_schema(studio)
+    job_id = str(origin.get("job_id") or "")
+    job = studio.db.one("SELECT * FROM inbetween_jobs WHERE id=?", (job_id,))
+    if (not job or job["status"] != "APPROVED"
+            or job["project_id"] != batch["project_id"]
+            or job["shot_id"] != batch["shot_id"]
+            or int(job["start_frame"]) != int(batch["frame_start"])
+            or int(job["end_frame"]) != int(batch["frame_end"])
+            or job["source_start_sha256"] != origin.get("source_start_sha256")
+            or job["source_end_sha256"] != origin.get("source_end_sha256")):
+        raise OpenToonzPackageError("AI in-between snapshot no longer matches its approved source job")
+    if (origin.get("provider") != job["provider"]
+            or origin.get("model") != job["model"]
+            or origin.get("source_start_frame") != int(job["start_frame"])
+            or origin.get("source_end_frame") != int(job["end_frame"])):
+        raise OpenToonzPackageError("AI in-between snapshot provenance does not match the job metadata")
+    checkpoints = studio.db.rows(
+        "SELECT * FROM inbetween_job_frames WHERE job_id=? ORDER BY frame_no",
+        (job_id,),
+    )
+    expected = list(range(int(job["start_frame"]) + 1, int(job["end_frame"])))
+    if ([int(row["frame_no"]) for row in checkpoints] != expected
+            or any(row["status"] != "APPROVED" for row in checkpoints)):
+        raise OpenToonzPackageError("All in-between frames must remain individually approved")
+    source_frames = {
+        int(item["frame_no"]): item
+        for item in source_manifest.get("frames") or []
+    }
+    if sorted(source_frames) != list(range(int(batch["frame_start"]), int(batch["frame_end"]) + 1)):
+        raise OpenToonzPackageError("AI in-between batch manifest is not a complete contiguous sequence")
+    endpoint_snapshots = {
+        int(job["start_frame"]): (Path(job["source_start_path"]).resolve(), job["source_start_sha256"]),
+        int(job["end_frame"]): (Path(job["source_end_path"]).resolve(), job["source_end_sha256"]),
+    }
+    for endpoint_no, (expected_path, expected_hash) in endpoint_snapshots.items():
+        endpoint = source_frames[endpoint_no]
+        actual_path = Path(endpoint.get("project_path") or "").resolve()
+        if (actual_path != expected_path or not actual_path.is_file()
+                or endpoint.get("sha256") != expected_hash
+                or sha256_file(actual_path) != expected_hash):
+            raise OpenToonzPackageError(
+                f"AI in-between endpoint frame {endpoint_no} changed after job creation"
+            )
+    for checkpoint in checkpoints:
+        frame_no = int(checkpoint["frame_no"])
+        item = source_frames[frame_no]
+        provenance = item.get("provenance") or {}
+        expected_path = Path(checkpoint["output_path"]).resolve()
+        metadata_path = Path(checkpoint["metadata_path"]).resolve()
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise OpenToonzPackageError(f"AI frame {frame_no} metadata is missing or invalid") from exc
+        if (metadata.get("job_id") != job_id
+                or int(metadata.get("frame_no", -1)) != frame_no
+                or metadata.get("output_sha256") != checkpoint["output_sha256"]
+                or metadata.get("source_frames", {}).get("start_sha256") != job["source_start_sha256"]
+                or metadata.get("source_frames", {}).get("end_sha256") != job["source_end_sha256"]):
+            raise OpenToonzPackageError(f"AI frame {frame_no} sidecar no longer matches its source job")
+        prompt_hash = hashlib.sha256(
+            str(metadata.get("prompt") or "").encode("utf-8")
+        ).hexdigest()
+        if (provenance.get("provider") != metadata.get("provider")
+                or provenance.get("model") != metadata.get("model")
+                or provenance.get("request_id") != metadata.get("request_id")
+                or provenance.get("prompt_sha256") != prompt_hash):
+            raise OpenToonzPackageError(f"AI frame {frame_no} provider/prompt provenance was changed")
+        frame_row = studio.db.one(
+            "SELECT status,path,asset_id FROM frames WHERE shot_id=? AND frame_no=?",
+            (job["shot_id"], frame_no),
+        )
+        if (not frame_row or frame_row["status"] != "AI_DRAFT"
+                or Path(frame_row["path"]).resolve() != expected_path
+                or not frame_row["asset_id"]):
+            raise OpenToonzPackageError(f"AI frame {frame_no} is no longer registered as an AI_DRAFT Shot frame")
+        asset = studio.db.one("SELECT * FROM assets WHERE id=?", (frame_row["asset_id"],))
+        if (not asset or asset["kind"] != "FRAME" or asset["status"] != "AI_DRAFT"
+                or asset["locked"] or Path(asset["path"]).resolve() != expected_path
+                or asset["sha256"] != checkpoint["output_sha256"]):
+            raise OpenToonzPackageError(f"AI frame {frame_no} asset changed after approval")
+        try:
+            asset_notes = json.loads(asset["notes"] or "{}")
+        except (TypeError, ValueError) as exc:
+            raise OpenToonzPackageError(f"AI frame {frame_no} asset notes are invalid") from exc
+        if (asset_notes.get("generated_by") != "inbetween"
+                or asset_notes.get("job_id") != job_id
+                or int(asset_notes.get("frame_no", -1)) != frame_no):
+            raise OpenToonzPackageError(f"AI frame {frame_no} asset provenance no longer matches")
+        asset_version = studio.db.one(
+            "SELECT sha256,path FROM asset_versions WHERE asset_id=? AND version=1",
+            (frame_row["asset_id"],),
+        )
+        if (not asset_version or asset_version["sha256"] != checkpoint["output_sha256"]
+                or Path(asset_version["path"]).resolve() != expected_path):
+            raise OpenToonzPackageError(f"AI frame {frame_no} version-1 provenance is missing or changed")
+        if (provenance.get("kind") != "AI_INBETWEEN"
+                or provenance.get("job_id") != job_id
+                or int(provenance.get("frame_no", -1)) != frame_no
+                or provenance.get("output_sha256") != checkpoint["output_sha256"]
+                or Path(item.get("project_path") or "").resolve() != expected_path
+                or not expected_path.is_file()
+                or sha256_file(expected_path) != checkpoint["output_sha256"]
+                or not metadata_path.is_file()
+                or sha256_file(metadata_path) != provenance.get("metadata_sha256")):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} provenance no longer matches its approved checkpoint"
+            )
+    verification = studio.db.one(
+        """SELECT * FROM frame_ops_jobs
+           WHERE batch_id=? AND status='COMPLETED'
+           ORDER BY rowid DESC LIMIT 1""",
+        (batch["id"],),
+    )
+    if (not verification or int(verification["total_frames"]) != int(batch["frame_count"])
+            or int(verification["verified_frames"]) != int(batch["frame_count"])
+            or int(verification["failed_frames"]) != 0):
+        raise OpenToonzPackageError(
+            "Run FrameOps verification to COMPLETED before creating an OpenToonz package"
+        )
+    checkpoints_verified = studio.db.one(
+        """SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN status='VERIFIED' THEN 1 ELSE 0 END) AS verified
+           FROM frame_ops_checkpoints WHERE job_id=?""",
+        (verification["id"],),
+    )
+    if (not checkpoints_verified
+            or int(checkpoints_verified["total"] or 0) != int(batch["frame_count"])
+            or int(checkpoints_verified["verified"] or 0) != int(batch["frame_count"])):
+        raise OpenToonzPackageError("FrameOps checkpoint verification is incomplete")
+    return {"job_id": job_id, "frame_ops_job_id": verification["id"]}
+
+
+def _require_ai_inbetween_frameops_transaction(con, batch: dict) -> None:
+    origin = None
+    manifest_path = Path(batch["manifest_path"]).expanduser().resolve()
+    try:
+        batch_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        origin = batch_manifest.get("batch_origin")
+    except (OSError, ValueError) as exc:
+        raise OpenToonzPackageError(f"Cannot re-read AI batch origin at package commit: {exc}") from exc
+    if not origin or origin.get("kind") != "AI_INBETWEEN_SNAPSHOT":
+        return
+    job_id = str(origin.get("job_id") or "")
+    current_job = con.execute(
+        """SELECT status,project_id,shot_id,start_frame,end_frame,
+                  source_start_sha256,source_end_sha256,provider,model
+           FROM inbetween_jobs WHERE id=?""",
+        (job_id,),
+    ).fetchone()
+    if (not current_job or current_job["status"] != "APPROVED"
+            or current_job["project_id"] != batch["project_id"]
+            or current_job["shot_id"] != batch["shot_id"]
+            or int(current_job["start_frame"]) != int(batch["frame_start"])
+            or int(current_job["end_frame"]) != int(batch["frame_end"])
+            or current_job["source_start_sha256"] != origin.get("source_start_sha256")
+            or current_job["source_end_sha256"] != origin.get("source_end_sha256")
+            or current_job["provider"] != origin.get("provider")
+            or current_job["model"] != origin.get("model")):
+        raise OpenToonzPackageError(
+            "AI in-between approval/source state changed before package registration"
+        )
+    current_frames = con.execute(
+        "SELECT * FROM inbetween_job_frames WHERE job_id=? ORDER BY frame_no",
+        (job_id,),
+    ).fetchall()
+    expected_frames = list(range(int(current_job["start_frame"]) + 1,
+                                 int(current_job["end_frame"])))
+    if ([int(row["frame_no"]) for row in current_frames] != expected_frames
+            or any(row["status"] != "APPROVED" for row in current_frames)):
+        raise OpenToonzPackageError(
+            "AI in-between frame approvals changed before package registration"
+        )
+    manifest_frames = {
+        int(item["frame_no"]): item for item in batch_manifest.get("frames") or []
+    }
+    if sorted(manifest_frames) != list(range(int(batch["frame_start"]), int(batch["frame_end"]) + 1)):
+        raise OpenToonzPackageError("AI snapshot frame range changed before package registration")
+    for checkpoint in current_frames:
+        frame_no = int(checkpoint["frame_no"])
+        snapshot = manifest_frames[frame_no]
+        provenance = snapshot.get("provenance") or {}
+        if (provenance.get("kind") != "AI_INBETWEEN"
+                or provenance.get("job_id") != job_id
+                or provenance.get("output_sha256") != checkpoint["output_sha256"]):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} snapshot provenance changed before package registration"
+            )
+        output_path = Path(checkpoint["output_path"]).expanduser().resolve()
+        metadata_path = Path(checkpoint["metadata_path"]).expanduser().resolve()
+        if (Path(snapshot.get("project_path") or "").expanduser().resolve() != output_path
+                or not output_path.is_file()
+                or sha256_file(output_path) != checkpoint["output_sha256"]
+                or not metadata_path.is_file()
+                or sha256_file(metadata_path) != provenance.get("metadata_sha256")):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} artifacts changed before package registration"
+            )
+        try:
+            sidecar = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} metadata became invalid before package registration"
+            ) from exc
+        if (sidecar.get("job_id") != job_id
+                or int(sidecar.get("frame_no", -1)) != frame_no
+                or sidecar.get("output_sha256") != checkpoint["output_sha256"]
+                or sidecar.get("source_frames", {}).get("start_sha256") != current_job["source_start_sha256"]
+                or sidecar.get("source_frames", {}).get("end_sha256") != current_job["source_end_sha256"]):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} metadata changed before package registration"
+            )
+        frame_row = con.execute(
+            "SELECT status,path,asset_id FROM frames WHERE shot_id=? AND frame_no=?",
+            (batch["shot_id"], frame_no),
+        ).fetchone()
+        if (not frame_row or frame_row["status"] != "AI_DRAFT"
+                or Path(frame_row["path"]).expanduser().resolve() != output_path
+                or not frame_row["asset_id"]):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} Shot registration changed before package registration"
+            )
+        asset = con.execute(
+            "SELECT kind,path,status,locked,sha256,notes FROM assets WHERE id=?",
+            (frame_row["asset_id"],),
+        ).fetchone()
+        if (not asset or asset["kind"] != "FRAME" or asset["status"] != "AI_DRAFT"
+                or asset["locked"] or Path(asset["path"]).expanduser().resolve() != output_path
+                or asset["sha256"] != checkpoint["output_sha256"]):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} asset changed before package registration"
+            )
+        try:
+            notes = json.loads(asset["notes"] or "{}")
+        except (TypeError, ValueError) as exc:
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} asset provenance became invalid before package registration"
+            ) from exc
+        if (notes.get("generated_by") != "inbetween"
+                or notes.get("job_id") != job_id
+                or int(notes.get("frame_no", -1)) != frame_no):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} asset lineage changed before package registration"
+            )
+        version = con.execute(
+            "SELECT path,sha256 FROM asset_versions WHERE asset_id=? AND version=1",
+            (frame_row["asset_id"],),
+        ).fetchone()
+        if (not version or version["sha256"] != checkpoint["output_sha256"]
+                or Path(version["path"]).expanduser().resolve() != output_path):
+            raise OpenToonzPackageError(
+                f"AI frame {frame_no} version history changed before package registration"
+            )
+    verification = con.execute(
+        """SELECT * FROM frame_ops_jobs
+           WHERE batch_id=? AND status='COMPLETED'
+           ORDER BY rowid DESC LIMIT 1""",
+        (batch["id"],),
+    ).fetchone()
+    if (not verification or int(verification["total_frames"]) != int(batch["frame_count"])
+            or int(verification["verified_frames"]) != int(batch["frame_count"])
+            or int(verification["failed_frames"]) != 0):
+        raise OpenToonzPackageError(
+            "FrameOps verification state changed; complete verification before package commit"
+        )
+    counts = con.execute(
+        """SELECT COUNT(*) AS total,
+                  SUM(CASE WHEN status='VERIFIED' THEN 1 ELSE 0 END) AS verified
+           FROM frame_ops_checkpoints WHERE job_id=?""",
+        (verification["id"],),
+    ).fetchone()
+    if (int(counts["total"] or 0) != int(batch["frame_count"])
+            or int(counts["verified"] or 0) != int(batch["frame_count"])):
+        raise OpenToonzPackageError("FrameOps verification checkpoints changed before package commit")
 
 
 def _verify_package_files(package_dir: Path, manifest: dict) -> list[dict]:
@@ -147,6 +429,7 @@ def create_opentoonz_import_package(
         )
 
     source_manifest_path, source_manifest = _read_batch_manifest(batch)
+    snapshot_provenance = _verify_ai_inbetween_snapshot(studio, batch, source_manifest)
     items = sorted(source_manifest.get("frames") or [], key=lambda item: int(item["frame_no"]))
     expected_numbers = list(range(int(batch["frame_start"]), int(batch["frame_end"]) + 1))
     actual_numbers = [int(item["frame_no"]) for item in items]
@@ -239,6 +522,7 @@ def create_opentoonz_import_package(
                 "width": width,
                 "height": height,
                 "source_filename": source.name,
+                "provenance": item.get("provenance", {}),
             })
 
         package_manifest = {
@@ -257,6 +541,9 @@ def create_opentoonz_import_package(
                 "frame_start": int(batch["frame_start"]),
                 "frame_end": int(batch["frame_end"]),
                 "frame_count": len(packaged_items),
+                "batch_origin": source_manifest.get("batch_origin"),
+                "ai_inbetween_job_id": snapshot_provenance["job_id"] if snapshot_provenance else "",
+                "frame_ops_job_id": snapshot_provenance["frame_ops_job_id"] if snapshot_provenance else "",
             },
             "target": {
                 "scene_path": str(scene_file),
@@ -388,6 +675,8 @@ This archives, rather than deletes, the staged files. Do not archive a package t
             current_source_manifest = Path(current_batch["manifest_path"]).resolve()
             if not current_source_manifest.is_file() or sha256_file(current_source_manifest) != package_manifest["source"]["batch_manifest_sha256"]:
                 raise OpenToonzPackageError("Frame batch manifest changed while the package was prepared")
+            if snapshot_provenance:
+                _require_ai_inbetween_frameops_transaction(con, current_batch)
             current_all_rows = [
                 dict(row) for row in con.execute(
                     "SELECT id,frame_no,path,width,height,asset_id FROM frames WHERE shot_id=? ORDER BY frame_no",
@@ -504,6 +793,38 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
         raise OpenToonzPackageError("OpenToonz package manifest identity/status mismatch")
     if int(manifest.get("source", {}).get("frame_count", -1)) != int(package["frame_count"]):
         raise OpenToonzPackageError("OpenToonz package frame count differs from its database record")
+    source_batch = studio.db.one(
+        "SELECT * FROM frame_batches WHERE id=?", (package["batch_id"],)
+    )
+    if not source_batch or source_batch["status"] != "IMPORTED":
+        raise OpenToonzPackageError("Source frame batch is no longer imported")
+    source_manifest_path = Path(source_batch["manifest_path"]).expanduser().resolve()
+    if (not source_manifest_path.is_file()
+            or sha256_file(source_manifest_path) != manifest["source"].get("batch_manifest_sha256")):
+        raise OpenToonzPackageError("Source frame batch manifest is missing or has changed")
+    try:
+        source_manifest = json.loads(source_manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise OpenToonzPackageError(f"Cannot read source frame batch manifest: {exc}") from exc
+    source_origin = source_manifest.get("batch_origin")
+    if manifest["source"].get("batch_origin") != source_origin:
+        raise OpenToonzPackageError("Package batch-origin provenance differs from its source manifest")
+    source_items = {
+        int(item["frame_no"]): item for item in source_manifest.get("frames") or []
+    }
+    for packaged_item in manifest.get("frames") or []:
+        source_item = source_items.get(int(packaged_item["frame_no"]))
+        if (not source_item
+                or packaged_item.get("provenance", {}) != source_item.get("provenance", {})):
+            raise OpenToonzPackageError(
+                f"Packaged provenance differs from source frame {packaged_item.get('frame_no')}"
+            )
+    if source_origin and source_origin.get("kind") == "AI_INBETWEEN_SNAPSHOT":
+        verified = _verify_ai_inbetween_snapshot(studio, source_batch, source_manifest)
+        if (not verified
+                or manifest["source"].get("ai_inbetween_job_id") != verified["job_id"]
+                or manifest["source"].get("frame_ops_job_id") != verified["frame_ops_job_id"]):
+            raise OpenToonzPackageError("AI in-between or FrameOps verification provenance is missing")
     frames = _verify_package_files(package_dir, manifest)
     if len(frames) != int(package["frame_count"]):
         raise OpenToonzPackageError("OpenToonz package contents do not match the registered frame count")
