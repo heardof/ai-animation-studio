@@ -1,13 +1,14 @@
-## 当前开发状态 — V0.3.4 Temporal Flicker Audit（PR #30 已合并）
+## 当前开发状态 — V0.3.5 Color Drift & Local Flicker（开发分支）
 
-- [x] PR #30 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/30。
-- [x] Merge SHA：`562c3874f8615e35c6a0546e7605c51cd42d7cd9`。
-- [x] PR-head workflow run `49468043479` 四项全部成功：Ubuntu/Windows × Python 3.10/3.12。
-- [x] 新增三帧全局灰度亮度孤立尖峰候选检测，阈值可配置（默认 0.20，范围 0.05–0.80）。
-- [x] 检测证据进入持久化人工审核队列；不自动修改帧、不自动批准/驳回。
-- [ ] 合并后 main push workflow run `49469117480` 正在执行，需独立核实。
-- [ ] 真实动画素材校准：有意闪光、曝光变化、局部闪烁、仅色彩抖动和快速运动。
-- [ ] V0.3.5：颜色漂移与局部区域变化检测；仍需保持可解释、可审查和只读。
+- main 已合并 V0.3.4（PR #30，merge SHA：`562c3874f8615e35c6a0546e7605c51cd42d7cd9`）。
+- V0.3.4 PR-head run `49468043479`：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
+- 合并后 push run `49469117480` 因后续文档提交被取消；main 最新文档提交的 push run `49469202795` 已排队，必须独立确认，不能将 PR CI 当作 main CI。
+- [x] V0.3.5 新增 32×32 RGB 色度漂移候选检测，移除中性灰度分量以降低单纯亮度变化误报。
+- [x] 新增 4×4 局部亮度网格，检查连续三帧的局部孤立亮度尖峰；排除覆盖半数及以上区域的全局闪光。
+- [x] 两类候选进入人工质量审核队列，CLI 可配置阈值；保持只读，不自动批准或修改帧。
+- [x] 修正 finding detector 元数据，使数据库 detector 字段与事件记录统一为 `continuity-v3`。
+- [ ] 增加颜色漂移、局部闪烁、灰阶变化排除和审查队列集成测试；完成四格 CI。
+- [ ] 真实动画素材校准：有意调色、局部运动、遮挡、镜头切换和局部光效。
 - [ ] 后续：视觉模型角色/服装/道具/姿势一致性、GUI 审核面板、Krita/OpenToonz 原生工作流。
 
 # AI Animation Studio — 后续任务总交接清单
