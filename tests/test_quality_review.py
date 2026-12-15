@@ -66,3 +66,17 @@ def test_review_rejects_invalid_decision_and_unknown_finding(tmp_path):
         review_quality_finding(studio, "missing", "MAYBE", "lead")
     with pytest.raises(QualityReviewError, match="not found"):
         review_quality_finding(studio, "missing", "ACCEPTED", "lead")
+
+
+def test_review_event_history_is_append_only(tmp_path):
+    studio, shot = _studio(tmp_path)
+    result = create_quality_review(studio, shot["id"])
+    finding_id = result["findings"][0]["id"]
+    event_id = quality_review_history(studio, finding_id)[0]["id"]
+    with studio.db.connect() as con:
+        with pytest.raises(Exception, match="append-only"):
+            con.execute("UPDATE quality_review_events SET actor='tampered' WHERE id=?",
+                        (event_id,))
+    with studio.db.connect() as con:
+        with pytest.raises(Exception, match="append-only"):
+            con.execute("DELETE FROM quality_review_events WHERE id=?", (event_id,))
