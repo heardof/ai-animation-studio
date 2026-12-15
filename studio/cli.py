@@ -16,7 +16,8 @@ from .reference_assets import add_reference_asset, list_reference_assets, set_re
 from .shot_references import bind_shot_reference, unbind_shot_reference, set_primary_shot_reference, get_shot_references, build_shot_reference_manifest
 from .image_inspection import inspect_images, validate_images
 from .continuity import audit_shot_continuity
-from .quality_review import create_quality_review, create_visual_quality_review, list_quality_reviews, review_quality_finding, quality_review_history
+from .quality_review import create_quality_review, create_visual_quality_review, create_pose_quality_review, list_quality_reviews, review_quality_finding, quality_review_history
+from .pose_keypoints import JSONSidecarPoseProvider
 from .visual_descriptors import HTTPVisualEmbeddingProvider
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
@@ -120,6 +121,9 @@ def build_parser():
     qrviz.add_argument("--timeout",type=float,default=30)
     qrviz.add_argument("--allow-network-upload",action="store_true",
                        help="Explicitly permit uploading Shot frames and references to the configured endpoint")
+    qpose=sub.add_parser("quality-review-pose-create",help="Create human-review pose-deviation candidates from validated pose sidecars")
+    qpose.add_argument("shot_id"); qpose.add_argument("--threshold",type=float,default=0.12)
+    qpose.add_argument("--max-frames",type=int,default=500)
     qrl=sub.add_parser("quality-review-list",help="List persistent animation quality review findings")
     qrl.add_argument("--shot-id"); qrl.add_argument("--status",choices=["OPEN","ACCEPTED","REJECTED","RESOLVED","WAIVED"])
     qrv=sub.add_parser("quality-review-decide",help="Record a human decision for an OPEN finding")
@@ -290,6 +294,9 @@ def main(argv=None):
         out=create_visual_quality_review(
             s,args.shot_id,args.threshold,args.max_frames,provider=descriptor_provider
         )
+    elif cmd=="quality-review-pose-create":
+        out=create_pose_quality_review(s,args.shot_id,args.threshold,args.max_frames,
+                                       provider=JSONSidecarPoseProvider())
     elif cmd=="quality-review-list":
         out=list_quality_reviews(s,args.shot_id,args.status)
     elif cmd=="quality-review-decide":
