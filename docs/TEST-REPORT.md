@@ -409,3 +409,14 @@
 
 - Windows Python 3.10 run 49476495690: 266 passed; the existing 500-frame synthetic performance baseline measured 66.22s against a 60s Windows hosted-runner ceiling.
 - Raised only the Windows CI timing ceiling to 90s to tolerate hosted-runner variance; Ubuntu remains 30s. This changes a test guard, not FrameOps runtime behavior. Full matrix rerun required.
+
+
+## V0.3.8 — scene/environment reference audit (PR #35 merged)
+
+- PR #35 squash-merged to main at ca8af7ec2a26af490eff53fccbd4dc98bd41e9b6.
+- Final PR-head workflow run 49477846944: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu Python 3.10 and 3.12: 266 passed, 1 skipped each.
+- Windows Python 3.10 and 3.12: 267 passed each.
+- Tests cover approved environment reference inclusion, archived reference exclusion, primary-reference selection over supporting references and human-review queue deduplication.
+- Initial run 49476495690 exposed an existing Windows 3.10 synthetic 500-frame FrameOps timing ceiling: 66.22s exceeded the 60s CI threshold. The Windows-only CI ceiling was adjusted to 90s (not a production throughput claim); final run 49477846944 passed.
+- Post-merge main push run 49478905320 was queued after merge and requires separate confirmation.
