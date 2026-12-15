@@ -203,3 +203,8 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression coverage added for sampling, execution, rollback, stale state, tampering and transaction failure.
 - [ ] All Ubuntu/Windows × Python 3.10/3.12 CI cells pass on the current PR head.
 - [ ] Production resolution/long sequence benchmark and manual Windows/Linux/OpenToonz playback validation.
+
+
+### FPS PR first CI correction
+- [x] Identified and corrected the pre-existing archive directory hierarchy assertion in the revised-frame-asset rollback test.
+- [ ] Re-run and pass all four Ubuntu/Windows × Python 3.10/3.12 CI cells after the assertion correction.
