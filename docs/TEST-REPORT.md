@@ -300,3 +300,13 @@
 - Tests cover isolated flash-like spike, gradual ramp non-detection, invalid thresholds, CLI options and review queue integration.
 - This is a coarse global-luminance heuristic, not semantic judgment; intentional flashes may be flagged and localized/color-only flicker may be missed.
 - PR CI results are pending and must be recorded after all four matrix jobs finish.
+
+
+## V0.3.4 — PR #30 merged
+
+- PR #30 squash merge SHA: `562c3874f8615e35c6a0546e7605c51cd42d7cd9`.
+- PR-head Actions run `49468043479`: all four jobs passed — Ubuntu and Windows, Python 3.10 and 3.12.
+- Added a three-frame global grayscale luminance-spike heuristic and configurable CLI threshold.
+- Flicker candidates are persisted in the human quality-review queue with frame-triplet evidence; detection remains read-only.
+- Known limitations: intentional flashes can be flagged; local-region and color-only flicker can be missed. Real footage calibration remains outstanding.
+- Post-merge push run `49469117480` was in progress when this report was updated; its result is not inferred from PR CI.
