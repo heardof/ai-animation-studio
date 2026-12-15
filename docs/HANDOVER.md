@@ -1096,6 +1096,7 @@
 - [x] 预览与 apply 使用一致的同项目、审批状态和主参考冲突规则；支持 replace-primary 预览。
 - [x] 预览不写入 Shot 绑定、不更改主参考、不写审计事件。
 - [x] 新增 CLI `continuity-profile-preview`，正式 apply 仍需单独执行。
+  - [x] 显式替换模式下列出将被降级的目标主参考（primary_replacements），避免预览只显示新主参考而隐藏被替换项。
 - [x] 新增测试验证预览只读、主参考冲突、归档不可用和显式提升计划。
 - [ ] 基于 V0.4.0 合并后的 main 已重建干净分支；待创建 PR 并通过 Ubuntu / Windows × Python 3.10 / 3.12 CI。
 - [ ] 手工验证预览结果与真实团队参考配置审批流程。
