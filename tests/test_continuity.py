@@ -149,3 +149,13 @@ def test_audit_rejects_invalid_flicker_threshold(tmp_path, threshold):
     studio, shot = _studio(tmp_path)
     with pytest.raises(ContinuityAuditError, match="flicker_threshold"):
         audit_shot_continuity(studio, shot["id"], flicker_threshold=threshold)
+
+
+def test_cli_exposes_flicker_threshold_for_quality_commands(tmp_path):
+    from studio.cli import build_parser
+    for command in ("shot-continuity-audit", "quality-review-create"):
+        args = build_parser().parse_args([
+            "--root", str(tmp_path), command, "sht_example",
+            "--flicker-threshold", "0.25",
+        ])
+        assert args.flicker_threshold == 0.25
