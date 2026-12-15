@@ -200,3 +200,14 @@
 - Added focused Pillow-generated regression tests, including 16-bit grayscale PNG and embedded sRGB ICC profile.
 - CI is pending; test results will be recorded only from the completed Ubuntu/Windows × Python 3.10/3.12 Actions run.
 - Generated fixture images do not replace real CMYK/TIFF/Krita/OpenToonz color-management interoperability and high-resolution performance acceptance.
+
+
+## V0.2.9 Image specification validation — PR #21 merged
+
+- PR #21 squash merge: 5a5b405b1c09008a1e1cde8f200ce1ee6b4e026b.
+- PR-head workflow run 49457837254: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu 3.10: 161 passed, 1 skipped; Ubuntu 3.12: 161 passed, 1 skipped.
+- Windows 3.10: 162 passed; Windows 3.12: 162 passed.
+- The test run includes read-only metadata parsing, 16-bit grayscale PNG depth detection, ICC profile fingerprint/description, alpha and canvas mismatch checks, mixed-profile policy and CLI quality-gate exit behavior.
+- No real CMYK/TIFF production artwork, Krita/OpenToonz GUI color conversion or production-resolution memory benchmark was exercised.
+- Post-merge main push CI is recorded separately from PR-head merge validation.
