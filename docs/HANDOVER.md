@@ -550,3 +550,16 @@
 - [x] 修正测试中归档路径层级断言；Windows 500 帧 synthetic baseline 采用 Ubuntu 30 秒、Windows 60 秒 CI 回归门槛，128 MiB 内存门槛及 500 帧完成断言保持。
 - [ ] 真实高分辨率/长序列 FPS 转换基准、物理磁盘耗尽测试、网络文件系统锁语义、Windows/Linux 手工 CLI 验收、OpenToonz 实际播放/场景读写仍需真实环境验收。
 - [ ] resample 仅从现有绘图中做最近帧采样，不会自动生成 AI 中间帧；该能力仍未实现。
+
+
+## V0.2.3 PR #3 合并与 CI 验收记录 — 2026-12-15
+- [x] PR #3 已 Squash Merge 到 main：https://github.com/heardof/ai-animation-studio/pull/3
+- [x] 合并提交：91641cf186213ea1852849423574f1c4a0bc22bb；合并前 PR head：dd97ec6119f5ec97b9b433dc9286320b81316e08。
+- [x] 最新合并前 CI run：49425536946；四格全部 success。
+- [x] Ubuntu / Python 3.10：72 passed、1 skipped。
+- [x] Ubuntu / Python 3.12：72 passed、1 skipped。
+- [x] Windows / Python 3.10：73 passed。
+- [x] Windows / Python 3.12：73 passed。
+- [x] 修正测试中归档路径层级断言；Windows 500 帧 synthetic baseline 采用 Ubuntu 30 秒、Windows 60 秒 CI 回归门槛，128 MiB 内存门槛及 500 帧完成断言保持。
+- [ ] 真实高分辨率/长序列 FPS 转换基准、物理磁盘耗尽测试、网络文件系统锁语义、Windows/Linux 手工 CLI 验收、OpenToonz 实际播放/场景读写仍需真实环境验收。
+- [ ] resample 仅从现有绘图中做最近帧采样，不会自动生成 AI 中间帧；该能力仍未实现。
