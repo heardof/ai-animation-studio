@@ -273,6 +273,69 @@ def test_package_requires_contiguous_frames_and_safe_level_name(tmp_path):
     assert list((root / "+extras").iterdir()) == []
 
 
+def test_package_rechecks_asset_version_after_file_staging(tmp_path, monkeypatch):
+    from studio import opentoonz_package
+
+    fixture = make_fixture(tmp_path, frame_count=2)
+    studio, _, shot, batch, root, scene, *_ = fixture
+    frame = studio.db.one(
+        "SELECT asset_id FROM frames WHERE shot_id=? ORDER BY frame_no LIMIT 1",
+        (shot["id"],),
+    )
+    revision = tmp_path / "concurrent-revision.png"
+    Image.new("RGBA", (64, 48), (1, 2, 3, 255)).save(revision)
+    original_plan = opentoonz_package.create_mapping_plan
+
+    def revise_asset_after_copy(*args, **kwargs):
+        plan = original_plan(*args, **kwargs)
+        studio.revise_asset(frame["asset_id"], revision, "simulated concurrent frame revision")
+        return plan
+
+    monkeypatch.setattr(
+        opentoonz_package, "create_mapping_plan", revise_asset_after_copy
+    )
+    with pytest.raises(OpenToonzPackageError, match="Frame asset .* changed while the package was prepared"):
+        create_opentoonz_import_package(
+            studio, batch["batch_id"], scene, root, "ConcurrentLevel"
+        )
+
+    assert studio.db.rows("SELECT * FROM opentoonz_import_packages") == []
+    assert list((root / "+extras").iterdir()) == []
+    revised_asset = studio.db.one("SELECT * FROM assets WHERE id=?", (frame["asset_id"],))
+    assert revised_asset["version"] == 2
+    assert revised_asset["path"] == str(revision.resolve())
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id=?", (batch["batch_id"],))["status"] == "IMPORTED"
+
+
+def test_package_archive_rechecks_paused_project_and_restores_directory(tmp_path):
+    fixture = make_fixture(tmp_path, frame_count=1)
+    studio, project, _, _, _, _, *_ = fixture
+    result = build_package(fixture)
+    package_dir = Path(result["package_dir"])
+    studio.set_project_status(project["id"], "PAUSED")
+
+    with pytest.raises(PermissionError, match="protected state"):
+        rollback_opentoonz_import_package(studio, result["package_id"], True)
+
+    assert package_dir.is_dir()
+    assert studio.db.one(
+        "SELECT status FROM opentoonz_import_packages WHERE id=?", (result["package_id"],)
+    )["status"] == "READY"
+    archive_root = package_dir.parent / "AIAnimationStudio_Archive"
+    assert not archive_root.exists()
+
+
+def test_package_cli_registers_confirmed_state_commands(tmp_path):
+    for command, tail_args in (
+        ("opentoonz-package-mark-imported", ["otz_abc", "--confirm"]),
+        ("opentoonz-package-mark-detached", ["otz_abc", "--confirm"]),
+        ("opentoonz-package-rollback", ["otz_abc", "--confirm-unused"]),
+        ("opentoonz-package-list", ["--project-id", "prj_abc"]),
+    ):
+        args = build_parser().parse_args(["--root", str(tmp_path), command, *tail_args])
+        assert args.command == command
+
+
 def test_package_database_failure_removes_prepared_files(tmp_path, monkeypatch):
     fixture = make_fixture(tmp_path, frame_count=2)
     studio, _, _, batch, root, scene, *_ = fixture
