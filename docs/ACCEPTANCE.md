@@ -330,6 +330,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Real endpoint, provider interoperability and model visual-quality acceptance remain open.
 
 
+## V0.2.7 LLM Provider redirect hardening — pending final-head CI
+- [x] Text LLM authenticated `/chat/completions` requests use a redirect-rejecting transport helper.
+- [x] Regression coverage checks the request helper and rejects redirect requests at the handler boundary.
+- [x] Earlier PR-head CI passed Ubuntu 3.10/3.12 (108 passed, 1 skipped each) and Windows 3.10/3.12 (109 passed each).
+- [ ] Verify the final documentation head on all four Ubuntu/Windows × Python 3.10/3.12 jobs.
+- [ ] Verify behavior against a controlled real HTTP redirect endpoint and an authorized provider endpoint; no production secret may be used in tests.
+
+
 ## V0.2.6 PR #7 Provider redirect hardening — merged
 - [x] Authenticated Image Provider `/images/edits` requests use a redirect-rejecting handler; regression test confirms a redirect is rejected before a second request is issued.
 - [x] CI run `49441362909` passed Ubuntu/Windows × Python 3.10/3.12: Ubuntu 3.10/3.12 each 106 passed, 1 skipped; Windows 3.10/3.12 each 107 passed.
@@ -337,11 +345,5 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Post-merge main push CI run `49442023078` passed all four jobs: Ubuntu 3.10/3.12 each 106 passed, 1 skipped; Windows 3.10/3.12 each 107 passed.
 - [ ] Real image Provider endpoint call, response behavior and visual quality/continuity remain external acceptance items.
 
-
-## V0.2.7 LLM Provider redirect hardening — pending CI
-- [x] Text LLM authenticated requests use a redirect-rejecting transport helper.
-- [x] Regression coverage checks the helper call and rejects redirect requests at the handler boundary.
-- [ ] Verify all four Ubuntu/Windows × Python 3.10/3.12 CI jobs before merge.
-- [ ] Verify behavior against a controlled real HTTP redirect endpoint and an authorized provider endpoint; no production secret may be used in tests.
 
 - [x] Post-merge main push workflow `49442023078` independently passed Ubuntu/Windows × Python 3.10/3.12.
