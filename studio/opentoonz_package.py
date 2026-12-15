@@ -813,6 +813,12 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
     source_items = {
         int(item["frame_no"]): item for item in source_manifest.get("frames") or []
     }
+    if source_origin and source_origin.get("kind") == "AI_INBETWEEN_SNAPSHOT":
+        verified = _verify_ai_inbetween_snapshot(studio, source_batch, source_manifest)
+        if (not verified
+                or manifest["source"].get("ai_inbetween_job_id") != verified["job_id"]
+                or manifest["source"].get("frame_ops_job_id") != verified["frame_ops_job_id"]):
+            raise OpenToonzPackageError("AI in-between or FrameOps verification provenance is missing")
     for packaged_item in manifest.get("frames") or []:
         source_item = source_items.get(int(packaged_item["frame_no"]))
         if (not source_item
@@ -820,12 +826,6 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
             raise OpenToonzPackageError(
                 f"Packaged provenance differs from source frame {packaged_item.get('frame_no')}"
             )
-    if source_origin and source_origin.get("kind") == "AI_INBETWEEN_SNAPSHOT":
-        verified = _verify_ai_inbetween_snapshot(studio, source_batch, source_manifest)
-        if (not verified
-                or manifest["source"].get("ai_inbetween_job_id") != verified["job_id"]
-                or manifest["source"].get("frame_ops_job_id") != verified["frame_ops_job_id"]):
-            raise OpenToonzPackageError("AI in-between or FrameOps verification provenance is missing")
     frames = _verify_package_files(package_dir, manifest)
     if len(frames) != int(package["frame_count"]):
         raise OpenToonzPackageError("OpenToonz package contents do not match the registered frame count")
