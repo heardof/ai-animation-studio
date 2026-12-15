@@ -566,3 +566,13 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] PR Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
 - [ ] Art-team validation of thresholds, false positives/negatives and review usability remains manual.
 - [ ] Semantic character identity, clothing, prop and pose consistency is not implemented by pixel heuristics; requires a separately validated visual model/provider.
+
+
+## V0.3.3 — merged quality review workflow
+
+- [x] PR #29 merged at `f447bbba2b843ccc10be9e4cb074b33c70f82045`; PR-head CI run `49466875209` passed all four Ubuntu/Windows × Python 3.10/3.12 jobs.
+- [x] Persist findings, evidence, severity, detector, frame range and deduplication key.
+- [x] Human ACCEPTED / REJECTED / RESOLVED / WAIVED decisions with reviewer and required rejection/waiver note.
+- [x] Append-only event audit history enforced by SQLite UPDATE/DELETE rejection triggers.
+- [ ] Post-merge main push CI verification.
+- [ ] Real animation-team threshold calibration and semantic character/pose consistency remain manual/future work.
