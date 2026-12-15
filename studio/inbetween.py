@@ -559,6 +559,17 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                         "WHERE job_id=? AND status IN ('PENDING','RUNNING')",
                         (now(), job_id),
                     )
+            elif control in {"BLOCKED", "FAILED", "MISSING"}:
+                with studio.db.connect() as con:
+                    con.execute(
+                        "UPDATE inbetween_job_frames SET status='PENDING',updated_at=? "
+                        "WHERE job_id=? AND status='RUNNING'",
+                        (now(), job_id),
+                    )
+                    con.execute(
+                        "UPDATE inbetween_jobs SET status='BLOCKED',last_error=?,updated_at=? WHERE id=?",
+                        (f"Project control changed to {control}", now(), job_id),
+                    )
             else:
                 return _refresh_job_state(studio, job_id, last_error)
         return _snapshot(studio, job_id)
