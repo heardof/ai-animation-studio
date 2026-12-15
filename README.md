@@ -147,7 +147,7 @@ aianim --root ./workspace frame-fps-rollback FPS_PLAN_ID
 
 ### OpenToonz 栅格导入包（V0.2.4）
 
-该功能将已验证的帧批次复制到用户指定 OpenToonz 项目的 +extras 目录，并生成带 SHA-256 清单、编号图片序列、Xsheet 映射建议和人工操作说明的导入包。目标 OpenToonz 项目必须已存在 +extras 目录；每一帧必须连续、同尺寸、同格式，并通过源文件哈希校验。
+该功能将已验证的帧批次复制到用户指定 OpenToonz 项目的 +extras 目录，并生成带 SHA-256 清单、编号图片序列、Xsheet 映射建议和人工操作说明的导入包。目标 OpenToonz 项目必须已存在 +extras 目录；每一帧必须连续、同尺寸、同格式，并通过源文件哈希校验。Level 名称拒绝路径字符和 Windows 保留设备名，避免跨平台文件名问题。
 
 ```bash
 # 为现有 .tnz 场景创建导入包（示例列 3，从第 1 行开始）
