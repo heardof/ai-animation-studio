@@ -843,3 +843,8 @@ aianim --root ./workspace continuity-profile-restore PROFILE_ID 3 --expected-rev
 ```
 
 If the current revision differs, the operation is rejected before changing the profile. Reload the profile history and reconcile manually; the tool does not automatically replay stale edits. The flag is optional for backward compatibility, so concurrent workflows should always supply it. Real shared-workspace multi-operator acceptance remains pending.
+
+
+## V0.6.0 Desktop workbench
+
+Install with `python -m pip install -e .`, then run `aianim-workbench --root ./workspace` (or `python -m studio.workbench --root ./workspace`). The Tkinter workbench shows project, shot, frame batch, task, asset, frame and open review data. It provides audited project pause/takeover/release controls and human review accept/reject/resolve actions; rejection requires a note. The GUI does not automatically modify frames or assets.
