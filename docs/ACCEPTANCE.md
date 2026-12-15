@@ -193,7 +193,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Production acceptance items remain open in docs/HANDOVER.md; merge completion does not claim those real-environment gates passed.
 
 
-## V0.2.3 FPS conversion executor — CI pending
+## V0.2.3 FPS conversion executor — CI passed and merged
 - [x] FPS plan requires explicit approval and explicit execution as separate commands.
 - [x] keep-frame-numbers, nearest-frame resample, drop-frames and duplicate-frames strategies implemented with direction checks.
 - [x] Source batch retained; new output batch/FRAME asset versions written; Shot frame rate/range updated transactionally.
@@ -201,17 +201,23 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Dedicated rollback verifies backup/source/output integrity and restores prior active frames, assets and Shot metadata.
 - [x] Generic frame-batch rollback blocked for active FPS-conversion output.
 - [x] Regression coverage added for sampling, execution, rollback, stale state, tampering and transaction failure.
-- [ ] All Ubuntu/Windows × Python 3.10/3.12 CI cells pass on the current PR head.
+- [x] Run 49425536946: all Ubuntu/Windows × Python 3.10/3.12 CI cells passed (Ubuntu 72 passed + 1 skipped per version; Windows 73 passed per version).
 - [ ] Production resolution/long sequence benchmark and manual Windows/Linux/OpenToonz playback validation.
 
 
 ### FPS PR first CI correction
 - [x] Identified and corrected the pre-existing archive directory hierarchy assertion in the revised-frame-asset rollback test.
-- [ ] Re-run and pass all four Ubuntu/Windows × Python 3.10/3.12 CI cells after the assertion correction.
+- [x] Latest four-cell CI run 49425536946 passed after the archive assertion correction.
 
 
 ### Synthetic 500-frame CI timing threshold
 - [x] Windows/Python 3.10 first run exposed a timing-only threshold miss (36.4s vs 30s); functional assertions, 500 verified frames and peak memory limit passed.
 - [x] CI regression ceiling is now platform-aware: Ubuntu 30s, Windows 60s; memory ceiling remains 128 MiB.
-- [ ] Re-run all four Ubuntu/Windows × Python 3.10/3.12 cells after this test adjustment.
+- [x] Latest four-cell CI run 49425536946 passed with the platform-aware timing threshold.
 - [ ] Production-resolution/long-sequence performance benchmarks remain separate acceptance work.
+
+
+### PR #3 merge record
+- [x] PR #3 squash-merged into main: 91641cf186213ea1852849423574f1c4a0bc22bb.
+- [x] CI run 49425536946 passed Ubuntu/Windows × Python 3.10/3.12.
+- [ ] Production-scale FPS benchmarks, physical disk exhaustion, network filesystem locks, manual Windows/Linux CLI and real OpenToonz scene playback/write acceptance remain open.
