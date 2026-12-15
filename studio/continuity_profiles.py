@@ -19,28 +19,41 @@ def _profile(studio, profile_id):
     return row
 
 
-def _record_profile_revision(studio, profile_id, reason):
-    """Persist a deterministic, immutable snapshot of the profile's current state."""
-    profile = _profile(studio, profile_id)
-    references = studio.db.rows(
-        """SELECT e.reference_asset_id,e.category,e.usage,e.is_primary,e.weight,e.notes,
-                  a.name,a.version,a.sha256,a.size_bytes,a.status
-           FROM continuity_profile_references e
-           JOIN reference_assets a ON a.id=e.reference_asset_id
-           WHERE e.profile_id=?
-           ORDER BY e.usage,e.is_primary DESC,e.weight DESC,e.reference_asset_id""",
-        (profile_id,),
-    )
-    snapshot = {
-        "profile_id": profile_id,
-        "project_id": profile["project_id"],
-        "name": profile["name"],
-        "description": profile["description"],
-        "references": references,
-    }
-    snapshot_json = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    digest = hashlib.sha256(snapshot_json.encode("utf-8")).hexdigest()
-    with studio.db.connect() as con:
+def _record_profile_revision(studio, profile_id, reason, connection=None):
+    """Persist a deterministic, immutable snapshot of the profile's current state.
+
+    An optional caller-owned connection lets asset lifecycle changes and their
+    corresponding profile revisions commit atomically.
+    """
+    def write_revision(con):
+        profile_row = con.execute(
+            "SELECT * FROM continuity_profiles WHERE id=?", (profile_id,)
+        ).fetchone()
+        if not profile_row:
+            raise ContinuityProfileError("Continuity profile not found")
+        profile = dict(profile_row)
+        references = [
+            dict(row) for row in con.execute(
+                """SELECT e.reference_asset_id,e.category,e.usage,e.is_primary,e.weight,e.notes,
+                          a.name,a.version,a.sha256,a.size_bytes,a.status
+                   FROM continuity_profile_references e
+                   JOIN reference_assets a ON a.id=e.reference_asset_id
+                   WHERE e.profile_id=?
+                   ORDER BY e.usage,e.is_primary DESC,e.weight DESC,e.reference_asset_id""",
+                (profile_id,),
+            ).fetchall()
+        ]
+        snapshot = {
+            "profile_id": profile_id,
+            "project_id": profile["project_id"],
+            "name": profile["name"],
+            "description": profile["description"],
+            "references": references,
+        }
+        snapshot_json = json.dumps(
+            snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        )
+        digest = hashlib.sha256(snapshot_json.encode("utf-8")).hexdigest()
         revision = con.execute(
             "SELECT COALESCE(MAX(revision),0)+1 FROM continuity_profile_revisions WHERE profile_id=?",
             (profile_id,),
@@ -51,8 +64,12 @@ def _record_profile_revision(studio, profile_id, reason):
                VALUES(?,?,?,?,?,?)""",
             (profile_id, revision, reason, snapshot_json, digest, now()),
         )
-    return {"profile_id": profile_id, "revision": revision, "snapshot_sha256": digest}
+        return {"profile_id": profile_id, "revision": revision, "snapshot_sha256": digest}
 
+    if connection is not None:
+        return write_revision(connection)
+    with studio.db.connect() as con:
+        return write_revision(con)
 
 def list_continuity_profile_revisions(studio, profile_id):
     _profile(studio, profile_id)
