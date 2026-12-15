@@ -821,3 +821,10 @@ aianim --root ./workspace continuity-profile-diff PROFILE_ID 2 5
 ```
 
 命令先验证两个历史快照的 SHA-256，再按参考资产 ID 输出新增、移除和字段级变化；不会修改配置、素材或 Shot 绑定。
+
+
+连续性参考配置历史版本恢复（V0.4.4，CI 验收中）：
+
+    aianim --root ./workspace continuity-profile-restore PROFILE_ID REVISION
+
+恢复前会验证历史快照 SHA-256，并要求所有历史参考资产仍在同一项目、保持 APPROVED，且当前版本号与 SHA-256 和历史快照完全一致。恢复操作原子更新 profile 元数据与参考条目，并追加一个新的不可变 revision；不会覆盖旧历史、恢复旧资产文件或回滚 Shot 绑定。
