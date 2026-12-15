@@ -80,8 +80,8 @@ def _load_pose_sidecar(frame_row):
     if not isinstance(payload, dict):
         raise PoseAuditError("Pose sidecar root must be a JSON object")
     schema_version = payload.get("schema_version")
-    if isinstance(schema_version, bool) or schema_version != 1:
-        raise PoseAuditError("Pose sidecar schema_version must be 1")
+    if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version != 1:
+        raise PoseAuditError("Pose sidecar schema_version must be integer 1")
     provider = payload.get("provider")
     model_version = payload.get("model_version")
     if not isinstance(provider, str) or not provider.strip() or len(provider) > 128:
