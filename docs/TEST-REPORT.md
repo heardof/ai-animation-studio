@@ -73,3 +73,10 @@
 - Workflow run `49441362909`: Ubuntu/Python 3.10 and 3.12 each **106 passed, 1 skipped**; Windows/Python 3.10 and 3.12 each **107 passed**.
 - Authenticated image-edit API requests now reject redirects. This verifies the redirect policy with mocked transport tests; it does not constitute a real endpoint/network test.
 - The post-merge `push` workflow is tracked separately and must be checked independently.
+
+
+## Image download redirect credential isolation — validation pending
+- Cross-origin allow-listed image download redirects now remove Authorization, Proxy-Authorization and Cookie headers before following the redirect.
+- Redirect targets containing embedded user information are rejected.
+- Regression tests cover cross-origin header stripping and credential-bearing URL rejection.
+- Full Ubuntu/Windows × Python 3.10/3.12 CI is pending.
