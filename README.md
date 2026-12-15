@@ -459,3 +459,7 @@ aianim inbetween-cancel JOB_ID
 
 **审核边界：** 新输出默认处于 `GENERATED_REVIEW`，不会自动写入正式 Shot 帧表。执行 `inbetween-approve` 后，帧与 FRAME asset/version 以 `AI_DRAFT` 状态登记，仍需后续美术/质量审核；拒绝的帧不会进入帧表。该功能不会自动改写 OpenToonz `.tnz`，也不会自动导入 Xsheet。
 
+
+
+## V0.2.6 Provider transport security
+Authenticated image-generation multipart API requests reject HTTP redirects. Configure `image_generation.base_url` to the final Provider endpoint directly; the client will not forward credentials or keyframe uploads to a redirect destination. Generated-image URL downloads use a separate explicit `allowed_download_hosts` policy. CI verifies the redirect-rejection behavior with mocked responses; real Provider interoperability and visual output quality still require external acceptance.
