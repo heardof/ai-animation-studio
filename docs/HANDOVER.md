@@ -1064,3 +1064,12 @@
 - [ ] Ubuntu/Windows × Python 3.10/3.12 PR 与 main push CI 四项全绿。
 - [ ] 使用真实镜头验证背景变化、摄像机移动、景深、光照和天气造成的误报/漏报；阈值需按素材校准。
 - [x] Windows Python 3.10 首轮 run 49476495690 中 266 项通过，既有 500 帧性能基准因 runner 耗时 66.22s 超过 60s 门槛而失败；将 Windows CI 回归上限放宽至 90s（Ubuntu 保持 30s），不改变生产代码行为。
+
+
+## V0.3.9 — PR #39 姿势/关键点连续性审核（2026-12-15）
+
+- PR #39 已 squash 合并至 main；merge commit：`b0711e3a3e6732362bc821a8c2228f2efa7d14fd`。
+- PR-head CI run `49482906787` 四项全部成功：Ubuntu Python 3.10：285 passed / 1 skipped；Ubuntu Python 3.12：285 passed / 1 skipped；Windows Python 3.10：286 passed；Windows Python 3.12：286 passed。
+- 实现为外部关键点 sidecar 的只读审核：逐帧 sidecar 绑定帧 SHA-256，校验 schema/provider/model、归一化坐标与置信度、输入大小及关键点数量；识别相邻帧位移突变和三帧中点偏差，写入去重的人审队列。
+- 不含内置姿势推理，不声称图像语义识别；真实姿态模型/标注导出兼容性、真实动画素材阈值校准、快速运动/遮挡/镜头变化误报评估仍需手工验收。
+- 合并后 main push CI run `49483722296` 在文档同步前已创建，初始状态 queued；需以文档同步提交对应的最新 main push workflow 为准确认。
