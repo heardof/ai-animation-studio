@@ -732,3 +732,28 @@
 - [x] 新增 LLM request helper 集成测试，校验 endpoint、timeout、Authorization 和返回内容；新增 redirect handler fail-closed 测试。
 - [ ] PR #11 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 四格 CI 全部成功后方可合并。
 - [ ] 真实 LLM endpoint 及受控 HTTP redirect integration 仍未执行；CI 使用 fake response。
+
+
+## V0.2.7 已批准 AI 中间帧接入 FrameOps / OpenToonz — feature branch
+
+### 本轮实现
+- [x] 新增 studio/inbetween_bridge.py：只允许 in-between job 覆盖 Shot 当前完整帧范围，且 job 状态为 APPROVED、每个中间帧 checkpoint 均为 APPROVED 后创建导出批次。
+- [x] 从现有 Shot frames 表建立只读 FrameBatch 快照，包含两端关键帧和全部已批准中间帧；不复制、移动、覆盖或重复登记原始帧/资产。
+- [x] 快照 manifest 记录 AI job、prompt、Provider/model、请求 ID、源关键帧 SHA-256、每帧输出 SHA-256、metadata sidecar SHA-256 和 asset provenance。
+- [x] 自动为快照创建 FrameOps verification job；FrameOps 对 manifest 内全部源图做项目路径约束、SHA-256 和尺寸核验。
+- [x] OpenToonz package 创建与 verify 均要求 FrameOps COMPLETED 且每个 checkpoint VERIFIED；Package manifest 保留 batch origin、FrameOps job ID 和逐帧 AI provenance。
+- [x] AI 快照指纹绑定 in-between job ID，防止不同生成任务因帧像素哈希相同而混用 provenance。
+- [x] AI 快照的 frame-batch-rollback 只归档 manifest/contact sheet/preview，不删除 Shot frames、FRAME assets、asset_versions 或原始图像。
+- [x] CLI 新增 inbetween-batch-create；复用既有 frame-ops-run、opentoonz-package-frames 和 opentoonz-package-verify。
+- [x] OpenToonz 输出格式限制提前检查；拒绝 WebP 快照，避免创建一个稍后不能 staging 的批次。
+- [x] 新增端到端回归测试：AI frame approve → snapshot → FrameOps verify → OpenToonz package + provenance verify → safe snapshot archive。
+- [x] 重复导出同一 job 时复用既有 FrameBatch 和 FrameOps job，不创建重复 verification tasks。
+- [x] Package commit transaction 内再次读取 job/checkpoint 状态，并重新校验 AI 输出文件、sidecar、Shot frame、FRAME asset notes 和版本 1 hash/path。
+
+### 尚未完成与验收边界
+- [ ] 本分支 CI 必须通过 Ubuntu/Windows × Python 3.10/3.12；不添加 macOS CI。
+- [ ] 目前导出要求 AI job 覆盖当前整个 Shot 帧范围；局部片段导出和 Shot range 独立版本化后续再做。
+- [ ] OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放仍需用户实机验收；代码只生成 +extras 包和 mapping plan，不写 .tnz。
+- [ ] 真实图像模型调用与画质/动作连续性验收仍未完成；本轮 FrameOps/Package 测试使用 Fake Provider 输出合成图像。
+- [ ] 当前 provenance 是 job、prompt、Provider、model、request id 和 hash；通用提示词版本管理、费用追踪、种子记录和模型服务的签名证据仍未实现。
+- [ ] GUI 逐帧审核、批量批准、拒绝帧重绘、可编辑图层与 Krita 原生文件集成仍待开发。
