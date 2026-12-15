@@ -16,11 +16,11 @@ from .reference_assets import add_reference_asset, list_reference_assets, set_re
 from .shot_references import bind_shot_reference, unbind_shot_reference, set_primary_shot_reference, get_shot_references, build_shot_reference_manifest
 from .image_inspection import inspect_images, validate_images
 from .continuity import audit_shot_continuity
-from .quality_review import create_quality_review, list_quality_reviews, review_quality_finding, quality_review_history
+from .quality_review import create_quality_review, create_visual_quality_review, list_quality_reviews, review_quality_finding, quality_review_history
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.5")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.6")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
@@ -108,6 +108,9 @@ def build_parser():
     qrc.add_argument("--flicker-threshold",type=float,default=0.20)
     qrc.add_argument("--color-drift-threshold",type=float,default=0.18)
     qrc.add_argument("--local-flicker-threshold",type=float,default=0.22)
+    qrviz=sub.add_parser("quality-review-visual-create",help="Create human-review candidates by comparing Shot frames with approved character/prop/style references")
+    qrviz.add_argument("shot_id"); qrviz.add_argument("--threshold",type=float,default=0.22)
+    qrviz.add_argument("--max-frames",type=int,default=500)
     qrl=sub.add_parser("quality-review-list",help="List persistent animation quality review findings")
     qrl.add_argument("--shot-id"); qrl.add_argument("--status",choices=["OPEN","ACCEPTED","REJECTED","RESOLVED","WAIVED"])
     qrv=sub.add_parser("quality-review-decide",help="Record a human decision for an OPEN finding")
@@ -266,6 +269,7 @@ def main(argv=None):
         out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold,args.color_drift_threshold,args.local_flicker_threshold)
     elif cmd=="quality-review-create":
         out=create_quality_review(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold,args.color_drift_threshold,args.local_flicker_threshold)
+    elif cmd=="quality-review-visual-create": out=create_visual_quality_review(s,args.shot_id,args.threshold,args.max_frames)
     elif cmd=="quality-review-list":
         out=list_quality_reviews(s,args.shot_id,args.status)
     elif cmd=="quality-review-decide":
