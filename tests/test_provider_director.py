@@ -39,3 +39,54 @@ def test_director_stops_when_project_paused(tmp_path, monkeypatch):
     s.set_project_status(project["id"], "PAUSED")
     monkeypatch.setattr(director_module, "build_provider", lambda cfg: FakeProvider())
     with pytest.raises(PermissionError): DirectorRunner(s).run(project["id"], "test")
+
+
+
+def test_openai_compatible_provider_uses_authenticated_redirect_guard(monkeypatch):
+    import json
+
+    monkeypatch.setenv("TEST_LLM_KEY", "not-a-real-secret")
+    seen = {}
+
+    class FakeResponse:
+        headers = {"x-request-id": "llm-request-123"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, size=-1):
+            return json.dumps({
+                "choices": [{"message": {"content": "  generated response  "}}]
+            }).encode("utf-8")
+
+    def fake_open(request, timeout):
+        seen["url"] = request.full_url
+        seen["timeout"] = timeout
+        seen["authorization"] = request.get_header("Authorization")
+        return FakeResponse()
+
+    monkeypatch.setattr("studio.providers._open_llm_provider_request", fake_open)
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY", timeout=23
+    )
+
+    assert provider.generate([{"role": "user", "content": "hello"}]) == "generated response"
+    assert seen == {
+        "url": "https://llm.example/v1/chat/completions",
+        "timeout": 23,
+        "authorization": "Bearer not-a-real-secret",
+    }
+
+
+def test_llm_provider_redirect_handler_rejects_redirect():
+    from studio.providers import _NoProviderRedirectHandler
+
+    handler = _NoProviderRedirectHandler()
+    with pytest.raises(ProviderError, match="Authenticated Provider API redirects are disabled"):
+        handler.redirect_request(
+            None, None, 307, "Temporary Redirect", {},
+            "https://attacker.example/collect",
+        )
