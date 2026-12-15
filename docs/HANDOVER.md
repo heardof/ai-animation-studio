@@ -9,7 +9,9 @@
 - [x] 超阈值差异转为持久化人工审核 finding，记录 reference ID/version/hash、provider/version、距离和阈值；支持重复检测去重。
 - [x] 新增 CLI：quality-review-visual-create SHOT_ID [--threshold 0.22] [--max-frames 500]。
 - [x] 新增自动化测试文件 tests/test_visual_descriptors.py，覆盖检测、相同图排除、审核队列去重、参考篡改阻断、阈值/帧数验证和 CLI 参数。
-- [ ] 尚未执行本分支完整测试；需要 CI Ubuntu/Windows × Python 3.10/3.12 全绿后才能合并。
+- [x] 初始 PR-head run 49472299833 四格 CI 全部成功：Ubuntu Python 3.10/3.12 各 237 passed、1 skipped；Windows Python 3.10/3.12 各 238 passed。
+- [x] 修复初始测试发现的 Pillow Image.getdata 弃用警告，并增加 reference 路径中间目录符号链接防护、可插拔 provider 与非法向量测试。
+- [ ] 最新代码/文档提交尚需重新通过 Ubuntu/Windows × Python 3.10/3.12 四格 CI，之后才可合并。
 - [ ] 当前描述器仅为颜色/粗布局启发式，不能声称角色语义、服装语义、姿势或道具类别识别。
 - [ ] 后续接入真实 embedding provider（可选本地/远端），需独立实现超时、响应大小限制、错误脱敏、模型/版本来源和离线 mock 测试。
 - [ ] 真实动画素材阈值校准：同一角色跨动作/光照/镜头/裁切，以及不同角色但相似配色；误报漏报需要人工记录。
