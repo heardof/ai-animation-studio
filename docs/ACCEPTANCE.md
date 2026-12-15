@@ -227,3 +227,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] PR #3 squash-merged into main: 91641cf186213ea1852849423574f1c4a0bc22bb.
 - [x] CI run 49425536946 passed Ubuntu/Windows × Python 3.10/3.12.
 - [ ] Production-scale FPS benchmarks, physical disk exhaustion, network filesystem locks, manual Windows/Linux CLI and real OpenToonz scene playback/write acceptance remain open.
+
+
+## V0.2.4 OpenToonz raster import package — CI pending
+- [x] Additive database package registry with lifecycle/audit metadata.
+- [x] Safe +extras numbered image staging and SHA-256/dimension verification.
+- [x] Project/scene boundary, batch/frame/asset identity, contiguous numbering and same-format/size validation.
+- [x] Package manifest, Xsheet mapping plan and user import instructions generated.
+- [x] Manifest/mapping/frame files integrity checks before verify/mark/rollback.
+- [x] Explicit user confirmation required for imported/detached/unused archive states.
+- [x] Package archive preserves files; generic frame batch rollback blocked while a READY or IMPORTED package references the source batch.
+- [x] Failure cleanup / atomic DB registration and regression tests added.
+- [ ] Latest Ubuntu/Windows × Python 3.10/3.12 CI must pass.
+- [ ] Real OpenToonz GUI load, Xsheet exposure, save/reopen and playback acceptance remains open; this feature does not modify .tnz.
