@@ -508,3 +508,13 @@
 - Coverage includes SHA-256 verification of both revisions, deterministic added/removed/changed reference reporting, field-level before/after values, invalid/missing revision handling and CLI parsing.
 - Main push run `49493832950` for the preceding main documentation commit completed successfully in all four matrix jobs. The post-merge commit requires separate CI confirmation.
 - Representative real-project output readability remains manual acceptance; no restore/rollback or Shot/profile mutation is implemented.
+
+
+## V0.4.4 — continuity profile revision restore (implementation)
+
+- Added an atomic restore operation for a SHA-256-verified historical profile snapshot.
+- Restore requires each historical asset to still exist in the same project, remain APPROVED, and exactly match the historical version and SHA-256. Stale, archived, draft, missing, or cross-project references reject the entire operation.
+- Successful restore replaces only the profile metadata and reference set, then appends a new immutable revision with reason restored_from_revision:N and an audit event. It never rewrites prior revisions or restores asset files / Shot bindings.
+- CLI: continuity-profile-restore PROFILE_ID REVISION.
+- Added tests for restore success, append-only history, integrity retention, stale-asset atomic rejection and CLI parsing.
+- PR CI is pending; no test pass is claimed until the Ubuntu/Windows × Python 3.10/3.12 matrix completes.

@@ -151,6 +151,116 @@ def diff_continuity_profile_revisions(studio, profile_id, from_revision, to_revi
     }
 
 
+
+def restore_continuity_profile_revision(studio, profile_id, revision):
+    """Restore a verified revision as a new current state; never rewrite history.
+
+    Restore is all-or-nothing. Every referenced asset must still exist in the
+    same project, remain APPROVED, and match the version/hash captured by the
+    selected revision. This prevents silently substituting a newer asset file.
+    """
+    verified = get_continuity_profile_revision(studio, profile_id, revision)
+    snapshot = verified["snapshot"]
+    if snapshot.get("profile_id") != profile_id:
+        raise ContinuityProfileError("Revision snapshot profile does not match")
+    references = snapshot.get("references")
+    if not isinstance(references, list):
+        raise ContinuityProfileError("Revision snapshot references are invalid")
+    profile_row = _profile(studio, profile_id)
+    if snapshot.get("project_id") != profile_row["project_id"]:
+        raise ContinuityProfileError("Revision snapshot project does not match")
+
+    seen_assets, primary_by_usage, normalized = set(), set(), []
+    for item in references:
+        if not isinstance(item, dict):
+            raise ContinuityProfileError("Revision contains an invalid reference entry")
+        asset_id = item.get("reference_asset_id")
+        usage, category = item.get("usage"), item.get("category")
+        primary, weight, notes = item.get("is_primary"), item.get("weight"), item.get("notes")
+        if not isinstance(asset_id, str) or not asset_id or asset_id in seen_assets:
+            raise ContinuityProfileError("Revision contains a missing or duplicate asset ID")
+        seen_assets.add(asset_id)
+        if usage not in USAGE_CATEGORY or USAGE_CATEGORY[usage] != category:
+            raise ContinuityProfileError("Revision contains an invalid reference usage/category")
+        if not isinstance(primary, bool):
+            raise ContinuityProfileError("Revision contains an invalid primary flag")
+        if isinstance(weight, bool) or not isinstance(weight, int) or not 1 <= weight <= 100:
+            raise ContinuityProfileError("Revision contains an invalid reference weight")
+        if not isinstance(notes, str) or len(notes) > 1000:
+            raise ContinuityProfileError("Revision contains invalid reference notes")
+        if primary:
+            if usage in primary_by_usage:
+                raise ContinuityProfileError("Revision contains multiple primary references for one usage")
+            primary_by_usage.add(usage)
+        normalized.append(item)
+
+    timestamp = now()
+    try:
+        with studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            current = con.execute(
+                "SELECT * FROM continuity_profiles WHERE id=?", (profile_id,)
+            ).fetchone()
+            if not current or current["project_id"] != snapshot["project_id"]:
+                raise ContinuityProfileError("Continuity profile changed or no longer exists")
+            for item in normalized:
+                asset = con.execute(
+                    "SELECT project_id,category,status,version,sha256 FROM reference_assets WHERE id=?",
+                    (item["reference_asset_id"],),
+                ).fetchone()
+                if not asset:
+                    raise ContinuityProfileError(
+                        "Cannot restore: reference asset is missing: " + item["reference_asset_id"]
+                    )
+                if asset["project_id"] != current["project_id"]:
+                    raise ContinuityProfileError("Cannot restore a reference from another project")
+                if asset["category"] != item["category"]:
+                    raise ContinuityProfileError("Cannot restore: reference asset category changed")
+                if asset["status"] != "APPROVED" or item.get("status") != "APPROVED":
+                    raise ContinuityProfileError(
+                        "Cannot restore: every historical reference must still be APPROVED"
+                    )
+                if asset["version"] != item.get("version") or asset["sha256"] != item.get("sha256"):
+                    raise ContinuityProfileError(
+                        "Cannot restore: reference asset version/hash no longer matches revision"
+                    )
+            con.execute(
+                "UPDATE continuity_profiles SET name=?,description=?,updated_at=? WHERE id=?",
+                (snapshot.get("name"), snapshot.get("description", ""), timestamp, profile_id),
+            )
+            con.execute("DELETE FROM continuity_profile_references WHERE profile_id=?", (profile_id,))
+            for item in normalized:
+                con.execute(
+                    """INSERT INTO continuity_profile_references
+                    (id,profile_id,project_id,reference_asset_id,category,usage,is_primary,
+                     weight,notes,created_at,updated_at)
+                    VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                    (uid("cpref"), profile_id, current["project_id"],
+                     item["reference_asset_id"], item["category"], item["usage"],
+                     int(item["is_primary"]), item["weight"], item["notes"], timestamp, timestamp),
+                )
+            recorded = _record_profile_revision(
+                studio, profile_id, "restored_from_revision:" + str(revision), connection=con
+            )
+    except Exception as exc:
+        if "UNIQUE" in str(exc).upper():
+            raise ContinuityProfileError(
+                "Cannot restore: the historical profile name conflicts with another profile"
+            ) from None
+        raise
+    log_event(
+        studio.db, "ASSET", "user", "continuity_profile_revision_restored",
+        "continuity_profile", profile_id,
+        {"source_revision": revision, "new_revision": recorded["revision"],
+         "reference_count": len(normalized)},
+    )
+    return {
+        "status": "RESTORED", "profile_id": profile_id,
+        "source_revision": revision, "new_revision": recorded["revision"],
+        "snapshot_sha256": recorded["snapshot_sha256"],
+        "reference_count": len(normalized),
+    }
+
 def create_continuity_profile(studio, project_id, name, description=""):
     if not studio.db.one("SELECT id FROM projects WHERE id=?", (project_id,)):
         raise ContinuityProfileError("Project not found")

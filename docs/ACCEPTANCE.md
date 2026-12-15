@@ -767,3 +767,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Pass Ubuntu/Windows × Python 3.10/3.12 CI on the final PR head.
 - [ ] Review output on a representative real project.
 - [ ] No restore, rollback or mutation behavior is included.
+
+
+## V0.4.4 — 连续性参考配置历史版本恢复（待 CI 验收）
+
+- [x] 恢复前验证历史 revision 的 SHA-256。
+- [x] 资产必须仍属于同一项目、状态为 APPROVED，且当前 version/SHA-256 与历史快照完全一致。
+- [x] 在单个数据库事务中恢复 profile 元数据和参考条目；任何校验失败都不改变当前配置。
+- [x] 恢复成功追加新 revision 和审计事件，旧历史记录保持不变。
+- [x] CLI 与自动化测试已添加。
+- [ ] Ubuntu / Windows × Python 3.10 / 3.12 四格 CI 全绿。
+- [ ] 真实项目手工验收；不恢复历史资产文件、不回滚 Shot 绑定。
