@@ -529,3 +529,11 @@
 - [x] 实际归档结构为 frame_batches/archive/<batch_id>/<frame>，实现路径正确，原测试断言少算一层目录。
 - [x] 已将断言修正为检查 parent.parent.name == archive，不改变归档实现和文件布局。
 - [ ] 修正提交后的新 PR HEAD 必须重新跑完整 Ubuntu/Windows × Python 3.10/3.12；旧 run 的失败保留为历史，不以新断言修改直接宣称通过。
+
+
+### FPS 转换 CI 第二轮结果与 Windows 性能门槛校准 — 2026-12-15
+- [x] PR run 49424936129：Ubuntu/Python 3.10、Ubuntu/Python 3.12、Windows/Python 3.12 三个矩阵单元成功。
+- [x] Windows/Python 3.10 的全量功能断言均通过；唯一失败为已有 500 帧 synthetic baseline 的 30 秒耗时门槛，Windows 实测 36.4 秒，峰值内存/帧数/作业完成状态均通过。
+- [x] 将 500 帧 CI 性能回归上限区分平台：Ubuntu 30 秒，Windows 60 秒；两者仍保留 128 MiB 峰值内存门槛和 500 帧完整验证断言。
+- [x] 测试注释明确该阈值是 tracemalloc + CI runner 条件下的回归上限，不是生产分辨率吞吐承诺。
+- [ ] 最新提交需重新通过 Ubuntu/Windows × Python 3.10/3.12 四格 CI；run 49424936129 的 Windows 3.10 失败仍保留为历史证据。
