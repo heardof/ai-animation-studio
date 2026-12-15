@@ -90,3 +90,127 @@ def test_llm_provider_redirect_handler_rejects_redirect():
             None, None, 307, "Temporary Redirect", {},
             "https://attacker.example/collect",
         )
+
+
+
+def test_llm_provider_rejects_oversized_response(monkeypatch):
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+
+    class OversizedResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, size=-1):
+            assert size == 4 * 1024 * 1024 + 1
+            return b"x" * size
+
+    monkeypatch.setattr(
+        "studio.providers._open_llm_provider_request",
+        lambda request, timeout: OversizedResponse(),
+    )
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY"
+    )
+    with pytest.raises(ProviderError, match="4 MiB"):
+        provider.generate([{"role": "user", "content": "hello"}])
+
+
+@pytest.mark.parametrize("timeout", [0, -1, 601, float("inf"), float("nan"), True, "30"])
+def test_llm_provider_rejects_invalid_timeout(monkeypatch, timeout):
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY", timeout=timeout
+    )
+    with pytest.raises(ProviderError, match="timeout_seconds"):
+        provider.generate([{"role": "user", "content": "hello"}])
+
+
+def test_build_provider_rejects_invalid_timeout():
+    with pytest.raises(ProviderError, match="timeout_seconds"):
+        build_provider({
+            "llm": {
+                "provider": "openai-compatible",
+                "base_url": "https://llm.example/v1",
+                "model": "test-model",
+                "timeout_seconds": 0,
+            }
+        })
+
+
+def test_llm_provider_sanitizes_http_error_body(monkeypatch):
+    import io
+    import urllib.error
+
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+    error = urllib.error.HTTPError(
+        "https://llm.example/v1/chat/completions",
+        500,
+        "Internal Server Error",
+        {"x-request-id": "request-123"},
+        io.BytesIO(b'{"secret":"do-not-log"}'),
+    )
+
+    def fail_request(request, timeout):
+        raise error
+
+    monkeypatch.setattr(
+        "studio.providers._open_llm_provider_request", fail_request
+    )
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY"
+    )
+    with pytest.raises(ProviderError) as caught:
+        provider.generate([{"role": "user", "content": "hello"}])
+    assert str(caught.value) == "Provider returned HTTP 500 (request id: request-123)"
+    assert "do-not-log" not in str(caught.value)
+    assert "llm.example" not in str(caught.value)
+
+
+def test_llm_provider_rejects_invalid_response_structure(monkeypatch):
+    import json
+
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, size=-1):
+            return json.dumps({"choices": []}).encode("utf-8")
+
+    monkeypatch.setattr(
+        "studio.providers._open_llm_provider_request",
+        lambda request, timeout: FakeResponse(),
+    )
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY"
+    )
+    with pytest.raises(ProviderError, match="non-empty choices array"):
+        provider.generate([{"role": "user", "content": "hello"}])
+
+
+def test_llm_provider_sanitizes_connection_errors(monkeypatch):
+    import urllib.error
+
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+
+    def fail_request(request, timeout):
+        raise urllib.error.URLError("https://user:password@private-host/secret")
+
+    monkeypatch.setattr(
+        "studio.providers._open_llm_provider_request", fail_request
+    )
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY"
+    )
+    with pytest.raises(ProviderError) as caught:
+        provider.generate([{"role": "user", "content": "hello"}])
+    assert str(caught.value) == "Provider connection failed"
+    assert "password" not in str(caught.value)
+    assert "private-host" not in str(caught.value)
