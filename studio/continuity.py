@@ -17,7 +17,8 @@ class ContinuityAuditError(ValueError):
     pass
 
 
-def _validate_thresholds(duplicate_distance: int, abrupt_threshold: float):
+def _validate_thresholds(duplicate_distance: int, abrupt_threshold: float,
+                        flicker_threshold: float):
     if isinstance(duplicate_distance, bool) or not isinstance(duplicate_distance, int):
         raise ContinuityAuditError("duplicate_distance must be an integer from 0 to 16")
     if not 0 <= duplicate_distance <= 16:
@@ -27,7 +28,12 @@ def _validate_thresholds(duplicate_distance: int, abrupt_threshold: float):
             or not math.isfinite(abrupt_threshold)
             or not 0.05 <= abrupt_threshold <= 1.0):
         raise ContinuityAuditError("abrupt_threshold must be between 0.05 and 1.0")
-    return duplicate_distance, float(abrupt_threshold)
+    if (isinstance(flicker_threshold, bool)
+            or not isinstance(flicker_threshold, (int, float))
+            or not math.isfinite(flicker_threshold)
+            or not 0.05 <= flicker_threshold <= 0.80):
+        raise ContinuityAuditError("flicker_threshold must be between 0.05 and 0.80")
+    return duplicate_distance, float(abrupt_threshold), float(flicker_threshold)
 
 
 def _dct_hash(gray_values):
@@ -103,9 +109,10 @@ def _hamming_distance(left: int, right: int) -> int:
 
 
 def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
-                          abrupt_threshold: float = 0.40) -> dict:
-    duplicate_distance, abrupt_threshold = _validate_thresholds(
-        duplicate_distance, abrupt_threshold
+                          abrupt_threshold: float = 0.40,
+                          flicker_threshold: float = 0.20) -> dict:
+    duplicate_distance, abrupt_threshold, flicker_threshold = _validate_thresholds(
+        duplicate_distance, abrupt_threshold, flicker_threshold
     )
     shot = studio.db.one("SELECT * FROM shots WHERE id=?", (shot_id,))
     if not shot:
@@ -131,6 +138,7 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
             "height": height,
             "registered_dimensions": [int(row["width"]), int(row["height"])],
             "dimension_mismatch": mismatch,
+            "mean_luminance": round(sum(values) / (len(values) * 255.0), 6),
             "_pixels": values,
             "_phash": phash,
         })
@@ -157,6 +165,28 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
 
     duplicates = [pair for pair in pairs if pair["duplicate_candidate"]]
     abrupt = [pair for pair in pairs if pair["abrupt_change_candidate"]]
+    flicker = []
+    for previous, current, following in zip(inspected, inspected[1:], inspected[2:]):
+        if (current["frame_no"] - previous["frame_no"] != 1
+                or following["frame_no"] - current["frame_no"] != 1):
+            continue
+        before = previous["mean_luminance"]
+        center = current["mean_luminance"]
+        after = following["mean_luminance"]
+        neighbor_delta = abs(before - after)
+        spike = abs(center - ((before + after) / 2.0))
+        if neighbor_delta <= flicker_threshold * 0.5 and spike >= flicker_threshold:
+            flicker.append({
+                "from_frame": previous["frame_no"],
+                "frame_no": current["frame_no"],
+                "to_frame": following["frame_no"],
+                "mean_luminance_before": before,
+                "mean_luminance_center": center,
+                "mean_luminance_after": after,
+                "isolated_luminance_spike": round(spike, 6),
+                "neighbor_luminance_delta": round(neighbor_delta, 6),
+            })
+
     mismatches = [frame["frame_no"] for frame in inspected if frame["dimension_mismatch"]]
     unexpected = [number for number in sorted(registered)
                   if number < shot["frame_start"] or number > shot["frame_end"]]
@@ -174,6 +204,8 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
         flags.append("POSSIBLE_DUPLICATE_FRAMES")
     if abrupt:
         flags.append("POSSIBLE_ABRUPT_VISUAL_CHANGES")
+    if flicker:
+        flags.append("POSSIBLE_TEMPORAL_LUMINANCE_FLICKER")
     return {
         "shot_id": shot_id,
         "frame_range": [shot["frame_start"], shot["frame_end"]],
@@ -182,12 +214,14 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
         "thresholds": {
             "duplicate_phash_distance_max": duplicate_distance,
             "abrupt_normalized_pixel_mae_min": abrupt_threshold,
+            "isolated_luminance_spike_min": flicker_threshold,
         },
         "missing_frame_numbers": missing,
         "dimension_mismatch_frames": mismatches,
         "unexpected_frame_numbers": unexpected,
         "duplicate_candidates": duplicates,
         "abrupt_change_candidates": abrupt,
+        "flicker_candidates": flicker,
         "frame_details": inspected,
         "flags": flags,
         "status": "REVIEW_REQUIRED" if flags else "NO_AUTOMATED_FLAGS",
@@ -195,6 +229,7 @@ def audit_shot_continuity(studio, shot_id: str, duplicate_distance: int = 2,
         "limitations": [
             "Pixel similarity is not semantic understanding of characters, poses, motion or story.",
             "Intentional cuts, flashes, fast movement and similar backgrounds can create false positives or false negatives.",
+            "Temporal luminance-spike detection is a sampled grayscale heuristic; it cannot distinguish intentional flashes from unwanted flicker or detect all forms of color/exposure instability.",
             "Thresholds must be calibrated against the project's actual animation style.",
         ],
     }
