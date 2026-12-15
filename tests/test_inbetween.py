@@ -257,3 +257,27 @@ def test_keyframe_changed_during_provider_call_blocks_and_discards_output(tmp_pa
     assert result["frames"][0]["status"] == "PENDING"
     assert provider.calls
     assert list(Path(result["job"]["output_dir"]).glob("frame_*")) == []
+
+
+def test_retry_preserves_pending_cancellation_after_runner_crash(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+    provider = FakeImageProvider()
+    patch_provider(monkeypatch, provider)
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
+    job_id = job["job"]["id"]
+
+    with studio.db.connect() as con:
+        con.execute(
+            "UPDATE inbetween_jobs SET status='RUNNING',cancel_requested=1 WHERE id=?",
+            (job_id,),
+        )
+        con.execute(
+            "UPDATE inbetween_job_frames SET status='RUNNING' WHERE job_id=? AND frame_no=2",
+            (job_id,),
+        )
+
+    result = retry_inbetween_job(studio, job_id, frame_no=2)
+    assert result["job"]["status"] == "CANCELLED"
+    assert result["job"]["cancel_requested"] == 1
+    assert result["frames"][0]["status"] == "CANCELLED"
+    assert provider.calls == []
