@@ -43,6 +43,8 @@ def _record_profile_revision(studio, profile_id, reason, connection=None):
                 (profile_id,),
             ).fetchall()
         ]
+        for reference in references:
+            reference["is_primary"] = bool(reference["is_primary"])
         snapshot = {
             "profile_id": profile_id,
             "project_id": profile["project_id"],
