@@ -1143,3 +1143,15 @@
 - [x] PR-head CI run `49494796968`：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
 - [x] 合并前 main 文档提交 `5edbfb0a232d77cd2998fe589ff38a0432fb587f` 的 push CI run `49493832950` 四项全部成功。
 - [ ] 确认本次合并后的最新 main push workflow 四项全绿；真实项目 diff 可读性仍需手工验收。
+
+
+## V0.4.4 — 连续性参考配置历史版本恢复（实现中）
+
+- [x] 新增 restore_continuity_profile_revision：仅接受通过 SHA-256 校验的历史快照。
+- [x] 恢复采用单一 SQLite 写事务：检查项目归属、资产仍为 APPROVED、资产版本与 SHA-256 与历史快照完全一致，再替换 profile 名称/描述和参考集合。
+- [x] 恢复不会覆盖或删除历史 revision；成功后追加 restored_from_revision:N 新 revision，并写审计事件。
+- [x] 失败时整体回滚；缺失资产、跨项目资产、已归档/未审批资产、资产版本或哈希变化、重复主参考均拒绝恢复。
+- [x] CLI：continuity-profile-restore PROFILE_ID REVISION。
+- [x] 新增测试覆盖成功恢复、追加历史记录、旧 revision 保持可读、资产版本/审批失效时原子拒绝，以及 CLI 参数。
+- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 四项全绿后合并。
+- [ ] 真实项目手工验证历史配置回放与审批流程；该功能不恢复历史资产文件本身，也不回滚 Shot 绑定。
