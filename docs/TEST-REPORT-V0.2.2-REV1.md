@@ -296,3 +296,7 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Windows/Python 3.12: 88 passed.
 - Post-merge main run 49430022643 was still running at the time this record was written; it must complete to provide main-push verification.
 - Real OpenToonz GUI load/exposure/save/reopen/playback acceptance remains manual; no .tnz file writes are made by this bridge.
+
+## V0.2.4 post-merge main CI
+- Main HEAD `2d2376f127ac197aae1204fd58064186849fdc2b`, run `49430154846`: all four Ubuntu/Windows × Python 3.10/3.12 jobs succeeded after PR #4 merge.
+- Real OpenToonz GUI acceptance is still separate and not represented by these automated tests.
