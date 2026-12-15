@@ -20,7 +20,7 @@ from .quality_review import create_quality_review, list_quality_reviews, review_
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.3")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.4")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
