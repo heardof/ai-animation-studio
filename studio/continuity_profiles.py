@@ -181,7 +181,8 @@ def apply_continuity_profile(studio, profile_id, shot_id, replace_primary=False)
         (profile_id,),
     )
     result = {"profile_id": profile_id, "shot_id": shot_id, "added": [],
-              "already_bound": [], "unavailable": [], "primary_conflicts": []}
+              "promoted": [], "already_bound": [], "unavailable": [],
+              "primary_conflicts": []}
     with studio.db.connect() as con:
         con.execute("BEGIN IMMEDIATE")
         current_shot = con.execute("SELECT project_id FROM shots WHERE id=?", (shot_id,)).fetchone()
@@ -199,11 +200,22 @@ def apply_continuity_profile(studio, profile_id, shot_id, replace_primary=False)
                 result["unavailable"].append(entry["reference_asset_id"])
                 continue
             existing = con.execute(
-                "SELECT id FROM shot_reference_assets WHERE shot_id=? AND reference_asset_id=?",
+                "SELECT id,is_primary FROM shot_reference_assets WHERE shot_id=? AND reference_asset_id=?",
                 (shot_id, entry["reference_asset_id"]),
             ).fetchone()
             if existing:
-                result["already_bound"].append(entry["reference_asset_id"])
+                if entry["is_primary"] and replace_primary and not existing["is_primary"]:
+                    con.execute(
+                        "UPDATE shot_reference_assets SET is_primary=0,updated_at=? WHERE shot_id=? AND usage=? AND is_primary=1",
+                        (now(), shot_id, entry["usage"]),
+                    )
+                    con.execute(
+                        "UPDATE shot_reference_assets SET is_primary=1,updated_at=? WHERE id=?",
+                        (now(), existing["id"]),
+                    )
+                    result["promoted"].append(entry["reference_asset_id"])
+                else:
+                    result["already_bound"].append(entry["reference_asset_id"])
                 continue
             primary = bool(entry["is_primary"])
             if primary:
@@ -236,6 +248,7 @@ def apply_continuity_profile(studio, profile_id, shot_id, replace_primary=False)
     log_event(studio.db, "ASSET", "user", "continuity_profile_applied",
               "continuity_profile", profile_id,
               {"shot_id": shot_id, "added": result["added"],
+               "promoted": result["promoted"],
                "already_bound": result["already_bound"],
                "unavailable": result["unavailable"],
                "replace_primary": replace_primary})
