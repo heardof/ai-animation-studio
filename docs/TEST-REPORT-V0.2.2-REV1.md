@@ -218,3 +218,9 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Added tests for strategy constraints/sampling, execution, rollback, DB registration fault injection, active-job blocking, file tamper detection and keep-frame-numbers behavior.
 - **Status:** code and test additions committed; current branch CI has not yet run to completion. No CI pass is claimed.
 - **Limit:** FPS resampling retimes existing drawings only. AI in-between generation is not implemented.
+
+
+## CI failure correction — archive path assertion
+- PR run 49424646643 failed in Ubuntu/Python 3.10 and Ubuntu/Python 3.12 at the existing revised-asset rollback test. The implementation stores archived batch files at frame_batches/archive/<batch_id>/<file>; the test incorrectly expected the immediate parent folder itself to be named archive.
+- Corrected the test to assert the archive directory two path levels above the file. No production path behavior was changed.
+- The corrected current-head four-cell matrix must be rerun; the prior failures remain recorded as history.
