@@ -585,3 +585,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Keep detection read-only; no automated frame changes or approval.
 - [ ] PR CI must pass Ubuntu/Windows × Python 3.10/3.12 before merge.
 - [ ] Validate on real animation footage including intentional flashes, camera exposure changes, localized flicker, color-only flicker and fast motion.
+
+
+## V0.3.4 — merged temporal flicker audit
+
+- [x] PR #30 merged at `562c3874f8615e35c6a0546e7605c51cd42d7cd9`.
+- [x] PR-head run `49468043479`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- [x] Three-frame global grayscale luminance-spike candidates include frame triplet and numeric evidence.
+- [x] Configurable `--flicker-threshold`; candidate is recorded in persistent human review queue.
+- [x] Detector remains read-only and makes no approval decision.
+- [ ] Post-merge main push run `49469117480` verification.
+- [ ] Calibrate on real footage, including intentional flashes, localized flicker, color-only instability and exposure changes.
