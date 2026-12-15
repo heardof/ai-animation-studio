@@ -750,3 +750,25 @@ x/y 为相对于画面宽高归一化到 0–1 的坐标；confidence 也必须�
     aianim --root ./workspace quality-review-pose-create SHOT_ID --min-confidence 0.25 --min-common-keypoints 4
 
 限制：每个 sidecar 最大 1 MiB、每帧最多 256 个关键点、帧图最大 100 MiB。缺少 sidecar 的帧会列入 missing_sidecar_frames，不会推测关键点。快速动作、遮挡、镜头切换和有意姿势变化可能触发候选；这不是动作语义理解，也不包含内置姿势估计模型。CI 使用合成 sidecar，不调用真实 pose 服务。
+
+
+## V0.4.0 — 跨镜头连续性参考配置（开发中）
+
+可将一个已配置 Shot 的已批准角色、场景、道具和风格参考捕获为项目级连续性配置，并复用于同项目其他 Shot。配置只保存参考资产关联，不复制或修改原始素材；资产被归档后会显示为不可用，应用时跳过。默认保留目标 Shot 已有主参考；只有显式指定 `--replace-primary` 才会替换/提升主参考。
+
+```bash
+# 从已配置 Shot 捕获一套可复用参考
+aianim --root ./workspace continuity-profile-from-shot SHOT_ID "Main character continuity"
+
+# 查看项目内的配置
+aianim --root ./workspace continuity-profile-list PROJECT_ID
+aianim --root ./workspace continuity-profile-show PROFILE_ID
+
+# 应用到同项目的另一个 Shot；默认不覆盖现有主参考
+aianim --root ./workspace continuity-profile-apply PROFILE_ID TARGET_SHOT_ID
+
+# 明确允许替换配置中对应 usage 的主参考
+aianim --root ./workspace continuity-profile-apply PROFILE_ID TARGET_SHOT_ID --replace-primary
+```
+
+配置仅复用已批准的项目内参考资产；跨项目应用、草稿资产、类别/用途不匹配会被拒绝。应用可重复执行，已绑定项不会重复创建。该功能不推断角色身份，也不自动判断不同镜头中的构图、动作或角色外观是否正确。

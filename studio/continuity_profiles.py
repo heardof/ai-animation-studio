@@ -1,0 +1,257 @@
+"""Project-scoped reusable reference profiles for cross-Shot continuity."""
+from __future__ import annotations
+
+from .shot_references import USAGE_CATEGORY, ShotReferenceError
+from .util import log_event, now, uid
+
+
+class ContinuityProfileError(ValueError):
+    pass
+
+
+def _profile(studio, profile_id):
+    row = studio.db.one("SELECT * FROM continuity_profiles WHERE id=?", (profile_id,))
+    if not row:
+        raise ContinuityProfileError("Continuity profile not found")
+    return row
+
+
+def create_continuity_profile(studio, project_id, name, description=""):
+    if not studio.db.one("SELECT id FROM projects WHERE id=?", (project_id,)):
+        raise ContinuityProfileError("Project not found")
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 160:
+        raise ContinuityProfileError("name must contain 1-160 characters")
+    if not isinstance(description, str) or len(description) > 2000:
+        raise ContinuityProfileError("description must be a string of at most 2000 characters")
+    profile_id, timestamp = uid("cprof"), now()
+    try:
+        with studio.db.connect() as con:
+            con.execute(
+                """INSERT INTO continuity_profiles
+                (id,project_id,name,description,created_at,updated_at)
+                VALUES(?,?,?,?,?,?)""",
+                (profile_id, project_id, name.strip(), description, timestamp, timestamp),
+            )
+    except Exception as exc:
+        if "UNIQUE" in str(exc).upper():
+            raise ContinuityProfileError("A profile with this name already exists in the project") from None
+        raise
+    log_event(studio.db, "ASSET", "user", "continuity_profile_created",
+              "continuity_profile", profile_id, {"project_id": project_id, "name": name.strip()})
+    return get_continuity_profile(studio, profile_id)
+
+
+def create_continuity_profile_from_shot(studio, shot_id, name, description=""):
+    shot = studio.db.one("SELECT * FROM shots WHERE id=?", (shot_id,))
+    if not shot:
+        raise ContinuityProfileError("Shot not found")
+    from .shot_references import get_shot_references
+    refs = get_shot_references(studio, shot_id)["references"]
+    approved = [item for item in refs if item["status"] == "APPROVED"]
+    if not approved:
+        raise ContinuityProfileError("Shot has no approved references to capture")
+    profile = create_continuity_profile(studio, shot["project_id"], name, description)
+    try:
+        for item in approved:
+            add_continuity_profile_reference(
+                studio, profile["id"], item["reference_asset_id"], item["usage"],
+                item["is_primary"], item["weight"], item["notes"],
+            )
+    except Exception:
+        delete_continuity_profile(studio, profile["id"])
+        raise
+    return get_continuity_profile(studio, profile["id"])
+
+
+def add_continuity_profile_reference(studio, profile_id, asset_id, usage=None,
+                                     is_primary=False, weight=100, notes=""):
+    if not isinstance(is_primary, bool):
+        raise ContinuityProfileError("is_primary must be a boolean")
+    if isinstance(weight, bool) or not isinstance(weight, int) or not 1 <= weight <= 100:
+        raise ContinuityProfileError("weight must be an integer from 1 to 100")
+    if not isinstance(notes, str) or len(notes) > 1000:
+        raise ContinuityProfileError("notes must be a string of at most 1000 characters")
+    profile = _profile(studio, profile_id)
+    asset = studio.db.one("SELECT * FROM reference_assets WHERE id=?", (asset_id,))
+    if not asset:
+        raise ContinuityProfileError("Reference asset not found")
+    if asset["project_id"] != profile["project_id"]:
+        raise ContinuityProfileError("Profile and reference asset must belong to the same project")
+    expected = {value: key for key, value in USAGE_CATEGORY.items()}
+    usage = usage or expected.get(asset["category"])
+    if usage not in USAGE_CATEGORY or USAGE_CATEGORY[usage] != asset["category"]:
+        raise ContinuityProfileError("usage does not match the reference asset category")
+    if asset["status"] != "APPROVED":
+        raise PermissionError("Only APPROVED reference assets can be added to a profile")
+    entry_id, timestamp = uid("cpref"), now()
+    try:
+        with studio.db.connect() as con:
+            con.execute(
+                """INSERT INTO continuity_profile_references
+                (id,profile_id,project_id,reference_asset_id,category,usage,is_primary,
+                 weight,notes,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                (entry_id, profile_id, profile["project_id"], asset_id, asset["category"],
+                 usage, int(is_primary), weight, notes, timestamp, timestamp),
+            )
+            con.execute("UPDATE continuity_profiles SET updated_at=? WHERE id=?",
+                        (timestamp, profile_id))
+    except Exception as exc:
+        if "UNIQUE" in str(exc).upper():
+            raise ContinuityProfileError("Reference already exists or primary already set for this usage") from None
+        if "same-project approved asset" in str(exc):
+            raise PermissionError("Only same-project APPROVED references can be profiled") from None
+        raise
+    log_event(studio.db, "ASSET", "user", "continuity_profile_reference_added",
+              "continuity_profile", profile_id,
+              {"reference_asset_id": asset_id, "usage": usage, "is_primary": is_primary})
+    return get_continuity_profile(studio, profile_id)
+
+
+def remove_continuity_profile_reference(studio, profile_id, asset_id):
+    _profile(studio, profile_id)
+    with studio.db.connect() as con:
+        cur = con.execute(
+            "DELETE FROM continuity_profile_references WHERE profile_id=? AND reference_asset_id=?",
+            (profile_id, asset_id),
+        )
+        if not cur.rowcount:
+            raise ContinuityProfileError("Profile reference not found")
+        con.execute("UPDATE continuity_profiles SET updated_at=? WHERE id=?",
+                    (now(), profile_id))
+    log_event(studio.db, "ASSET", "user", "continuity_profile_reference_removed",
+              "continuity_profile", profile_id, {"reference_asset_id": asset_id})
+    return get_continuity_profile(studio, profile_id)
+
+
+def delete_continuity_profile(studio, profile_id):
+    _profile(studio, profile_id)
+    with studio.db.connect() as con:
+        con.execute("DELETE FROM continuity_profiles WHERE id=?", (profile_id,))
+    log_event(studio.db, "ASSET", "user", "continuity_profile_deleted",
+              "continuity_profile", profile_id, {})
+    return {"status": "DELETED", "profile_id": profile_id}
+
+
+def get_continuity_profile(studio, profile_id):
+    profile = _profile(studio, profile_id)
+    entries = studio.db.rows(
+        """SELECT e.id AS entry_id,e.reference_asset_id,e.category,e.usage,e.is_primary,
+                  e.weight,e.notes,e.created_at,a.name,a.description,a.status,a.version,
+                  a.sha256,a.stored_path,a.size_bytes
+           FROM continuity_profile_references e
+           JOIN reference_assets a ON a.id=e.reference_asset_id
+           WHERE e.profile_id=? ORDER BY e.usage,e.is_primary DESC,e.weight DESC,a.name""",
+        (profile_id,),
+    )
+    for entry in entries:
+        entry["is_primary"] = bool(entry["is_primary"])
+        entry["currently_usable"] = entry["status"] == "APPROVED"
+    return {**profile, "references": entries, "reference_count": len(entries),
+            "approved_reference_count": sum(1 for x in entries if x["currently_usable"])}
+
+
+def list_continuity_profiles(studio, project_id):
+    if not studio.db.one("SELECT id FROM projects WHERE id=?", (project_id,)):
+        raise ContinuityProfileError("Project not found")
+    rows = studio.db.rows(
+        """SELECT p.*,(SELECT COUNT(*) FROM continuity_profile_references e
+                         WHERE e.profile_id=p.id) AS reference_count
+           FROM continuity_profiles p WHERE p.project_id=? ORDER BY p.name,p.id""",
+        (project_id,),
+    )
+    return rows
+
+
+def apply_continuity_profile(studio, profile_id, shot_id, replace_primary=False):
+    if not isinstance(replace_primary, bool):
+        raise ContinuityProfileError("replace_primary must be a boolean")
+    profile = _profile(studio, profile_id)
+    shot = studio.db.one("SELECT * FROM shots WHERE id=?", (shot_id,))
+    if not shot:
+        raise ContinuityProfileError("Shot not found")
+    if shot["project_id"] != profile["project_id"]:
+        raise ContinuityProfileError("Profile and Shot must belong to the same project")
+    entries = studio.db.rows(
+        """SELECT e.*,a.status AS asset_status,a.version AS asset_version,
+                  a.sha256 AS asset_sha256,a.stored_path AS asset_path
+           FROM continuity_profile_references e
+           JOIN reference_assets a ON a.id=e.reference_asset_id
+           WHERE e.profile_id=? ORDER BY e.usage,e.is_primary DESC,e.weight DESC,e.reference_asset_id""",
+        (profile_id,),
+    )
+    result = {"profile_id": profile_id, "shot_id": shot_id, "added": [],
+              "promoted": [], "already_bound": [], "unavailable": [],
+              "primary_conflicts": []}
+    with studio.db.connect() as con:
+        con.execute("BEGIN IMMEDIATE")
+        current_shot = con.execute("SELECT project_id FROM shots WHERE id=?", (shot_id,)).fetchone()
+        current_profile = con.execute(
+            "SELECT project_id FROM continuity_profiles WHERE id=?", (profile_id,)
+        ).fetchone()
+        if not current_shot or not current_profile or current_shot["project_id"] != current_profile["project_id"]:
+            raise ContinuityProfileError("Profile/Shot relationship changed; retry")
+        for entry in entries:
+            asset = con.execute(
+                "SELECT status,project_id,category FROM reference_assets WHERE id=?",
+                (entry["reference_asset_id"],),
+            ).fetchone()
+            if not asset or asset["status"] != "APPROVED" or asset["project_id"] != profile["project_id"]:
+                result["unavailable"].append(entry["reference_asset_id"])
+                continue
+            existing = con.execute(
+                "SELECT id,is_primary FROM shot_reference_assets WHERE shot_id=? AND reference_asset_id=?",
+                (shot_id, entry["reference_asset_id"]),
+            ).fetchone()
+            if existing:
+                if entry["is_primary"] and replace_primary and not existing["is_primary"]:
+                    con.execute(
+                        "UPDATE shot_reference_assets SET is_primary=0,updated_at=? WHERE shot_id=? AND usage=? AND is_primary=1",
+                        (now(), shot_id, entry["usage"]),
+                    )
+                    con.execute(
+                        "UPDATE shot_reference_assets SET is_primary=1,updated_at=? WHERE id=?",
+                        (now(), existing["id"]),
+                    )
+                    result["promoted"].append(entry["reference_asset_id"])
+                else:
+                    result["already_bound"].append(entry["reference_asset_id"])
+                continue
+            primary = bool(entry["is_primary"])
+            if primary:
+                current_primary = con.execute(
+                    "SELECT reference_asset_id FROM shot_reference_assets WHERE shot_id=? AND usage=? AND is_primary=1",
+                    (shot_id, entry["usage"]),
+                ).fetchone()
+                if current_primary and not replace_primary:
+                    primary = False
+                    result["primary_conflicts"].append({
+                        "usage": entry["usage"],
+                        "kept_reference_asset_id": current_primary["reference_asset_id"],
+                        "added_as_supporting": entry["reference_asset_id"],
+                    })
+                elif current_primary and replace_primary:
+                    con.execute(
+                        "UPDATE shot_reference_assets SET is_primary=0,updated_at=? WHERE shot_id=? AND usage=? AND is_primary=1",
+                        (now(), shot_id, entry["usage"]),
+                    )
+            binding_id, timestamp = uid("sref"), now()
+            con.execute(
+                """INSERT INTO shot_reference_assets
+                (id,shot_id,project_id,reference_asset_id,category,usage,is_primary,weight,
+                 notes,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                (binding_id, shot_id, profile["project_id"], entry["reference_asset_id"],
+                 entry["category"], entry["usage"], int(primary), entry["weight"],
+                 entry["notes"], timestamp, timestamp),
+            )
+            result["added"].append(entry["reference_asset_id"])
+    log_event(studio.db, "ASSET", "user", "continuity_profile_applied",
+              "continuity_profile", profile_id,
+              {"shot_id": shot_id, "added": result["added"],
+               "promoted": result["promoted"],
+               "already_bound": result["already_bound"],
+               "unavailable": result["unavailable"],
+               "replace_primary": replace_primary})
+    result["status"] = "APPLIED"
+    result["reference_count"] = len(result["added"])
+    return result

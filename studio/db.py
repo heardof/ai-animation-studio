@@ -242,6 +242,74 @@ CREATE TRIGGER IF NOT EXISTS inbetween_job_references_no_update
  BEFORE UPDATE ON inbetween_job_references
  BEGIN SELECT RAISE(ABORT, 'in-between reference snapshots are immutable'); END;
 
+CREATE TABLE IF NOT EXISTS continuity_profiles (
+ id TEXT PRIMARY KEY,
+ project_id TEXT NOT NULL REFERENCES projects(id),
+ name TEXT NOT NULL,
+ description TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ UNIQUE(project_id,name)
+);
+CREATE INDEX IF NOT EXISTS idx_continuity_profiles_project
+ ON continuity_profiles(project_id,name);
+CREATE TABLE IF NOT EXISTS continuity_profile_references (
+ id TEXT PRIMARY KEY,
+ profile_id TEXT NOT NULL REFERENCES continuity_profiles(id) ON DELETE CASCADE,
+ project_id TEXT NOT NULL REFERENCES projects(id),
+ reference_asset_id TEXT NOT NULL REFERENCES reference_assets(id),
+ category TEXT NOT NULL CHECK(category IN ('character','scene','prop','style')),
+ usage TEXT NOT NULL CHECK(usage IN ('identity','environment','prop','visual_style')),
+ is_primary INTEGER NOT NULL DEFAULT 0 CHECK(is_primary IN (0,1)),
+ weight INTEGER NOT NULL DEFAULT 100 CHECK(weight BETWEEN 1 AND 100),
+ notes TEXT NOT NULL DEFAULT '',
+ created_at TEXT NOT NULL,
+ updated_at TEXT NOT NULL,
+ UNIQUE(profile_id,reference_asset_id)
+);
+CREATE INDEX IF NOT EXISTS idx_continuity_profile_references_profile
+ ON continuity_profile_references(profile_id,usage,is_primary,weight);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_continuity_profile_primary_usage
+ ON continuity_profile_references(profile_id,usage) WHERE is_primary=1;
+CREATE TRIGGER IF NOT EXISTS continuity_profile_references_validate_insert
+ BEFORE INSERT ON continuity_profile_references
+ BEGIN
+   SELECT CASE WHEN NOT EXISTS (
+     SELECT 1 FROM continuity_profiles p
+     JOIN reference_assets a ON a.id=NEW.reference_asset_id
+     WHERE p.id=NEW.profile_id AND p.project_id=NEW.project_id
+       AND a.project_id=NEW.project_id AND a.category=NEW.category
+       AND a.status='APPROVED'
+       AND ((NEW.usage='identity' AND NEW.category='character')
+         OR (NEW.usage='environment' AND NEW.category='scene')
+         OR (NEW.usage='prop' AND NEW.category='prop')
+         OR (NEW.usage='visual_style' AND NEW.category='style'))
+   ) THEN RAISE(ABORT, 'continuity profile requires same-project approved reference and matching usage') END;
+ END;
+CREATE TRIGGER IF NOT EXISTS continuity_profile_references_validate_update
+ BEFORE UPDATE ON continuity_profile_references
+ BEGIN
+   SELECT CASE WHEN NOT EXISTS (
+     SELECT 1 FROM continuity_profiles p
+     JOIN reference_assets a ON a.id=NEW.reference_asset_id
+     WHERE p.id=NEW.profile_id AND p.project_id=NEW.project_id
+       AND a.project_id=NEW.project_id AND a.category=NEW.category
+       AND (a.status='APPROVED' OR (a.status='ARCHIVED' AND NEW.is_primary=0
+            AND NEW.reference_asset_id=OLD.reference_asset_id))
+       AND ((NEW.usage='identity' AND NEW.category='character')
+         OR (NEW.usage='environment' AND NEW.category='scene')
+         OR (NEW.usage='prop' AND NEW.category='prop')
+         OR (NEW.usage='visual_style' AND NEW.category='style'))
+   ) THEN RAISE(ABORT, 'continuity profile requires same-project approved reference and matching usage') END;
+ END;
+CREATE TRIGGER IF NOT EXISTS continuity_profile_references_clear_primary_on_archive
+ AFTER UPDATE OF status ON reference_assets
+ WHEN NEW.status='ARCHIVED'
+ BEGIN
+   UPDATE continuity_profile_references SET is_primary=0,updated_at=NEW.updated_at
+   WHERE reference_asset_id=NEW.id;
+ END;
+
 CREATE TABLE IF NOT EXISTS quality_review_findings (
  id TEXT PRIMARY KEY,
  finding_key TEXT NOT NULL UNIQUE,
