@@ -13,8 +13,8 @@ class Workbench(ttk.Frame):
         bar=ttk.Frame(self); bar.grid(row=0,column=0,sticky='ew',pady=(0,8)); ttk.Button(bar,text='Refresh',command=self.refresh).pack(side='left')
         for title,status in [('Pause project','PAUSED'),('Take control','USER_OVERRIDE'),('Release control','PRODUCTION')]: ttk.Button(bar,text=title,command=lambda s=status:self.set_status(s)).pack(side='left',padx=4)
         panes=ttk.Panedwindow(self,orient='horizontal'); panes.grid(row=1,column=0,sticky='nsew')
-        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches'); self.reviews=self._tree(panes,'Open review findings')
-        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2),(self.reviews[0],2)): panes.add(frame,weight=weight)
+        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches'); self.reviews=self._tree(panes,'Open review findings'); self.tasks=self._tree(panes,'Project tasks')
+        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2),(self.reviews[0],2),(self.tasks[0],2)): panes.add(frame,weight=weight)
         self.projects[1].bind('<<TreeviewSelect>>',self._project_selected); self.shots[1].bind('<<TreeviewSelect>>',self._shot_selected); self.reviews[1].bind('<<TreeviewSelect>>',self._review_selected)
         actions=ttk.Frame(self); actions.grid(row=2,column=0,sticky='ew',pady=8); ttk.Label(actions,text='Reviewer:').pack(side='left'); self.reviewer=tk.StringVar(value='Animator'); ttk.Entry(actions,textvariable=self.reviewer,width=22).pack(side='left',padx=4)
         for label,decision in [('Accept','ACCEPTED'),('Reject','REJECTED'),('Resolve','RESOLVED')]: ttk.Button(actions,text=label,command=lambda d=decision:self.decide_finding(d)).pack(side='left',padx=4)
@@ -23,9 +23,9 @@ class Workbench(ttk.Frame):
     def _tree(parent,title):
         frame=ttk.Labelframe(parent,text=title,padding=6); tree=ttk.Treeview(frame,show='tree',selectmode='browse'); tree.pack(fill='both',expand=True); return frame,tree
     def refresh(self):
-        for tree in (self.projects[1],self.shots[1],self.batches[1],self.reviews[1]): tree.delete(*tree.get_children())
+        for tree in (self.projects[1],self.shots[1],self.batches[1],self.reviews[1],self.tasks[1]): tree.delete(*tree.get_children())
         for row in self.studio.list_projects(): self.projects[1].insert('','end',iid=row['id'],text=f"{row['name']} · {row['status']}")
-        self._load_shots(); self._load_reviews()
+        self._load_shots(); self._load_reviews(); self._load_tasks()
     def _project_selected(self,_event=None):
         selected=self.projects[1].selection(); self.project_id=selected[0] if selected else None; self.shot_id=None; self._load_shots(); self._load_reviews()
     def _load_shots(self):
@@ -41,6 +41,12 @@ class Workbench(ttk.Frame):
         if self.project_id:
             rows=self.studio.db.rows("SELECT f.id,f.category,f.severity,f.frame_start,f.frame_end,s.title FROM quality_review_findings f JOIN shots s ON s.id=f.shot_id WHERE f.project_id=? AND f.status='OPEN' ORDER BY f.created_at",(self.project_id,))
             for row in rows: tree.insert('','end',iid=row['id'],text=f"{row['severity']} · {row['category']} · {row['title']} · {row['frame_start']}-{row['frame_end']}")
+    def _load_tasks(self):
+        tree=self.tasks[1]; tree.delete(*tree.get_children())
+        if not self.project_id: return
+        sql="SELECT id,title,role,status,priority FROM tasks WHERE project_id=? ORDER BY updated_at DESC"
+        for row in self.studio.db.rows(sql,(self.project_id,)):
+            tree.insert('','end',iid=row['id'],text=f"{row['status']} · {row['priority']} · {row['role']} · {row['title']}")
     def _review_selected(self,_event=None):
         selected=self.reviews[1].selection(); self.finding_id=selected[0] if selected else None
     def decide_finding(self,decision):
