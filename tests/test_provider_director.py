@@ -214,3 +214,150 @@ def test_llm_provider_sanitizes_connection_errors(monkeypatch):
     assert str(caught.value) == "Provider connection failed"
     assert "password" not in str(caught.value)
     assert "private-host" not in str(caught.value)
+
+
+
+def test_llm_provider_retries_rate_limit_with_retry_after(monkeypatch):
+    import io
+    import json
+    import urllib.error
+
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+    calls = []
+    delays = []
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, size=-1):
+            return json.dumps({
+                "choices": [{"message": {"content": "retried successfully"}}]
+            }).encode("utf-8")
+
+    def fake_open(request, timeout):
+        calls.append(request)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(
+                request.full_url, 429, "Too Many Requests",
+                {"Retry-After": "2", "x-request-id": "rate-1"},
+                io.BytesIO(b"rate limited"),
+            )
+        return FakeResponse()
+
+    monkeypatch.setattr("studio.providers._open_llm_provider_request", fake_open)
+    monkeypatch.setattr("studio.providers.time.sleep", delays.append)
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY",
+        timeout=20, max_retries=2, retry_backoff_seconds=0.25,
+    )
+
+    assert provider.generate([{"role": "user", "content": "hello"}]) == "retried successfully"
+    assert len(calls) == 2
+    assert delays == [2.0]
+
+
+def test_llm_provider_uses_bounded_exponential_backoff(monkeypatch):
+    import io
+    import json
+    import urllib.error
+
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+    calls = []
+    delays = []
+
+    class FakeResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def read(self, size=-1):
+            return json.dumps({
+                "choices": [{"message": {"content": "ok"}}]
+            }).encode("utf-8")
+
+    def fake_open(request, timeout):
+        calls.append(request)
+        if len(calls) < 3:
+            raise urllib.error.HTTPError(
+                request.full_url, 503, "Unavailable", {},
+                io.BytesIO(b"temporary"),
+            )
+        return FakeResponse()
+
+    monkeypatch.setattr("studio.providers._open_llm_provider_request", fake_open)
+    monkeypatch.setattr("studio.providers.time.sleep", delays.append)
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY",
+        max_retries=2, retry_backoff_seconds=0.25,
+    )
+
+    assert provider.generate([{"role": "user", "content": "hello"}]) == "ok"
+    assert len(calls) == 3
+    assert delays == [0.25, 0.5]
+
+
+@pytest.mark.parametrize("status", [400, 401, 403, 404])
+def test_llm_provider_does_not_retry_non_transient_http_errors(monkeypatch, status):
+    import io
+    import urllib.error
+
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+    calls = []
+
+    def fail_request(request, timeout):
+        calls.append(request)
+        raise urllib.error.HTTPError(
+            request.full_url, status, "Permanent", {},
+            io.BytesIO(b"not retryable"),
+        )
+
+    monkeypatch.setattr("studio.providers._open_llm_provider_request", fail_request)
+    monkeypatch.setattr("studio.providers.time.sleep", lambda delay: pytest.fail("unexpected retry"))
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY", max_retries=3
+    )
+
+    with pytest.raises(ProviderError, match=f"HTTP {status}"):
+        provider.generate([{"role": "user", "content": "hello"}])
+    assert len(calls) == 1
+
+
+def test_llm_provider_does_not_retry_connection_errors(monkeypatch):
+    import urllib.error
+
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+    calls = []
+
+    def fail_request(request, timeout):
+        calls.append(request)
+        raise urllib.error.URLError("temporary network failure")
+
+    monkeypatch.setattr("studio.providers._open_llm_provider_request", fail_request)
+    monkeypatch.setattr("studio.providers.time.sleep", lambda delay: pytest.fail("unexpected retry"))
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY", max_retries=3
+    )
+
+    with pytest.raises(ProviderError, match="connection failed"):
+        provider.generate([{"role": "user", "content": "hello"}])
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "max_retries,backoff",
+    [(-1, 0.5), (4, 0.5), (True, 0.5), (1, -0.1), (1, 10.1), (1, float("inf"))],
+)
+def test_llm_provider_rejects_invalid_retry_policy(monkeypatch, max_retries, backoff):
+    monkeypatch.setenv("TEST_LLM_KEY", "test-key")
+    provider = OpenAICompatibleProvider(
+        "https://llm.example/v1", "test-model", "TEST_LLM_KEY",
+        max_retries=max_retries, retry_backoff_seconds=backoff,
+    )
+    with pytest.raises(ProviderError, match="llm.max_retries|llm.retry_backoff_seconds"):
+        provider.generate([{"role": "user", "content": "hello"}])
