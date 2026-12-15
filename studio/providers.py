@@ -450,9 +450,14 @@ def build_provider(config: dict) -> LLMProvider:
         if not llm.get("base_url") or not llm.get("model"):
             raise ProviderError("llm.base_url and llm.model must be configured")
         timeout = _validate_llm_timeout(llm.get("timeout_seconds", 90))
-        return OpenAICompatibleProvider(llm["base_url"], llm["model"],
-                                        llm.get("api_key_env", "OPENAI_API_KEY"),
-                                        timeout)
+        max_retries, backoff = _validate_llm_retry_policy(
+            llm.get("max_retries", 0), llm.get("retry_backoff_seconds", 0.5)
+        )
+        return OpenAICompatibleProvider(
+            llm["base_url"], llm["model"],
+            llm.get("api_key_env", "OPENAI_API_KEY"),
+            timeout, max_retries, backoff
+        )
     raise ProviderError("No supported LLM provider configured. Set llm.provider to 'openai-compatible'.")
 
 
