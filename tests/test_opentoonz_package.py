@@ -6,7 +6,8 @@ import pytest
 from PIL import Image
 
 from studio.core import Studio
-from studio.frames import import_frame_batch
+from studio.frames import FrameBatchError, import_frame_batch, rollback_frame_batch
+from studio.cli import build_parser
 from studio.opentoonz_package import (
     OpenToonzPackageError,
     create_opentoonz_import_package,
@@ -142,6 +143,79 @@ def test_package_requires_explicit_import_detach_and_safe_archive(tmp_path):
     assert row["package_dir"] == str(archive_dir)
     assert row["archived_path"] == str(archive_dir)
     with pytest.raises(OpenToonzPackageError, match="archived"):
+        verify_opentoonz_import_package(studio, result["package_id"])
+
+
+def test_package_reference_blocks_source_batch_rollback_until_archived(tmp_path):
+    fixture = make_fixture(tmp_path, frame_count=2)
+    studio = fixture[0]
+    result = build_package(fixture)
+    batch_id = fixture[3]["batch_id"]
+
+    with pytest.raises(FrameBatchError, match="referenced by OpenToonz package"):
+        rollback_frame_batch(studio, batch_id)
+
+    mark_opentoonz_package_imported(studio, result["package_id"], True)
+    with pytest.raises(FrameBatchError, match="referenced by OpenToonz package"):
+        rollback_frame_batch(studio, batch_id)
+
+    mark_opentoonz_package_detached(studio, result["package_id"], True)
+    rollback_opentoonz_import_package(studio, result["package_id"], True)
+    rolled_back = rollback_frame_batch(studio, batch_id)
+    assert rolled_back["status"] == "ROLLED_BACK"
+
+
+def test_package_rejects_scene_outside_selected_project_root(tmp_path):
+    fixture = make_fixture(tmp_path, frame_count=1)
+    studio, _, _, batch, root, scene, *_ = fixture
+    foreign_root = tmp_path / "OtherProject"
+    foreign_root.mkdir()
+    (foreign_root / "+extras").mkdir()
+    with pytest.raises(OpenToonzPackageError, match="inside the selected OpenToonz project root"):
+        create_opentoonz_import_package(
+            studio, batch["batch_id"], scene, foreign_root, "Level"
+        )
+    assert list((foreign_root / "+extras").iterdir()) == []
+
+
+def test_package_rejects_project_pause_before_staging(tmp_path):
+    fixture = make_fixture(tmp_path, frame_count=1)
+    studio, project, _, batch, root, scene, *_ = fixture
+    studio.set_project_status(project["id"], "PAUSED")
+    with pytest.raises(PermissionError, match="paused"):
+        create_opentoonz_import_package(
+            studio, batch["batch_id"], scene, root, "Level"
+        )
+    assert list((root / "+extras").iterdir()) == []
+
+
+def test_package_cli_registers_lifecycle_commands(tmp_path):
+    args = build_parser().parse_args([
+        "--root", str(tmp_path), "opentoonz-package-frames", "batch_a", "scene.tnz",
+        "--project-root", "OpenToonzProject", "--level-name", "MainCharacter",
+        "--column", "2", "--start-row", "5",
+    ])
+    assert args.command == "opentoonz-package-frames"
+    assert args.batch_id == "batch_a"
+    assert args.column == 2
+    assert args.start_row == 5
+
+    verify = build_parser().parse_args([
+        "--root", str(tmp_path), "opentoonz-package-verify", "otz_123",
+    ])
+    assert verify.command == "opentoonz-package-verify"
+    assert verify.package_id == "otz_123"
+
+
+def test_package_mapping_plan_hash_detects_mapping_tamper(tmp_path):
+    fixture = make_fixture(tmp_path, frame_count=2)
+    studio = fixture[0]
+    result = build_package(fixture)
+    plan_path = Path(result["mapping_plan"])
+    plan = json.loads(plan_path.read_text(encoding="utf-8"))
+    plan["exposures"][0]["xsheet_row"] += 1
+    plan_path.write_text(json.dumps(plan, indent=2), encoding="utf-8")
+    with pytest.raises(OpenToonzPackageError, match="mapping plan SHA-256 mismatch"):
         verify_opentoonz_import_package(studio, result["package_id"])
 
 
