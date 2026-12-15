@@ -7,7 +7,7 @@ from .director import DirectorRunner
 from .krita import create_ora_template, export_document, probe_krita
 from .opentoonz import probe_opentoonz
 from .opentoonz_scene import inspect_scene, create_mapping_plan
-from .opentoonz_package import (create_opentoonz_import_package, verify_opentoonz_import_package, mark_opentoonz_package_imported, mark_opentoonz_package_detached, rollback_opentoonz_import_package, list_opentoonz_import_packages)
+from .opentoonz_package import (create_opentoonz_import_package, verify_opentoonz_import_package, generate_opentoonz_scene_copy_script, mark_opentoonz_package_scene_created, mark_opentoonz_package_imported, mark_opentoonz_package_detached, rollback_opentoonz_import_package, list_opentoonz_import_packages)
 from .frames import inspect_frame_files, import_frame_batch, create_batch_preview, list_frame_batches, rollback_frame_batch
 from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, execute_fps_plan, rollback_fps_conversion, diff_batches
 
@@ -31,6 +31,10 @@ def build_parser():
     opkg.add_argument("--start-row",type=int,default=1)
     opv=sub.add_parser("opentoonz-package-verify",help="Verify an OpenToonz import package and all staged frame hashes")
     opv.add_argument("package_id")
+    ops=sub.add_parser("opentoonz-package-generate-script",help="Generate a reviewed ToonzScript that imports the level into a new .tnz scene copy")
+    ops.add_argument("package_id"); ops.add_argument("--output-scene")
+    opc=sub.add_parser("opentoonz-package-mark-scene-created",help="Record user confirmation that the ToonzScript created and saved the new scene")
+    opc.add_argument("package_id"); opc.add_argument("--confirm",action="store_true",required=True)
     opi=sub.add_parser("opentoonz-package-mark-imported",help="Record that the level was manually loaded and the .tnz scene saved")
     opi.add_argument("package_id"); opi.add_argument("--confirm",action="store_true",required=True)
     opd=sub.add_parser("opentoonz-package-mark-detached",help="Record that the level was removed from the scene and the scene saved")
@@ -107,6 +111,8 @@ def main(argv=None):
     elif cmd=="opentoonz-map-plan": out=create_mapping_plan(args.scene,args.manifest,args.level_name,args.column,args.output)
     elif cmd=="opentoonz-package-frames": out=create_opentoonz_import_package(s,args.batch_id,args.scene,args.project_root,args.level_name,args.column,args.start_row)
     elif cmd=="opentoonz-package-verify": out=verify_opentoonz_import_package(s,args.package_id)
+    elif cmd=="opentoonz-package-generate-script": out=generate_opentoonz_scene_copy_script(s,args.package_id,args.output_scene)
+    elif cmd=="opentoonz-package-mark-scene-created": out=mark_opentoonz_package_scene_created(s,args.package_id,args.confirm)
     elif cmd=="opentoonz-package-mark-imported": out=mark_opentoonz_package_imported(s,args.package_id,args.confirm)
     elif cmd=="opentoonz-package-mark-detached": out=mark_opentoonz_package_detached(s,args.package_id,args.confirm)
     elif cmd=="opentoonz-package-rollback": out=rollback_opentoonz_import_package(s,args.package_id,args.confirm_unused)
