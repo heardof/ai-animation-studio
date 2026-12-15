@@ -617,3 +617,8 @@
 - [ ] Post-merge main push run 49430022643 is running at the time of this record; verify all four jobs and full logs before marking post-merge CI complete.
 - [ ] Manual OpenToonz acceptance remains open: open the scene, Level → Load Level, place/expose the numbered level in Xsheet, inspect exposure timing, save, close/reopen, and play back. This software GUI work is not automated by this bridge.
 - [ ] .tnz write/scene save automation remains unimplemented; current feature only stages verified raster frames in +extras and records explicit user confirmations.
+
+### V0.2.4 post-merge main CI confirmation — 2026-12-15
+- [x] Post-merge main HEAD `2d2376f127ac197aae1204fd58064186849fdc2b` Actions run `49430154846` completed successfully.
+- [x] Ubuntu/Python 3.10, Ubuntu/Python 3.12, Windows/Python 3.10 and Windows/Python 3.12 jobs all concluded `success`.
+- [x] PR-head CI and post-merge main CI are now independently green. Real OpenToonz GUI load/save/reopen/playback acceptance remains open.
