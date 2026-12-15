@@ -821,3 +821,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Project files exported as ZIP with SHA-256 manifest and post-write verification.
 - [x] Symlink and project-root escape protections are covered by implementation; output atomically replaced only after verification.
 - [ ] Full render output, SQLite backup/restore and clean-machine installation are outside this archive feature and remain open.
+
+
+## V1 FFmpeg 渲染验收
+
+- [ ] 在 Ubuntu/Windows Python 3.10/3.12 CI 矩阵通过。
+- [ ] 在真实项目帧上用目标平台 FFmpeg 渲染，并验证报告哈希、视频时长、画面尺寸和播放。
+- [ ] 在 macOS 上执行同等验收；当前托管 CI 不覆盖 macOS 实机编码器兼容性。

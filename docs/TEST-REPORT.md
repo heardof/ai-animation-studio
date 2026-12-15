@@ -549,3 +549,8 @@ Read-only project checks cover SQLite integrity/foreign keys, project/task state
 ## V1.0.0 verified project archive
 
 Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, archived payload hash revalidation, symlink/path containment rejection, file/count limits and atomic output replacement. Synthetic tests verify contents and manifest. Does not constitute full-video rendering or database backup.
+
+
+## V1 FFmpeg Shot 渲染
+
+新增 `render-shot` CLI，渲染 Shot 已登记帧，校验帧连续性、项目目录边界与尺寸一致性，并生成带 SHA-256 的交付报告。CI 覆盖参数构造与报告生成；需在安装 FFmpeg 的目标系统另行验收实际编码器与播放兼容性。
