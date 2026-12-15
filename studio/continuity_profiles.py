@@ -119,11 +119,11 @@ def create_continuity_profile(studio, project_id, name, description=""):
                 VALUES(?,?,?,?,?,?)""",
                 (profile_id, project_id, name.strip(), description, timestamp, timestamp),
             )
+            _record_profile_revision(studio, profile_id, "profile_created", connection=con)
     except Exception as exc:
         if "UNIQUE" in str(exc).upper():
             raise ContinuityProfileError("A profile with this name already exists in the project") from None
         raise
-    _record_profile_revision(studio, profile_id, "profile_created")
     log_event(studio.db, "ASSET", "user", "continuity_profile_created",
               "continuity_profile", profile_id, {"project_id": project_id, "name": name.strip()})
     return get_continuity_profile(studio, profile_id)
@@ -184,13 +184,15 @@ def add_continuity_profile_reference(studio, profile_id, asset_id, usage=None,
             )
             con.execute("UPDATE continuity_profiles SET updated_at=? WHERE id=?",
                         (timestamp, profile_id))
+            _record_profile_revision(
+                studio, profile_id, "reference_added:" + asset_id, connection=con
+            )
     except Exception as exc:
         if "UNIQUE" in str(exc).upper():
             raise ContinuityProfileError("Reference already exists or primary already set for this usage") from None
         if "same-project approved asset" in str(exc):
             raise PermissionError("Only same-project APPROVED references can be profiled") from None
         raise
-    _record_profile_revision(studio, profile_id, "reference_added:" + asset_id)
     log_event(studio.db, "ASSET", "user", "continuity_profile_reference_added",
               "continuity_profile", profile_id,
               {"reference_asset_id": asset_id, "usage": usage, "is_primary": is_primary})
@@ -208,7 +210,9 @@ def remove_continuity_profile_reference(studio, profile_id, asset_id):
             raise ContinuityProfileError("Profile reference not found")
         con.execute("UPDATE continuity_profiles SET updated_at=? WHERE id=?",
                     (now(), profile_id))
-    _record_profile_revision(studio, profile_id, "reference_removed:" + asset_id)
+        _record_profile_revision(
+            studio, profile_id, "reference_removed:" + asset_id, connection=con
+        )
     log_event(studio.db, "ASSET", "user", "continuity_profile_reference_removed",
               "continuity_profile", profile_id, {"reference_asset_id": asset_id})
     return get_continuity_profile(studio, profile_id)
