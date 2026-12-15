@@ -13,7 +13,7 @@ from .frameops import create_verify_job, run_job, resume_job, retry_failed, canc
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.4")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.2.5")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
