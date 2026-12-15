@@ -1,21 +1,18 @@
-## 当前开发状态 — V0.3.6 Visual Reference Descriptor（PR 开发中）
+## 当前开发状态 — V0.3.6 Visual Reference Descriptor（PR #32 已合并）
 
-- [x] V0.3.5 PR #31 已 squash 合并，merge SHA：7d32fb495d5ad6d903c5d04ff693c383c06d5888。
-- [x] V0.3.5 最终 PR-head CI run 49470352499 四项全绿；Ubuntu 各 221 passed/1 skipped，Windows 各 222 passed。
-- [x] V0.3.5 合并后的 main push run 49471030806：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
-- [x] 创建 V0.3.6 分支 feat/v0.3.6-visual-reference-descriptors。
-- [x] 新增可替换的 VisualDescriptorProvider 接口与内置 builtin-color-layout-v1 描述器（4×4 RGB 布局 + RGB 直方图）。
-- [x] 只比较当前 APPROVED、Shot 已绑定的角色/道具/视觉风格参考；验证项目内路径、文件大小与 SHA-256；限制图片解码尺寸、帧数和 descriptor 向量范围。
-- [x] 超阈值差异转为持久化人工审核 finding，记录 reference ID/version/hash、provider/version、距离和阈值；支持重复检测去重。
-- [x] 新增 CLI：quality-review-visual-create SHOT_ID [--threshold 0.22] [--max-frames 500]。
-- [x] 新增自动化测试文件 tests/test_visual_descriptors.py，覆盖检测、相同图排除、审核队列去重、参考篡改阻断、阈值/帧数验证和 CLI 参数。
-- [x] 初始 PR-head run 49472299833 四格 CI 全部成功：Ubuntu Python 3.10/3.12 各 237 passed、1 skipped；Windows Python 3.10/3.12 各 238 passed。
-- [x] 修复初始测试发现的 Pillow Image.getdata 弃用警告，并增加 reference 路径中间目录符号链接防护、可插拔 provider 与非法向量测试。
-- [ ] 最新代码/文档提交尚需重新通过 Ubuntu/Windows × Python 3.10/3.12 四格 CI，之后才可合并。
-- [ ] 当前描述器仅为颜色/粗布局启发式，不能声称角色语义、服装语义、姿势或道具类别识别。
-- [ ] 后续接入真实 embedding provider（可选本地/远端），需独立实现超时、响应大小限制、错误脱敏、模型/版本来源和离线 mock 测试。
-- [ ] 真实动画素材阈值校准：同一角色跨动作/光照/镜头/裁切，以及不同角色但相似配色；误报漏报需要人工记录。
-- [ ] 环境/场景一致性、姿势/keypoint 比较、GUI 审核面板和 Krita/OpenToonz 工作流仍待后续阶段。
+- [x] PR #31 V0.3.5 已 squash 合并，merge SHA：7d32fb495d5ad6d903c5d04ff693c383c06d5888。
+- [x] V0.3.5 合并后 main push run 49471030806：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
+- [x] PR #32 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/32
+- [x] V0.3.6 merge SHA：bd114e1c511130b1dacf7ed75424c884a0991874；main HEAD 已核实为同一提交。
+- [x] 最终 PR-head workflow run 49473068521：四项全部成功。Ubuntu Python 3.10/3.12 各 239 passed、1 skipped；Windows Python 3.10/3.12 各 240 passed。
+- [x] 新增 VisualDescriptorProvider 接口与 builtin-color-layout-v1（4×4 RGB 布局 + RGB 直方图）；可注入 mock/未来 embedding provider。
+- [x] 对比 Shot 登记帧与当前 APPROVED 的角色/道具/风格主参考；引用前校验项目内路径、大小、SHA-256，并拒绝符号链接参考目录。
+- [x] 超阈值结果写入持久化人工审核队列，记录参考 ID/版本/hash、provider/version、距离和阈值；支持去重；不自动批准或修改帧。
+- [x] CLI：quality-review-visual-create；包版本提升至 0.3.6；README、TEST-REPORT、ACCEPTANCE 已同步。
+- [ ] PR #32 合并后的 main push run 49473757448 尚待独立确认。
+- [ ] 当前描述器只检测颜色/粗布局差异，不识别角色身份、服装语义、姿势或道具类别；真实动画素材校准仍待完成。
+- [ ] 下一阶段：增加可选语义 embedding provider 适配层（本地/远端），必须先落实超时、响应体限制、错误脱敏、来源/模型版本、mock 测试和隐私/网络开关，再开展真实模型验收。
+- [ ] 场景/环境参考、姿势/keypoint 比较、GUI 审核面板、FrameOps 返工联动及 Krita/OpenToonz 实机工作流仍待后续。
 
 # AI Animation Studio — 后续任务总交接清单
 
