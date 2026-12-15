@@ -441,3 +441,14 @@
 - Coverage includes strict bounded sidecar schema, frame SHA-256 binding/stale annotation rejection, provider/model consistency, normalized finite keypoints/confidence, adjacent-frame discontinuity, three-frame jitter, missing annotations, deduplicated human-review persistence and CLI parsing.
 - Post-merge main push run `49483722296` was queued at merge time; final documentation commit requires its own main push CI confirmation.
 - No real pose model inference or real-footage calibration is claimed; these remain manual acceptance items.
+
+
+## V0.4.0 — cross-Shot continuity profiles (implementation in progress)
+
+- Added project-scoped reusable profiles that capture approved reference bindings from a source Shot or accept individual approved references.
+- Profile entries retain reference asset IDs and usage/primary/weight/notes; they do not duplicate source files.
+- SQLite constraints enforce project ownership, approved status, category/usage compatibility and one primary reference per usage.
+- Applying a profile to another Shot is idempotent. Existing bindings are preserved; primary conflicts default to supporting references. `--replace-primary` explicitly promotes/replaces primary bindings.
+- Archived entries remain visible as unavailable and are skipped on application.
+- Added CLI and regression tests for capture/apply, project boundaries, approval gates, archive behavior, primary conflicts/replacement, idempotency, deletion and direct database constraint enforcement.
+- Status: awaiting Ubuntu/Windows × Python 3.10/3.12 CI. Real production workflow and team naming/permissions remain manual acceptance.
