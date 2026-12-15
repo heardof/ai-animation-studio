@@ -651,5 +651,5 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Validate reference project containment, symlink policy, byte size and SHA-256.
 - [x] Persist evidence-rich review candidates with provider/model version and human-only decision workflow.
 - [x] PR-head run 49473068521 passed all four matrix jobs (Ubuntu 239 passed/1 skipped each; Windows 240 passed each).
-- [ ] Post-merge main push run 49473757448 confirmation.
+- [x] Post-merge main push validation: merge-commit run 49473757448 was superseded by docs updates; latest main docs run 49473857986 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs.
 - [ ] Real footage calibration and semantic embedding provider acceptance.
