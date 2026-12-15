@@ -451,3 +451,15 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] All four Ubuntu/Windows × Python 3.10/3.12 CI jobs pass.
 - [ ] GUI asset browser, semantic image search, cross-shot/FrameOps associations, copyright/source-license tracking and real art-team acceptance remain future work.
 - [ ] No image content/visual quality is inferred from a successful file hash check.
+
+
+## V0.2.8 Reference Asset Library — PR #20 merged
+
+- [x] PR #20 merged to main at `d31e0efd3f9b63cbf15f0908cea19f28e76c0558`.
+- [x] Ubuntu Python 3.10: 150 passed, 1 skipped.
+- [x] Ubuntu Python 3.12: 150 passed, 1 skipped.
+- [x] Windows Python 3.10: 151 passed.
+- [x] Windows Python 3.12: 151 passed.
+- [x] The four reference categories, content-addressed project-local copies, duplicate guard, status lifecycle, locking, append-only version history and CLI pass automated CI.
+- [ ] Post-merge main push CI result not yet recorded.
+- [ ] GUI asset browser, semantic image retrieval, cross-shot/FrameOps associations, copyright/source-license registration and real animation-team acceptance remain future acceptance items.
