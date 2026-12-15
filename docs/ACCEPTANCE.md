@@ -691,3 +691,13 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Final PR-head run 49477846944 passed all four Ubuntu/Windows × Python 3.10/3.12 jobs (Ubuntu 266 passed/1 skipped each; Windows 267 passed each).
 - [ ] Post-merge main push run 49478905320 confirmation.
 - [ ] Validate scene/environment thresholds on real footage across camera motion, lighting, weather, occlusion, depth of field and intentional background changes.
+
+
+## V0.3.9 — 姿势关键点 Provider（CI pending）
+
+- [x] 定义可替换 PoseKeypointProvider 协议和版本化结果 schema。
+- [x] 关键点数量、唯一名称、finite/normalized 坐标、confidence 范围校验。
+- [x] JSON sidecar 适配器限制 1 MiB；不下载模型、不联网、不上传帧图像。
+- [x] 输出 POSSIBLE_POSE_DEVIATION 候选并写入既有人工审核队列，重复候选去重。
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI 全绿。
+- [ ] 真实姿态模型与真实动画素材验收、阈值校准、遮挡/镜头角度/动作变化误报分析。
