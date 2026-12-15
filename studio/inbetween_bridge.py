@@ -189,6 +189,15 @@ def create_inbetween_frame_batch(studio, job_id: str, batch_size: int = 25) -> d
             raise InbetweenBridgeError(f"Frame {frame_no} dimensions differ from its Shot row")
         dimensions.add((width, height))
         extensions.add(path.suffix.lower())
+        provenance = next(
+            (value for value in ai_provenance.values()
+             if int(value.get("frame_no", -1)) == int(frame_no)),
+            None,
+        )
+        if frame_no not in expected_endpoints and provenance is None:
+            raise InbetweenBridgeError(
+                f"Approved AI frame {frame_no} provenance was not captured"
+            )
         frame_items.append({
             "frame_no": frame_no,
             "source": str(path),
@@ -198,11 +207,11 @@ def create_inbetween_frame_batch(studio, job_id: str, batch_size: int = 25) -> d
             "sha256": digest,
             "project_path": str(path),
             "asset_id": frame_row["asset_id"] or "",
-            "provenance": ai_provenance.get(frame_no, {
+            "provenance": provenance or {
                 "kind": "REGISTERED_ENDPOINT",
                 "frame_no": frame_no,
                 "asset_id": frame_row["asset_id"] or "",
-            }),
+            },
         })
     if len(dimensions) != 1:
         raise InbetweenBridgeError("All Shot frames in the export range must have identical dimensions")
