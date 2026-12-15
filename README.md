@@ -268,6 +268,8 @@ aianim --root ./workspace director-run PROJECT_ID --goal "制作一部 30 秒、
 - 适配器采用标准库 `urllib`，不额外引入供应商 SDK。
 - 当前仅支持 OpenAI-compatible Chat Completions 形态；不同供应商的特殊鉴权/响应格式需另做适配。
 - `provider-check` 只检查本地配置和密钥是否存在，不发送网络请求。
+
+**传输安全注意：** 已认证的文本模型 `/chat/completions` 请求会拒绝 HTTP 3xx 重定向，不会把 Bearer Token 转发到意外地址。`llm.base_url` 必须直接指向最终服务端点；如服务器返回 3xx，请调整网关或 URL 配置。
 - 真实模型调用需要用户自行提供服务地址、模型名和 API Key；本次开发环境未获得用户密钥，因此没有对真实供应商进行端到端联网验证。
 - 总导演按岗位顺序执行，不代表多个独立模型并行运行；专家是岗位上下文，不是独立自主进程。
 - 输出是文本制作文档，不会自动生成绘画图像、Krita 图层或动画帧。
