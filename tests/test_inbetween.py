@@ -150,7 +150,7 @@ def test_changed_source_keyframe_blocks_job_before_any_provider_call(tmp_path, m
     studio, project, shot, first, last = make_studio(tmp_path)
     provider = FakeImageProvider()
     patch_provider(monkeypatch, provider)
-    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
     first.write_bytes(PNG + b"changed")
 
     with pytest.raises(InbetweenError, match="changed"):
@@ -163,7 +163,7 @@ def test_cancelled_job_cannot_be_started_or_retried(tmp_path, monkeypatch):
     studio, project, shot, first, last = make_studio(tmp_path)
     provider = FakeImageProvider()
     patch_provider(monkeypatch, provider)
-    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
     job_id = job["job"]["id"]
 
     cancelled = cancel_inbetween_job(studio, job_id)
@@ -179,7 +179,7 @@ def test_approval_rejects_tampered_output_hash(tmp_path, monkeypatch):
     studio, project, shot, first, last = make_studio(tmp_path)
     provider = FakeImageProvider()
     patch_provider(monkeypatch, provider)
-    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
     run_inbetween_job(studio, job["job"]["id"])
     row = get_inbetween_job(studio, job["job"]["id"])["frames"][0]
     Path(row["output_path"]).write_bytes(PNG + b"tampered")
@@ -197,7 +197,7 @@ def test_approval_rejects_output_path_outside_job_workspace(tmp_path, monkeypatc
     studio, project, shot, first, last = make_studio(tmp_path)
     provider = FakeImageProvider()
     patch_provider(monkeypatch, provider)
-    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
     job_id = job["job"]["id"]
     run_inbetween_job(studio, job_id)
     outside = tmp_path / "outside.png"
@@ -221,7 +221,7 @@ def test_approval_rejects_tampered_metadata_sidecar(tmp_path, monkeypatch):
     studio, project, shot, first, last = make_studio(tmp_path)
     provider = FakeImageProvider()
     patch_provider(monkeypatch, provider)
-    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    job = create_inbetween_job(studio, shot["id"], 1, 4, "Interpolate.")
     run_inbetween_job(studio, job["job"]["id"])
     row = get_inbetween_job(studio, job["job"]["id"])["frames"][0]
     Path(row["metadata_path"]).write_text("{}", encoding="utf-8")
