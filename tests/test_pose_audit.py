@@ -170,3 +170,13 @@ def test_pose_audit_cli_commands_are_available():
     ])
     assert review.command == "quality-review-pose-create"
     assert review.jitter_threshold == 0.2
+
+
+def test_pose_audit_requires_integer_schema_version(tmp_path):
+    studio, _, shot, frames = _workspace(tmp_path)
+    sidecar = frames[0].with_name(frames[0].name + ".pose.json")
+    payload = json.loads(sidecar.read_text(encoding="utf-8"))
+    payload["schema_version"] = 1.0
+    sidecar.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(PoseAuditError, match="integer 1"):
+        audit_shot_pose_continuity(studio, shot["id"])
