@@ -253,3 +253,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Fixed manifest path rebinding after staging directory rename to final package directory.
 - [x] Corrected the missing +extras test fixture to exercise the target validation branch while keeping scene/project containment enforced.
 - [ ] Latest corrected PR HEAD must pass all four Ubuntu/Windows × Python 3.10/3.12 jobs.
+
+
+## V0.2.4 PR #4 merge and CI evidence
+- [x] PR #4 merged into main at cab2f783b7115965f9f8769535c3e65bd1b5752c.
+- [x] Latest PR-head run 49429463825 passed Ubuntu/Windows × Python 3.10/3.12.
+- [x] Ubuntu 3.10: 87 passed, 1 skipped; Ubuntu 3.12: 87 passed, 1 skipped.
+- [x] Windows 3.10: 88 passed; Windows 3.12: 88 passed.
+- [ ] Post-merge main CI run 49430022643 still pending at document update time.
+- [ ] Real OpenToonz Level Load, Xsheet exposure, save/reopen/playback and supported-version acceptance remains open.
