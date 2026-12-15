@@ -943,3 +943,14 @@
 - [x] Per-job snapshots, strict file integrity revalidation, six-image request limit, multipart image conditioning and frame provenance passed automated tests.
 - [ ] Post-merge main push CI run `49464591847` is running; record its result separately.
 - [ ] Real image endpoint support for repeated multipart image fields, reference ordering/semantics, billing and actual visual consistency remain manual acceptance items; CI uses fake providers and no production API key.
+
+
+## V0.3.2 Shot continuity audit — implementation
+
+- [x] 新增只读 Shot 逐帧审计：按帧号比较相邻已登记帧的 64-bit pHash Hamming distance 和 32×32 灰度像素 MAE。
+- [x] 报告缺失帧、登记尺寸与实际尺寸不一致、疑似重复帧和疑似突变；包含每一帧对的原始指标。
+- [x] 阈值显式可配置并验证范围；无自动删帧、覆盖源图、重排帧或阻断导出。
+- [x] 限制解码像素上限并拒绝符号链接帧文件；读取失败会清晰报错。
+- [x] 新增合成图像测试覆盖重复、突变、缺帧、尺寸不一致、非法阈值和无效图像。
+- [ ] Ubuntu / Windows × Python 3.10 / 3.12 PR CI 全绿后合并。
+- [ ] 启发式指标不具备语义理解；真实动画师对不同风格、故意切镜、快速动作、闪白和背景相似素材的阈值校准仍需人工验收。

@@ -1,0 +1,106 @@
+from pathlib import Path
+
+import pytest
+
+from studio.continuity import ContinuityAuditError, audit_shot_continuity
+from studio.core import Studio
+
+
+def _studio(tmp_path):
+    studio = Studio(tmp_path)
+    project = studio.create_project("Continuity")
+    shot = studio.create_shot(project["id"], "Walk cycle", 1, frame_start=1, frame_end=4)
+    return studio, shot
+
+
+def _image(path, color, size=(64, 64)):
+    Image = pytest.importorskip("PIL.Image")
+    Image.new("RGB", size, color).save(path)
+    return path
+
+
+def _register(studio, shot, frame_no, path, dimensions=(64, 64)):
+    studio.add_frame(shot["id"], frame_no, path, *dimensions)
+
+
+def test_audit_flags_identical_adjacent_frames_as_duplicate_candidates(tmp_path):
+    studio, shot = _studio(tmp_path)
+    first = _image(tmp_path / "1.png", (40, 80, 120))
+    second = _image(tmp_path / "2.png", (40, 80, 120))
+    _register(studio, shot, 1, first)
+    _register(studio, shot, 2, second)
+
+    report = audit_shot_continuity(studio, shot["id"])
+    assert report["status"] == "REVIEW_REQUIRED"
+    assert report["duplicate_candidates"][0]["from_frame"] == 1
+    assert report["duplicate_candidates"][0]["phash_distance"] == 0
+    assert report["read_only"] is True
+    assert report["frame_details"][0]["width"] == 64
+
+
+def test_audit_flags_large_adjacent_visual_change(tmp_path):
+    studio, shot = _studio(tmp_path)
+    first = _image(tmp_path / "1.png", (0, 0, 0))
+    second = _image(tmp_path / "2.png", (255, 255, 255))
+    _register(studio, shot, 1, first)
+    _register(studio, shot, 2, second)
+
+    report = audit_shot_continuity(studio, shot["id"], abrupt_threshold=0.3)
+    assert len(report["abrupt_change_candidates"]) == 1
+    assert report["abrupt_change_candidates"][0]["normalized_pixel_mae"] == 1.0
+
+
+def test_audit_reports_missing_frames_and_registered_dimension_mismatch(tmp_path):
+    studio, shot = _studio(tmp_path)
+    frame = _image(tmp_path / "1.png", (20, 20, 20), (80, 64))
+    _register(studio, shot, 1, frame, dimensions=(64, 64))
+
+    report = audit_shot_continuity(studio, shot["id"])
+    assert report["missing_frame_numbers"] == [2, 3, 4]
+    assert report["dimension_mismatch_frames"] == [1]
+    assert "MISSING_FRAMES" in report["flags"]
+    assert "DIMENSION_MISMATCH" in report["flags"]
+
+
+@pytest.mark.parametrize("distance", [-1, 17, True, 1.5])
+def test_audit_rejects_invalid_duplicate_threshold(tmp_path, distance):
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(ContinuityAuditError, match="duplicate_distance"):
+        audit_shot_continuity(studio, shot["id"], duplicate_distance=distance)
+
+
+@pytest.mark.parametrize("threshold", [0.0, 1.1, float("nan"), float("inf"), True])
+def test_audit_rejects_invalid_abrupt_threshold(tmp_path, threshold):
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(ContinuityAuditError, match="abrupt_threshold"):
+        audit_shot_continuity(studio, shot["id"], abrupt_threshold=threshold)
+
+
+def test_audit_rejects_symlink_frame_path(tmp_path):
+    studio, shot = _studio(tmp_path)
+    original = _image(tmp_path / "original.png", (10, 20, 30))
+    link = tmp_path / "linked.png"
+    try:
+        link.symlink_to(original)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is not permitted on this runner")
+    _register(studio, shot, 1, link)
+    with pytest.raises(ContinuityAuditError, match="Symbolic-link"):
+        audit_shot_continuity(studio, shot["id"])
+
+
+def test_audit_rejects_invalid_image_payload(tmp_path):
+    studio, shot = _studio(tmp_path)
+    bad = tmp_path / "bad.png"
+    bad.write_bytes(b"not an image")
+    _register(studio, shot, 1, bad)
+    with pytest.raises(ContinuityAuditError, match="Cannot decode"):
+        audit_shot_continuity(studio, shot["id"])
+
+
+def test_audit_rejects_missing_shot_and_empty_shot(tmp_path):
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(ContinuityAuditError, match="Shot not found"):
+        audit_shot_continuity(studio, "missing")
+    with pytest.raises(ContinuityAuditError, match="no registered frames"):
+        audit_shot_continuity(studio, shot["id"])

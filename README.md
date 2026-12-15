@@ -598,3 +598,17 @@ AI 中间帧作业创建时，会把该 Shot 当前已审批的参考资产快�
 默认最多注入 4 张 Shot 参考图，连同起始/结束关键帧，单次请求最多 6 张图片。可在 config.json 的 image_generation.max_shot_references 设置 0–4。Provider 使用重复的 image_field_name multipart 字段提交图片；服务端必须支持多图输入，否则应使用适配该服务的专用 Provider。生成帧的 JSON sidecar 与审计事件记录参考资产 ID、类别/用途、优先级、权重、版本、哈希和 manifest fingerprint。参考 metadata 只保存为结构化来源数据，不会拼接进提示词。
 
 该功能使用模拟 Provider 完成自动化测试；真实 Provider 是否支持多张 image[] 输入、如何区分端点帧与设定图、生成结果是否保持角色/场景一致，仍须对实际服务端点和代表性素材进行人工验收。真实联网调用可能产生费用，CI 不发送 API 请求。
+
+
+## V0.3.2：Shot 逐帧视觉连续性审计
+
+新增只读命令 \`aianim shot-continuity-audit <shot_id>\`，对 Shot 已登记帧按帧号排序，计算相邻帧的感知哈希距离与缩放灰度像素平均差异。报告会标记疑似重复帧、疑似突变、缺失帧、登记尺寸与实际尺寸不一致，并返回逐帧对比数据，供动画师复核。
+
+示例：
+
+\`\`\`bash
+aianim shot-continuity-audit sht_xxx
+aianim shot-continuity-audit sht_xxx --duplicate-distance 2 --abrupt-threshold 0.40
+\`\`\`
+
+这是一项图像层面的启发式审计，不理解角色语义、动作意图、镜头切换或剧情。故意的切镜、闪白、快速动作可能被标记为突变；相似背景也可能让不同姿势显得相似。报告不会自动删帧、改帧或阻断导出。需要安装 \`.[images]\`（Pillow）。阈值可按项目素材校准。

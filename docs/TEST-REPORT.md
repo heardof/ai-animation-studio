@@ -243,3 +243,13 @@
 - Coverage includes approved Shot reference snapshotting, project-local path and symlink checks, byte-signature validation, size/SHA-256 integrity, archive/revision invalidation, maximum reference count, multipart six-image cap and per-frame provenance.
 - The suite uses fake providers; real endpoint multipart compatibility, visual conditioning quality and production billing were not exercised.
 - Post-merge main push run `49464591847` is tracked separately.
+
+
+## V0.3.2 — Shot continuity audit (PR validation pending)
+
+- Added read-only adjacent-frame visual audit using 64-bit perceptual hash and normalized 32×32 grayscale pixel MAE.
+- Reports missing frame numbers, registered-vs-actual dimension mismatches, duplicate candidates and abrupt visual-change candidates.
+- Thresholds are explicit and validated; the command never modifies source frames or blocks exports.
+- Rejects symlink frame paths and images exceeding the 100 MP decode limit.
+- Synthetic Pillow tests cover duplicate frames, abrupt changes, missing frames, dimension mismatch, invalid thresholds and invalid image payloads.
+- This is a heuristic visual-change report, not semantic character/action understanding. Real art-team threshold calibration remains manual.
