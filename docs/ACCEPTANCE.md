@@ -328,3 +328,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression test verifies authenticated Provider API redirects are rejected.
 - [ ] Post-merge main CI confirmation remains required.
 - [ ] Real endpoint, provider interoperability and model visual-quality acceptance remain open.
+
+
+## V0.2.6 PR #7 Provider redirect hardening — merged
+- [x] Authenticated Image Provider `/images/edits` requests use a redirect-rejecting handler; regression test confirms a redirect is rejected before a second request is issued.
+- [x] CI run `49441362909` passed Ubuntu/Windows × Python 3.10/3.12: Ubuntu 3.10/3.12 each 106 passed, 1 skipped; Windows 3.10/3.12 each 107 passed.
+- [x] PR #7 squash-merged on 2026-12-15 as `8904ea263ec1540ec73dcc21b898015936631bab`.
+- [ ] Post-merge main push CI must pass independently.
+- [ ] Real image Provider endpoint call, response behavior and visual quality/continuity remain external acceptance items.
