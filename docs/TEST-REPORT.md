@@ -350,3 +350,12 @@
 - Added CLI quality-review-visual-create and tests for candidate detection, identical-image exclusion, review deduplication, tamper rejection, parameter validation and CLI parsing.
 - This is a color/layout heuristic, not semantic recognition of character identity, clothing, pose or prop category.
 - Status: tests have been authored but have not yet been executed in CI. No pass claim is made.
+
+
+### V0.3.6 initial PR-head CI run
+
+- Run 49472299833 on the initial implementation head: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu Python 3.10 and 3.12: 237 passed, 1 skipped each.
+- Windows Python 3.10 and 3.12: 238 passed each.
+- Initial run exposed Pillow Image.getdata deprecation warnings. The implementation was updated to use RGB byte buffers, reject symlinked reference directories, and test injected provider validation.
+- A fresh four-cell CI run is required for the latest code and documentation head; the initial run is not treated as final merge evidence.
