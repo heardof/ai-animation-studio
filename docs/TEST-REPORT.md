@@ -426,7 +426,7 @@
 
 - Added a replaceable PoseKeypointProvider protocol and a bounded JSON sidecar adapter; no model download, inference dependency, network request or image upload is performed by the bundled adapter.
 - Validate schema version, provider/model metadata, 3–128 unique named keypoints, finite normalized x/y coordinates and optional confidence in [0,1].
-- Audit per-frame landmarks against the Shot-wide mean and emit POSSIBLE_POSE_DEVIATION as human-review-only candidates.
+- Audit per-frame landmarks against the Shot-wide median and emit POSSIBLE_POSE_DEVIATION as human-review-only candidates.
 - Tests cover schema validation, malformed values, sidecar loading, outlier detection, persistent review queue de-duplication and threshold/frame-limit validation.
 - Real pose model integration, semantic correctness, animation-specific tolerance and real-footage calibration remain manual acceptance items.
 
