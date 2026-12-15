@@ -31,6 +31,9 @@ def _candidate_rows(report):
     for pair in report["abrupt_change_candidates"]:
         candidates.append(("POSSIBLE_ABRUPT_CHANGE", "WARNING", pair["from_frame"],
                            pair["to_frame"], pair))
+    for spike in report.get("flicker_candidates", []):
+        candidates.append(("POSSIBLE_LUMINANCE_FLICKER", "WARNING", spike["from_frame"],
+                           spike["to_frame"], spike))
     for frame_no in report["missing_frame_numbers"]:
         candidates.append(("MISSING_FRAME", "MAJOR", frame_no, frame_no,
                            {"frame_no": frame_no}))
@@ -44,8 +47,11 @@ def _candidate_rows(report):
 
 
 def create_quality_review(studio, shot_id: str, duplicate_distance: int = 2,
-                          abrupt_threshold: float = 0.40) -> dict:
-    report = audit_shot_continuity(studio, shot_id, duplicate_distance, abrupt_threshold)
+                          abrupt_threshold: float = 0.40,
+                          flicker_threshold: float = 0.20) -> dict:
+    report = audit_shot_continuity(
+        studio, shot_id, duplicate_distance, abrupt_threshold, flicker_threshold
+    )
     created = []
     with studio.db.connect() as con:
         for category, severity, start, end, evidence in _candidate_rows(report):
@@ -76,13 +82,13 @@ def create_quality_review(studio, shot_id: str, duplicate_distance: int = 2,
                 """INSERT INTO quality_review_events
                 (finding_id, actor, action, details_json, created_at)
                 VALUES (?, 'system', 'CREATED', ?, ?)""",
-                (finding_id, _json({"detector": "continuity-v1"}), timestamp),
+                (finding_id, _json({"detector": "continuity-v2"}), timestamp),
             )
             created.append({"id": finding_id, "status": "OPEN", "created": True,
                             "category": category, "frame_start": start, "frame_end": end})
     return {
         "shot_id": shot_id,
-        "detector": "continuity-v1",
+        "detector": "continuity-v2",
         "created_count": sum(1 for item in created if item["created"]),
         "existing_count": sum(1 for item in created if not item["created"]),
         "findings": created,
