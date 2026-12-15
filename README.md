@@ -612,3 +612,23 @@ aianim shot-continuity-audit sht_xxx --duplicate-distance 2 --abrupt-threshold 0
 \`\`\`
 
 这是一项图像层面的启发式审计，不理解角色语义、动作意图、镜头切换或剧情。故意的切镜、闪白、快速动作可能被标记为突变；相似背景也可能让不同姿势显得相似。报告不会自动删帧、改帧或阻断导出。需要安装 \`.[images]\`（Pillow）。阈值可按项目素材校准。
+
+
+## 质量审查工作流（V0.3.3）
+
+连续性审计可以把疑似重复帧、画面突变、缺失帧、尺寸不匹配和越界帧登记为持久化人工审查项。审查项支持人工接受、驳回、解决或豁免，并记录审查人、说明和历史。自动检测只生成候选，不会自动批准或修改任何帧，也不代表角色身份/动作语义理解。
+
+```bash
+# 为镜头生成待人工复核候选
+aianim --root ./workspace quality-review-create SHOT_ID
+
+# 查看待审查项
+aianim --root ./workspace quality-review-list --shot-id SHOT_ID --status OPEN
+
+# 记录人工决定（REJECTED / WAIVED 必须填写说明）
+aianim --root ./workspace quality-review-decide FINDING_ID ACCEPTED --reviewer "Animator"
+aianim --root ./workspace quality-review-decide FINDING_ID REJECTED --reviewer "Animator" --note "Intentional held frame"
+
+# 查看审查历史
+aianim --root ./workspace quality-review-history FINDING_ID
+```
