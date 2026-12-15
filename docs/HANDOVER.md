@@ -1,16 +1,17 @@
-## 当前开发状态 — V0.3.5 Color Drift & Local Flicker（开发分支）
+## 当前开发状态 — V0.3.5 Color Drift & Local Flicker（PR #31 已合并）
 
-- main 已合并 V0.3.4（PR #30，merge SHA：`562c3874f8615e35c6a0546e7605c51cd42d7cd9`）。
-- V0.3.4 PR-head run `49468043479`：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
-- 合并后 push run `49469117480` 因后续文档提交被取消；main 最新文档提交的 push run `49469202795` 已完成，Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
-- [x] V0.3.5 新增 32×32 RGB 色度漂移候选检测，移除中性灰度分量以降低单纯亮度变化误报。
-- [x] 新增 4×4 局部亮度网格，检查连续三帧的局部孤立亮度尖峰；排除覆盖半数及以上区域的全局闪光。
-- [x] 两类候选进入人工质量审核队列，CLI 可配置阈值；保持只读，不自动批准或修改帧。
-- [x] 修正 finding detector 元数据，使数据库 detector 字段与事件记录统一为 `continuity-v3`。
-- [x] 增加颜色漂移、局部闪烁、灰阶变化排除、阈值验证、CLI 与审查来源元数据测试；初始 PR-head run `49469746772` 四项全部成功（Ubuntu 各 221 passed/1 skipped；Windows 各 222 passed）。
-- [ ] 文档同步后的最新 PR head 仍需再次通过四格 CI，之后才能合并 PR #31。
-- [ ] 真实动画素材校准：有意调色、局部运动、遮挡、镜头切换和局部光效。
-- [ ] 后续：视觉模型角色/服装/道具/姿势一致性、GUI 审核面板、Krita/OpenToonz 原生工作流。
+- [x] PR #31 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/31
+- [x] Merge SHA：`7d32fb495d5ad6d903c5d04ff693c383c06d5888`；main HEAD 已核实为同一提交。
+- [x] 最终 PR-head workflow run `49470352499`：Ubuntu/Windows × Python 3.10/3.12 四项全部成功。
+- [x] Ubuntu Python 3.10/3.12：各 221 passed、1 skipped；Windows Python 3.10/3.12：各 222 passed。
+- [x] 新增 32×32 RGB 色度漂移候选检测，去除中性灰度分量，降低纯亮度变化误报。
+- [x] 新增 4×4 局部亮度网格，检测连续三帧的局部孤立亮度尖峰；全局闪光由 V0.3.4 检测器处理。
+- [x] 两类候选进入持久化人工审核队列，CLI 阈值可配置；检测只读，不自动批准或修改帧。
+- [x] finding 与审计事件 detector 元数据统一为 `continuity-v3`。
+- [ ] PR #31 合并后的 main push run `49470930688` 尚待完成验证；PR-head 四格成功不代表 post-merge CI 已成功。
+- [ ] 真实动画素材校准：有意调色、局部运动、遮挡、镜头切换及局部光效。
+- [ ] V0.3.6 后续：角色外观/服装/道具一致性候选检测与可解释证据；必须明确区分启发式与真正视觉模型能力。
+- [ ] 后续：GUI 审核面板、Krita/OpenToonz 原生工作流、FrameOps 返工联动。
 
 # AI Animation Studio — 后续任务总交接清单
 
