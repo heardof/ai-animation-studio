@@ -158,3 +158,22 @@ def test_custom_descriptor_provider_rejects_non_finite_features(tmp_path):
         audit_shot_reference_similarity(
             studio, shot["id"], threshold=0.1, provider=InvalidEmbedding()
         )
+
+
+def test_visual_audit_uses_provider_specific_normalized_distance(tmp_path):
+    studio, _, shot, _, _ = _workspace(tmp_path)
+
+    class CosineMetricProvider:
+        name = "mock-cosine"
+        version = "v2"
+
+        def describe(self, image_path):
+            return [0.5, -0.5]
+
+        def distance(self, left, right):
+            return 0.75
+
+    report = audit_shot_reference_similarity(
+        studio, shot["id"], threshold=0.5, provider=CosineMetricProvider()
+    )
+    assert report["candidates"][0]["normalized_distance"] == 0.75
