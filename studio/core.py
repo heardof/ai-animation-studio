@@ -20,7 +20,7 @@ class Studio:
         env=detect_environment()
         tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"0.2.2","root":str(self.root),
+        report={"studio":"AI Animation Studio","version":"0.2.4","root":str(self.root),
                 "environment":env,"tools":tools,"experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
                 "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
@@ -29,7 +29,7 @@ class Studio:
                 "krita_live_export":"REQUIRES_LOCAL_KRITA_VERIFICATION",
                 "opentoonz_discovery":"IMPLEMENTED_NON_DESTRUCTIVE_PROBE",
                 "opentoonz_scene_inspection":"IMPLEMENTED_READ_ONLY_GENERIC_TNZ_XML",
-                "opentoonz_exposure_mapping":"IMPLEMENTED_PLAN_ONLY_NO_SCENE_WRITE",
+                "opentoonz_exposure_mapping":"IMPLEMENTED_PLAN_ONLY_NO_SCENE_WRITE","opentoonz_raster_import_package":"IMPLEMENTED_PLUS_EXTRAS_STAGING_WITH_VERIFIED_ARCHIVE_LIFECYCLE","opentoonz_tnz_scene_write":"NOT_IMPLEMENTED_MANUAL_OPEN_TOONZ_SAVE_REQUIRED",
                 "opentoonz_scene_automation":"NOT_IMPLEMENTED",
                 "frame_batch_import":"IMPLEMENTED_COMMON_RASTER_COPY_HASH_AND_IDEMPOTENCY",
                 "frame_batch_preview":"IMPLEMENTED_CONTACT_SHEET_AND_GIF_WHEN_PILLOW_AVAILABLE",
