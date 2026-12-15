@@ -113,3 +113,35 @@ def test_pose_audit_requires_two_frames_and_valid_threshold(tmp_path):
         audit_shot_pose_consistency(studio, shot["id"], threshold=True)
     with pytest.raises(PoseKeypointError, match="max_frames"):
         audit_shot_pose_consistency(studio, shot["id"], max_frames=1)
+
+
+def test_pose_schema_rejects_boolean_schema_version():
+    result = _pose()
+    result["schema_version"] = True
+    with pytest.raises(PoseKeypointError, match="schema_version"):
+        validate_pose_result(result)
+
+
+def test_pose_audit_rejects_provider_result_over_size_limit(tmp_path):
+    class OversizedProvider(MockPoseProvider):
+        def describe(self, image_path):
+            result = _pose()
+            result["unexpected"] = "x" * (1024 * 1024 + 10)
+            return result
+
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(PoseKeypointError, match="1 MiB"):
+        audit_shot_pose_consistency(studio, shot["id"], provider=OversizedProvider([0, 0, 0]))
+
+
+def test_pose_audit_rejects_provider_model_identity_changes(tmp_path):
+    class ChangingProvider(MockPoseProvider):
+        def __init__(self):
+            self.results = iter([_pose(model="one"), _pose(model="two"), _pose(model="one")])
+
+        def describe(self, image_path):
+            return next(self.results)
+
+    studio, shot = _studio(tmp_path)
+    with pytest.raises(PoseKeypointError, match="identity changed"):
+        audit_shot_pose_consistency(studio, shot["id"], provider=ChangingProvider())
