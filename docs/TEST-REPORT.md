@@ -79,4 +79,4 @@
 - Cross-origin allow-listed image download redirects now remove Authorization, Proxy-Authorization and Cookie headers before following the redirect.
 - Redirect targets containing embedded user information are rejected.
 - Regression tests cover cross-origin header stripping and credential-bearing URL rejection.
-- Full Ubuntu/Windows × Python 3.10/3.12 CI is pending.
+- Initial run `49442133563`: Ubuntu/Python 3.12 reported 1 failed, 107 passed, 1 skipped because the test expected the credential-specific rejection before allow-list matching. Validation order was corrected; the updated head must pass the full matrix.
