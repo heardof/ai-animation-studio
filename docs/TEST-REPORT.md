@@ -25,3 +25,25 @@
 - PR-head run `49436498094`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed. Ubuntu 3.10 and 3.12 each reported 91 passed, 1 skipped; both Windows jobs succeeded.
 - Post-merge main run `49437003960`: Ubuntu 3.10 and 3.12 passed; Windows 3.10 and 3.12 were still in progress when this report was updated.
 - No macOS CI was used. Real OpenToonz GUI compatibility and `.tnz` write/save automation are not covered by these synthetic parser tests.
+
+
+## V0.2.6 AI in-between Provider — implementation and automated coverage (CI pending)
+
+### Implemented modules
+- `studio/providers.py`: OpenAI-compatible image editing adapter; multipart endpoint construction; two reference images; base64 response parsing; optional URL response restricted to an allow-list; API-key environment variable handling; response-size and image-signature validation.
+- `studio/inbetween.py`: persisted in-between job/frame checkpoint lifecycle; endpoint SHA-256 snapshot checks; per-job POSIX/Windows process lock; atomic artifact writes; Pillow image decode/dimension checks; recoverable interrupted checkpoints; safe-boundary cancellation; failed-frame retry; human per-frame approval/rejection.
+- `studio/db.py`: additive `inbetween_jobs` and `inbetween_job_frames` tables and indexes.
+- `studio/cli.py`: provider check, create/run/retry/status/cancel/approve/reject CLI commands.
+- Approved output is inserted transactionally into `frames`, `assets` and `asset_versions` as AI_DRAFT with SHA-256 version history. Generated-but-unreviewed or rejected frames are not inserted into the Shot frame table.
+
+### New automated tests
+- `tests/test_image_provider.py`: multipart endpoint, two reference images, base64 decoding, configuration/API-key guard, and untrusted URL host rejection.
+- `tests/test_inbetween.py`: multi-call checkpoint execution, output metadata, per-frame approval/rejection, failed-frame retry, paused-project guard, source-keyframe tamper blocking, cancellation and output-hash tamper protection.
+- Test doubles are used for the remote image service; no API key, paid API call or actual model output is used by CI.
+- Required CI matrix: Ubuntu + Windows × Python 3.10 + 3.12. No macOS jobs.
+- CI outcome: pending for this feature branch; do not record pass counts until the Actions run finishes.
+
+### Validation boundary
+- Provider config check is offline-only and does not prove network reachability.
+- The fake provider validates adapter contracts and lifecycle behavior, not model quality, temporal continuity, visual identity preservation, provider billing, network reliability or local GPU inference.
+- Real provider/OpenToonz/Krita integration remains a separate manual acceptance gate.
