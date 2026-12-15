@@ -410,5 +410,5 @@ The feature branch contains an initial repository-native implementation. It is n
 ## V0.2.7 PR #16 merge record
 - [x] PR #16 squash-merged as `850d62d7072d464fabf4648415a91a21ec6a9a9e`.
 - [x] All four PR-head CI jobs passed: Ubuntu 3.10/3.12 each 129 passed, 1 skipped; Windows 3.10/3.12 each 130 passed.
-- [ ] Post-merge main push CI run `49448980706` must be verified separately.
+- [x] Post-merge main push CI run `49449072279` passed all four jobs (Ubuntu: 129 passed, 1 skipped each; Windows: 130 passed each).
 - [ ] Real LLM endpoint interoperability and production-scale response/timeout behavior remain external acceptance items.
