@@ -636,7 +636,11 @@ def test_synthetic_500_frame_batch_memory_and_resume_baseline(tmp_path):
     assert result["status"] == "COMPLETED"
     assert result["verified_frames"] == 500
     assert peak < 128 * 1024 * 1024
-    assert elapsed < 30
+    # tracemalloc adds substantial interpreter overhead, and Windows hosted
+    # runners are slower than Ubuntu for this SQLite/file-I/O fixture.
+    # These are CI regression ceilings, not production throughput targets.
+    time_limit_seconds = 60 if os.name == "nt" else 30
+    assert elapsed < time_limit_seconds
 
 
 def test_retry_failed_cannot_mutate_while_another_process_owns_job(tmp_path):
