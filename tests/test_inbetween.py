@@ -87,9 +87,10 @@ def test_inbetween_generation_checkpoints_and_manual_per_frame_review(tmp_path, 
     second_run = run_inbetween_job(studio, job_id)
     assert second_run["job"]["status"] == "REVIEW_REQUIRED"
     assert len(provider.calls) == 2
-    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],))         and [x["frame_no"] for x in studio.db.rows(
-            "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],)
-        )] == [1, 4]
+    registered = studio.db.rows(
+        "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],)
+    )
+    assert [row["frame_no"] for row in registered] == [1, 4]
 
     generated = second_run["frames"][0]
     metadata = json.loads(Path(generated["metadata_path"]).read_text(encoding="utf-8"))
@@ -184,6 +185,47 @@ def test_approval_rejects_tampered_output_hash(tmp_path, monkeypatch):
     Path(row["output_path"]).write_bytes(PNG + b"tampered")
 
     with pytest.raises(InbetweenError, match="SHA-256"):
+        approve_inbetween_frame(studio, job["job"]["id"], row["frame_no"])
+    assert studio.db.one(
+        "SELECT id FROM frames WHERE shot_id=? AND frame_no=?",
+        (shot["id"], row["frame_no"]),
+    ) is None
+
+
+
+def test_approval_rejects_output_path_outside_job_workspace(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+    provider = FakeImageProvider()
+    patch_provider(monkeypatch, provider)
+    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    job_id = job["job"]["id"]
+    run_inbetween_job(studio, job_id)
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(PNG)
+    import hashlib
+    digest = hashlib.sha256(PNG).hexdigest()
+    with studio.db.connect() as con:
+        con.execute(
+            """UPDATE inbetween_job_frames
+               SET output_path=?,output_sha256=? WHERE job_id=? AND frame_no=2""",
+            (str(outside), digest, job_id),
+        )
+    with pytest.raises(InbetweenError, match="escaped"):
+        approve_inbetween_frame(studio, job_id, 2)
+    assert studio.db.one(
+        "SELECT id FROM frames WHERE shot_id=? AND frame_no=2", (shot["id"],)
+    ) is None
+
+
+def test_approval_rejects_tampered_metadata_sidecar(tmp_path, monkeypatch):
+    studio, project, shot, first, last = make_studio(tmp_path)
+    provider = FakeImageProvider()
+    patch_provider(monkeypatch, provider)
+    job = create_inbetween_job(studio, shot["id"], 1, 2, "Interpolate.")
+    run_inbetween_job(studio, job["job"]["id"])
+    row = get_inbetween_job(studio, job["job"]["id"])["frames"][0]
+    Path(row["metadata_path"]).write_text("{}", encoding="utf-8")
+    with pytest.raises(InbetweenError, match="metadata"):
         approve_inbetween_frame(studio, job["job"]["id"], row["frame_no"])
     assert studio.db.one(
         "SELECT id FROM frames WHERE shot_id=? AND frame_no=?",
