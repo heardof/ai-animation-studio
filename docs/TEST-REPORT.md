@@ -554,3 +554,8 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 ## V1 FFmpeg Shot 渲染
 
 新增 `render-shot` CLI，渲染 Shot 已登记帧，校验帧连续性、项目目录边界与尺寸一致性，并生成带 SHA-256 的交付报告。CI 覆盖参数构造与报告生成；需在安装 FFmpeg 的目标系统另行验收实际编码器与播放兼容性。
+
+
+## V1 备份恢复
+
+新增 `backup-create` 与 `backup-restore`。检查覆盖 SQLite 在线快照、文件清单哈希、ZIP CRC、归档路径防穿越、解压大小/文件数量限制和 SQLite 完整性/外键校验；具体 CI 结果以本分支矩阵为准。
