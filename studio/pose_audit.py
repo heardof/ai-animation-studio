@@ -36,7 +36,10 @@ def _sha256_file(path):
 def _number(value, field):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise PoseAuditError("%s must be numeric" % field)
-    value = float(value)
+    try:
+        value = float(value)
+    except (OverflowError, ValueError):
+        raise PoseAuditError("%s must be finite and between 0 and 1" % field) from None
     if not math.isfinite(value) or not 0.0 <= value <= 1.0:
         raise PoseAuditError("%s must be finite and between 0 and 1" % field)
     return value
@@ -74,7 +77,13 @@ def _load_pose_sidecar(frame_row):
         raise PoseAuditError("Pose sidecar must be non-empty and no larger than 1 MiB")
 
     try:
-        payload = json.loads(sidecar_path.read_text(encoding="utf-8"))
+        with sidecar_path.open("rb") as stream:
+            raw_payload = stream.read(MAX_POSE_SIDECAR_BYTES + 1)
+        if len(raw_payload) > MAX_POSE_SIDECAR_BYTES:
+            raise PoseAuditError("Pose sidecar exceeds the 1 MiB limit")
+        payload = json.loads(raw_payload.decode("utf-8"))
+    except PoseAuditError:
+        raise
     except (OSError, UnicodeDecodeError, json.JSONDecodeError):
         raise PoseAuditError("Pose sidecar must contain valid UTF-8 JSON") from None
     if not isinstance(payload, dict):
@@ -126,7 +135,11 @@ def _validate_options(jump_threshold, jitter_threshold, min_confidence,
     ):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise PoseAuditError("%s must be a finite number from 0 to 1" % field)
-        if not math.isfinite(float(value)) or not 0.0 <= float(value) <= 1.0:
+        try:
+            numeric = float(value)
+        except (OverflowError, ValueError):
+            raise PoseAuditError("%s must be a finite number from 0 to 1" % field) from None
+        if not math.isfinite(numeric) or not 0.0 <= numeric <= 1.0:
             raise PoseAuditError("%s must be a finite number from 0 to 1" % field)
     if (isinstance(min_common_keypoints, bool)
             or not isinstance(min_common_keypoints, int)
