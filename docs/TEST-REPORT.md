@@ -329,3 +329,14 @@
 - Windows Python 3.10: 222 passed; Windows Python 3.12: 222 passed.
 - Main push run `49469202795` for the V0.3.4 merge/docs baseline: all four matrix jobs passed.
 - Documentation was then synchronized with the verified results; the updated PR head must complete a fresh four-cell CI run before merge.
+
+
+## V0.3.5 — color drift and localized flicker (PR #31 merged)
+
+- PR #31 merged to `main`: `7d32fb495d5ad6d903c5d04ff693c383c06d5888`.
+- Final PR-head workflow run `49470352499`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu Python 3.10: 221 passed, 1 skipped; Ubuntu Python 3.12: 221 passed, 1 skipped.
+- Windows Python 3.10: 222 passed; Windows Python 3.12: 222 passed.
+- Coverage includes near-equal-luminance chroma shift, neutral-gray brightness exclusion, localized three-frame spike, threshold validation, CLI options and persisted review provenance.
+- Post-merge main push run `49470930688` was queued at the time of this update; its result must be checked independently.
+- Real footage calibration and semantic identity/pose evaluation remain manual/future acceptance.
