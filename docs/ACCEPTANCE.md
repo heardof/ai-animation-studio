@@ -319,7 +319,7 @@ The feature branch contains an initial repository-native implementation. It is n
 ## Image Provider redirect security follow-up
 - [x] Authenticated image-generation API requests reject redirects; users must configure the final Provider endpoint directly.
 - [x] Regression test verifies the redirect handler fails closed.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [x] Initial CI found validation-order mismatch for credential-bearing redirect URLs; structure validation now precedes allow-list matching. Re-run all four matrix cells before merge.
 
 
 ## V0.2.6 Provider redirect hardening — PR #7
@@ -336,3 +336,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] PR #7 squash-merged on 2026-12-15 as `8904ea263ec1540ec73dcc21b898015936631bab`.
 - [ ] Post-merge main push CI must pass independently.
 - [ ] Real image Provider endpoint call, response behavior and visual quality/continuity remain external acceptance items.
+
+
+## Image download redirect credential isolation
+- [x] Cross-origin redirects remove Authorization, Proxy-Authorization and Cookie headers.
+- [x] Redirect URLs containing embedded username/password credentials are rejected.
+- [x] Regression tests added for both cases.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [ ] Real HTTP/CDN integration remains unverified.

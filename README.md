@@ -465,3 +465,7 @@ aianim inbetween-cancel JOB_ID
 
 ## V0.2.6 Provider transport security
 Authenticated image-generation multipart API requests reject HTTP redirects. Configure `image_generation.base_url` to the final Provider endpoint directly; the client will not forward credentials or keyframe uploads to a redirect destination. Generated-image URL downloads use a separate explicit `allowed_download_hosts` policy. CI verifies the redirect-rejection behavior with mocked responses; real Provider interoperability and visual output quality still require external acceptance.
+
+
+### Image download redirect credential isolation
+Allow-listed generated-image download redirects are checked by origin. When a redirect changes origin, Authorization, Proxy-Authorization and Cookie headers are removed before following it. Redirect URLs containing embedded username/password credentials are rejected. This prevents an explicitly allow-listed CDN redirect from inheriting sensitive request headers from the Provider endpoint.

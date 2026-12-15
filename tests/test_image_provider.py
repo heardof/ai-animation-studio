@@ -172,3 +172,34 @@ def test_image_provider_api_redirects_are_rejected_before_following():
         assert False, "Provider API redirects must never be followed"
     except ProviderError as exc:
         assert "redirects are disabled" in str(exc)
+
+
+def test_download_redirect_strips_credentials_when_origin_changes():
+    from studio.providers import _AllowedHostRedirectHandler
+
+    handler = _AllowedHostRedirectHandler({"cdn.example"})
+    request = urllib.request.Request(
+        "https://images.example/generated.png",
+        headers={"Authorization": "Bearer secret", "Cookie": "session=secret"},
+    )
+    redirected = handler.redirect_request(
+        request, None, 302, "Found", {}, "https://cdn.example/generated.png"
+    )
+    assert redirected.full_url == "https://cdn.example/generated.png"
+    assert redirected.get_header("Authorization") is None
+    assert redirected.get_header("Cookie") is None
+
+
+def test_download_redirect_rejects_url_with_embedded_credentials():
+    from studio.providers import _AllowedHostRedirectHandler
+
+    handler = _AllowedHostRedirectHandler({"cdn.example"})
+    request = urllib.request.Request("https://images.example/generated.png")
+    try:
+        handler.redirect_request(
+            request, None, 302, "Found", {},
+            "https://user:password@cdn.example/generated.png",
+        )
+        assert False, "redirect URLs containing credentials must be rejected"
+    except ProviderError as exc:
+        assert "credentials" in str(exc)
