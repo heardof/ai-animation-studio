@@ -443,7 +443,7 @@
 - No real pose model inference or real-footage calibration is claimed; these remain manual acceptance items.
 
 
-## V0.4.0 — cross-Shot continuity profiles (implementation in progress)
+## V0.4.0 — cross-Shot continuity profiles (PR #40 merged)
 
 - Added project-scoped reusable profiles that capture approved reference bindings from a source Shot or accept individual approved references.
 - Profile entries retain reference asset IDs and usage/primary/weight/notes; they do not duplicate source files.
@@ -451,4 +451,16 @@
 - Applying a profile to another Shot is idempotent. Existing bindings are preserved; primary conflicts default to supporting references. `--replace-primary` explicitly promotes/replaces primary bindings.
 - Archived entries remain visible as unavailable and are skipped on application.
 - Added CLI and regression tests for capture/apply, project boundaries, approval gates, archive behavior, primary conflicts/replacement, idempotency, deletion and direct database constraint enforcement.
-- Status: awaiting Ubuntu/Windows × Python 3.10/3.12 CI. Real production workflow and team naming/permissions remain manual acceptance.
+- PR #40 head CI run `49484989673` passed all four jobs: Ubuntu Python 3.10/3.12 each 296 passed, 1 skipped; Windows Python 3.10/3.12 each 297 passed. Real production workflow and team naming/permissions remain manual acceptance.
+
+
+## V0.4.1 — continuity profile application preview (implementation in progress)
+
+- Added a read-only preview that classifies profile entries into additions, primary promotions, existing bindings, unavailable assets and primary conflicts.
+- Preview supports the explicit replace-primary mode but performs no Shot binding writes, primary changes or audit writes.
+- Preview now explicitly identifies target primary references that will be demoted when `--replace-primary` is requested.
+- Added CLI and regression coverage for read-only behavior, conflict reporting, archived assets and promotion planning.
+- CI and real production workflow acceptance are pending.
+
+
+Post-merge main push run `49486280581` is running; track it separately from the completed PR-head CI.

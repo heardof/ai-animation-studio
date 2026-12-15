@@ -1075,7 +1075,7 @@
 - 合并后 main push CI run `49483722296` 在文档同步前已创建，初始状态 queued；需以文档同步提交对应的最新 main push workflow 为准确认。
 
 
-## V0.4.0 — 跨镜头连续性参考配置（开发中）
+## V0.4.0 — 跨镜头连续性参考配置（PR #40 已合并）
 
 - [x] 新增项目级 continuity profile，可从已配置 Shot 捕获已批准参考，也可手动添加/移除参考条目。
 - [x] 配置条目沿用 reference asset ID，不复制素材；记录类别、usage、主参考、权重和备注。
@@ -1085,6 +1085,26 @@
 - [x] 默认不覆盖目标 Shot 的主参考；仅显式 `--replace-primary` 才替换或提升配置主参考。
 - [x] 被归档参考在 profile 中保留历史可见性，但应用时作为 unavailable 跳过。
 - [x] 新增 CLI 与测试覆盖跨项目拒绝、草稿/归档门禁、主参考冲突、显式替换、幂等、删除资产保护和数据库 trigger。
-- [ ] Ubuntu / Windows × Python 3.10 / 3.12 CI 四项全绿后合并。
+- [x] PR #40 最终 head 的 Ubuntu / Windows × Python 3.10 / 3.12 CI 四项全绿并已 squash 合并。
 - [ ] 使用真实项目验证角色/场景参考配置的跨镜头复用流程与团队权限/命名约定。
-- [ ] 本功能是参考配置复用，不提供视觉身份识别、动作迁移或镜头语义连续性判定。
+- [x] 本功能边界已明确：仅复用参考配置，不提供视觉身份识别、动作迁移或镜头语义连续性判定。
+
+
+## V0.4.1 — 连续性参考配置应用预览（开发中；已基于 PR #40 合并后的 main 建立分支）
+
+- [x] 新增只读 preview service，显示 to_add / to_promote / already_bound / unavailable / primary_conflicts。
+- [x] 预览与 apply 使用一致的同项目、审批状态和主参考冲突规则；支持 replace-primary 预览。
+- [x] 预览不写入 Shot 绑定、不更改主参考、不写审计事件。
+- [x] 新增 CLI `continuity-profile-preview`，正式 apply 仍需单独执行。
+  - [x] 显式替换模式下列出将被降级的目标主参考（primary_replacements），避免预览只显示新主参考而隐藏被替换项。
+- [x] 新增测试验证预览只读、主参考冲突、归档不可用和显式提升计划。
+- [ ] 基于 V0.4.0 合并后的 main 已重建干净分支；待创建 PR 并通过 Ubuntu / Windows × Python 3.10 / 3.12 CI。
+- [ ] 手工验证预览结果与真实团队参考配置审批流程。
+
+
+### V0.4.0 — PR #40 合并记录
+
+- [x] PR #40 已 squash 合并：https://github.com/heardof/ai-animation-studio/pull/40
+- [x] 合并提交：`0c0209eea5258f0dc9a2cbb11daf9a91fb48f102`。
+- [x] PR-head CI run `49484989673` 四项全部成功：Ubuntu Python 3.10：296 passed / 1 skipped；Ubuntu Python 3.12：296 passed / 1 skipped；Windows Python 3.10：297 passed；Windows Python 3.12：297 passed。
+- [ ] 合并后 main push CI run `49486280581` 尚在运行，需记录最终结果。
