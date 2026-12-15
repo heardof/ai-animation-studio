@@ -256,3 +256,16 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Windows/Python 3.12: 73 passed.
 - Synthetic 500-frame CI ceiling is 30 seconds on Ubuntu / 60 seconds on Windows, memory below 128 MiB. These are regression ceilings under tracemalloc and hosted runners, not production throughput guarantees.
 - Production-resolution/long-sequence FPS performance, real disk exhaustion, network filesystem locking and manual OpenToonz/Windows/Linux acceptance remain open.
+
+
+## V0.2.4 OpenToonz raster import package — pending CI
+- Added an additive SQLite registry for packages and their lifecycle.
+- Added safe +extras staging of numbered raster images from an imported Studio frame batch.
+- Validates scene location under selected project root, Studio source path containment, contiguous frame numbers, same extension/dimensions, source frame SHA-256, frame DB rows and linked asset states.
+- Generates package manifest, user instructions and an Xsheet mapping plan. The mapping plan is hash-protected and each exposure path/row/column/level/frame identity is checked.
+- .tnz remains read-only. The user loads the level with OpenToonz GUI, places it in the Xsheet and saves the scene; CLI only records the user's explicit confirmation.
+- Package lifecycle: READY → IMPORTED → DETACHED → ARCHIVED. Package archival requires explicit confirmation that it is unused/detached. Files are archived, never deleted.
+- Generic frame batch rollback is blocked while a READY or IMPORTED OpenToonz package references that batch.
+- Automated tests cover staging, verification, lifecycle gates, path/hash tampering, DB fault cleanup, source batch rollback guard, pause state and CLI parsing.
+- **Status:** implementation and tests committed to feature branch; latest four-cell CI pending. No test pass is claimed yet.
+- **Manual acceptance boundary:** no automated .tnz file writing or OpenToonz GUI automation is claimed; real GUI import/save/reopen/playback remains user-machine acceptance.
