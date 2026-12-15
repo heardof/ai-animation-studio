@@ -828,3 +828,10 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] 在 Ubuntu/Windows Python 3.10/3.12 CI 矩阵通过。
 - [ ] 在真实项目帧上用目标平台 FFmpeg 渲染，并验证报告哈希、视频时长、画面尺寸和播放。
 - [ ] 在 macOS 上执行同等验收；当前托管 CI 不覆盖 macOS 实机编码器兼容性。
+
+
+## V1 备份恢复验收
+
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI 全绿。
+- [ ] 在真实项目执行备份、复制到干净目录、恢复并核对数据库记录和素材 SHA-256。
+- [ ] 验证非空目标拒绝、篡改归档拒绝，以及备份时 SQLite 写入活动场景的快照一致性。
