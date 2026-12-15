@@ -14,8 +14,8 @@ class Workbench(ttk.Frame):
         for title,status in [('Pause project','PAUSED'),('Take control','USER_OVERRIDE'),('Release control','PRODUCTION')]:
             ttk.Button(bar,text=title,command=lambda s=status:self.set_status(s)).pack(side='left',padx=4)
         panes=ttk.Panedwindow(self,orient='horizontal'); panes.grid(row=1,column=0,sticky='nsew')
-        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches')
-        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2)): panes.add(frame,weight=weight)
+        self.projects=self._tree(panes,'Projects'); self.shots=self._tree(panes,'Shots'); self.batches=self._tree(panes,'Frame batches'); self.reviews=self._tree(panes,'Open review findings')
+        for frame,weight in ((self.projects[0],1),(self.shots[0],1),(self.batches[0],2),(self.reviews[0],2)): panes.add(frame,weight=weight)
         self.projects[1].bind('<<TreeviewSelect>>',self._project_selected); self.shots[1].bind('<<TreeviewSelect>>',self._shot_selected); self.refresh()
     @staticmethod
     def _tree(parent,title):
