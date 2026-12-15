@@ -109,11 +109,57 @@ def test_visual_max_frame_validation(tmp_path, max_frames):
         audit_shot_reference_similarity(studio, shot["id"], max_frames=max_frames)
 
 
-def test_visual_audit_skips_scene_references_and_handles_missing_reference(tmp_path):
-    studio, _, shot, _, _ = _workspace(tmp_path, category="scene")
+def test_visual_audit_includes_approved_scene_environment_reference(tmp_path):
+    studio, _, shot, asset, _ = _workspace(tmp_path, category="scene")
+    report = audit_shot_reference_similarity(studio, shot["id"], threshold=0.05)
+    assert report["reference_count"] == 1
+    assert len(report["candidates"]) == 1
+    candidate = report["candidates"][0]
+    assert candidate["category"] == "POSSIBLE_SCENE_ENVIRONMENT_DRIFT"
+    assert candidate["reference_usage"] == "environment"
+    assert candidate["reference_id"] == asset["id"]
+
+
+def test_archived_scene_environment_reference_is_not_used(tmp_path):
+    studio, _, shot, asset, _ = _workspace(tmp_path, category="scene")
+    set_reference_asset_status(studio, asset["id"], "ARCHIVED")
     report = audit_shot_reference_similarity(studio, shot["id"])
     assert report["reference_count"] == 0
     assert report["candidates"] == []
+
+
+def test_environment_audit_uses_only_primary_reference_for_its_usage(tmp_path):
+    studio, _, shot, primary, _ = _workspace(tmp_path, category="scene")
+    supporting_source = tmp_path / "supporting-scene.png"
+    Image.new("RGB", (48, 48), (32, 64, 96)).save(supporting_source)
+    supporting = add_reference_asset(
+        studio, shot["project_id"], "scene", "Supporting scene", supporting_source
+    )["asset"]
+    set_reference_asset_status(studio, supporting["id"], "APPROVED")
+    bind_shot_reference(
+        studio, shot["id"], supporting["id"], usage="environment",
+        is_primary=False, weight=10
+    )
+    report = audit_shot_reference_similarity(studio, shot["id"], threshold=0.05)
+    assert report["reference_count"] == 1
+    assert report["candidates"][0]["reference_id"] == primary["id"]
+
+
+def test_environment_drift_is_a_deduplicated_human_review_candidate(tmp_path):
+    studio, _, shot, _, _ = _workspace(tmp_path, category="scene")
+    first = create_visual_quality_review(studio, shot["id"], threshold=0.05)
+    second = create_visual_quality_review(studio, shot["id"], threshold=0.05)
+    findings = [
+        item for item in list_quality_reviews(studio, shot["id"])
+        if item["category"] == "POSSIBLE_SCENE_ENVIRONMENT_DRIFT"
+    ]
+    assert first["created_count"] == 1
+    assert second["created_count"] == 0
+    assert len(findings) == 1
+    assert findings[0]["status"] == "OPEN"
+    assert findings[0]["evidence"]["reference_usage"] == "environment"
+    assert findings[0]["detector"] == "builtin-color-layout-v1"
+    assert first["automated_decision"] is False
 
 
 def test_visual_review_cli_arguments_are_available():

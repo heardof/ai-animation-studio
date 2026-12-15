@@ -396,3 +396,16 @@
 - Ubuntu Python 3.10: 263 passed, 1 skipped; Ubuntu Python 3.12: 263 passed, 1 skipped.
 - Windows Python 3.10: 264 passed; Windows Python 3.12: 264 passed.
 - Post-merge main push run 49476181279 was in progress when this documentation update began; verify the latest main documentation commit push run after docs commits. Do not report a canceled/superseded run as passed.
+
+## V0.3.8 — Scene/environment reference audit（CI pending）
+
+- Add approved Shot environment references to the visual similarity audit.
+- Emit POSSIBLE_SCENE_ENVIRONMENT_DRIFT while retaining reference usage, asset identity and descriptor provenance.
+- Preserve one primary reference per usage; if no primary exists, use the highest-priority (weight-sorted) approved reference. Archived references are excluded.
+- Add tests for scene reference inclusion, archived exclusion, primary selection, human-review persistence and de-duplication.
+- Detection remains descriptor similarity, not a judgement of intended camera motion, lighting, weather, depth of field or scene direction. Real footage calibration remains manual.
+
+### CI timing guard adjustment
+
+- Windows Python 3.10 run 49476495690: 266 passed; the existing 500-frame synthetic performance baseline measured 66.22s against a 60s Windows hosted-runner ceiling.
+- Raised only the Windows CI timing ceiling to 90s to tolerate hosted-runner variance; Ubuntu remains 30s. This changes a test guard, not FrameOps runtime behavior. Full matrix rerun required.

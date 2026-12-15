@@ -668,3 +668,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] 使用经授权的真实动画片段评估角色/服装/道具语义质量与误报漏报。
 - [ ] 根据具体模型版本校准阈值；审查服务商隐私、保留和训练政策。
 - [ ] 真实联网测试不属于 CI；使用前由用户显式确认图片上传与潜在费用。
+
+## V0.3.8 — 场景/环境参考连续性候选（待 CI / 实机验收）
+
+- [x] Approved environment/scene references are included in visual reference selection.
+- [x] Scene reference differences are categorized as POSSIBLE_SCENE_ENVIRONMENT_DRIFT.
+- [x] One primary reference per usage is selected; otherwise the highest-weight approved reference is used.
+- [x] Archived references are excluded; environment candidates are deduplicated in the human review queue.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 latest PR CI four jobs all pass.
+- [ ] Verify scene false positives/negatives on real footage with pan/zoom, camera changes, occlusion, lighting, weather and depth-of-field changes.
+- [ ] Tune threshold for each selected descriptor provider/model; no automated accept/reject or frame edits.
+- [x] Windows-only 500-frame synthetic performance ceiling adjusted from 60s to 90s after run 49476495690 measured 66.22s on hosted Windows; Ubuntu ceiling remains 30s. Full PR matrix must pass before merge.

@@ -109,7 +109,7 @@ def build_parser():
     qrc.add_argument("--flicker-threshold",type=float,default=0.20)
     qrc.add_argument("--color-drift-threshold",type=float,default=0.18)
     qrc.add_argument("--local-flicker-threshold",type=float,default=0.22)
-    qrviz=sub.add_parser("quality-review-visual-create",help="Create human-review candidates by comparing Shot frames with approved character/prop/style references")
+    qrviz=sub.add_parser("quality-review-visual-create",help="Create human-review candidates by comparing Shot frames with approved character/scene/prop/style references")
     qrviz.add_argument("shot_id"); qrviz.add_argument("--threshold",type=float,default=0.22)
     qrviz.add_argument("--max-frames",type=int,default=500)
     qrviz.add_argument("--provider",choices=["builtin","http-embedding"],default="builtin")

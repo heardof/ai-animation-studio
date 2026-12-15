@@ -639,7 +639,7 @@ def test_synthetic_500_frame_batch_memory_and_resume_baseline(tmp_path):
     # tracemalloc adds substantial interpreter overhead, and Windows hosted
     # runners are slower than Ubuntu for this SQLite/file-I/O fixture.
     # These are CI regression ceilings, not production throughput targets.
-    time_limit_seconds = 60 if os.name == "nt" else 30
+    time_limit_seconds = 90 if os.name == "nt" else 30
     assert elapsed < time_limit_seconds
 
 

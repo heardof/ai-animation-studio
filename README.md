@@ -706,3 +706,17 @@ aianim --root ./workspace quality-review-visual-create SHOT_ID \
 HTTP Provider 安全边界：外部 HTTP 端点强制 HTTPS；明文 HTTP 仅允许 loopback（localhost/127.0.0.1/::1）；拒绝 URL 用户名/密码、查询参数、重定向和非图像 MIME；单图最大 8 MiB、响应最大 4 MiB、超时 1–120 秒；错误不回显 URL、密钥或响应体。请求 ID、模型标识、参考/帧 SHA-256、Provider 版本与比较距离会进入候选证据。Embedding 使用归一化余弦距离（0–1），不同模型的阈值不可直接互换，需要真实素材校准。
 
 CI 仅使用模拟 HTTP 响应，不访问真实服务、不上传用户素材、不需要 API Key。真实模型兼容性、模型语义质量、数据保留政策和生产阈值仍须人工验收。
+
+## V0.3.8 — 场景/环境参考连续性候选
+
+视觉参考审计现在也纳入 Shot 绑定的 APPROVED 场景（environment）参考。每种用途仍沿用统一选择策略：优先选择该用途的主参考；没有主参考时选择排序靠前的一张。角色、道具、风格和场景环境分别生成对应候选，场景背景偏差标记为 POSSIBLE_SCENE_ENVIRONMENT_DRIFT。
+
+```bash
+# 对角色、道具、风格和场景环境参考生成视觉差异候选
+aianim --root ./workspace quality-review-visual-create SHOT_ID --threshold 0.22
+
+# 将候选写入人工审核队列，查看场景环境候选
+aianim --root ./workspace quality-review-list --shot-id SHOT_ID --status OPEN
+```
+
+环境候选使用同一 Provider 和归一化距离阈值；它只表示相对所选参考图的视觉差异，不判断背景变化是否符合镜头运动、景深、光照、天气或剧情意图。多视角环境参考仍需明确设置主参考；误报/漏报由动画师人工复核。自动检测不会自动接受、拒绝、修改或删除任何帧/参考资产。
