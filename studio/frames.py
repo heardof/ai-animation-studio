@@ -106,6 +106,19 @@ def rollback_frame_batch(studio, batch_id: str) -> dict:
         raise FrameBatchError("Frame batch not found")
     if batch["status"] != "IMPORTED":
         raise FrameBatchError(f"Only IMPORTED batches can be rolled back (current: {batch['status']})")
+    table = studio.db.one(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name='frame_ops_fps_plans'"
+    )
+    if table:
+        active_conversion = studio.db.one(
+            """SELECT id FROM frame_ops_fps_plans
+            WHERE output_batch_id=? AND status='COMPLETED' LIMIT 1""",
+            (batch_id,),
+        )
+        if active_conversion:
+            raise FrameBatchError(
+                f"Batch belongs to FPS conversion {active_conversion['id']}; use frame-fps-rollback instead"
+            )
     project = studio.db.one("SELECT status FROM projects WHERE id=?", (batch["project_id"],))
     if project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"}:
         raise PermissionError("Project is paused, under user control, cancelled or blocked")

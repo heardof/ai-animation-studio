@@ -24,7 +24,7 @@ Therefore, 25 passed is a patch-level isolated result, not an integrated reposit
 - Run `git diff --check` and CLI smoke tests.
 - Test interruption/restart, SQLite lock contention, low disk space, pause/cancel/user-override races, and large batches.
 - Validate Windows and Linux (macOS is out of scope per user direction).
-- Validate real OpenToonz import/save/reopen/playback separately; this patch does not write OpenToonz scenes or execute FPS conversion.
+- Validate real OpenToonz import/save/reopen/playback separately; V0.2.2 itself did not write OpenToonz scenes or execute FPS conversion. The latter is now implemented in the V0.2.3 section below; OpenToonz scene writing remains open.
 
 
 ## Repository integration update — 2026-12-15
@@ -38,7 +38,7 @@ The branch now contains a first-party FrameOps implementation:
 Important: the original local overlay ZIP was not available in this execution workspace, so this is a repository-native reimplementation from the handover acceptance requirements, not a byte-for-byte application of that ZIP. The previous isolated 25-pass result remains a historical patch-only result. The newly added repository tests and the full upstream suite have not yet been executed in a clean checkout. Do not treat this commit as full integration acceptance.
 
 Known scope limits:
-- FPS approval persists an explicit user decision but does not execute frame-rate conversion.
+- In the initial V0.2.2 baseline, FPS approval persisted consent only. V0.2.3 adds explicit execution and rollback; see the implementation section below.
 - FrameOps verifies imported frame files; it does not modify image content or write OpenToonz scenes.
 - The CLI processes at most one configured batch per invocation; call resume/run again to process later chunks.
 
@@ -205,4 +205,30 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - The main branch was verified to point to the merge commit and PR state is MERGED.
 - Latest PR-head run 49422130436 was queued at merge time; it is not recorded as a pass.
 - Post-merge main CI must complete the Ubuntu/Windows × Python 3.10/3.12 matrix and the full pytest suite before release acceptance.
-- Known open acceptance items remain listed in docs/HANDOVER.md: actual FPS conversion with backup/rollback, physical disk exhaustion, production-scale image performance, network filesystem locking, manual Windows/Linux validation and real OpenToonz scene read/write.
+- Remaining acceptance items are physical disk exhaustion, production-scale image performance, network filesystem locking, manual Windows/Linux validation and real OpenToonz scene read/write. The FPS conversion executor is implemented in V0.2.3, with current PR CI pending.
+
+
+## V0.2.3 FPS conversion executor — pending CI
+- FPS plans are now executable after explicit approval via `frame-fps-execute`; `frame-fps-rollback` restores the previous source batch.
+- Strategies: keep-frame-numbers (change rate only), resample (nearest source frame at destination temporal midpoints, approximate duration preservation), drop-frames (lower FPS only), duplicate-frames (higher FPS only). No pixel interpolation or AI in-between generation is claimed.
+- Source batch files remain untouched. A derived output batch and FRAME assets are created; source batch/asset state and Shot metadata are stored in a SHA-256-protected rollback backup.
+- Execution checks project/Shot state, unfinished FrameOps jobs, frame/asset references, source hashes, locks and output frame-number conflicts before atomically replacing active frames under SQLite `BEGIN IMMEDIATE`.
+- Rollback verifies backup/source/output hashes and asset/frame state, archives the generated output, restores the original frame rows/assets and Shot FPS/range, and marks the plan rolled back.
+- Generic `frame-batch-rollback` is blocked for converted output batches; use the FPS plan rollback command.
+- Added tests for strategy constraints/sampling, execution, rollback, DB registration fault injection, active-job blocking, file tamper detection and keep-frame-numbers behavior.
+- **Status:** code and test additions committed; current branch CI has not yet run to completion. No CI pass is claimed.
+- **Limit:** FPS resampling retimes existing drawings only. AI in-between generation is not implemented.
+
+
+## CI failure correction — archive path assertion
+- PR run 49424646643 failed in Ubuntu/Python 3.10 and Ubuntu/Python 3.12 at the existing revised-asset rollback test. The implementation stores archived batch files at frame_batches/archive/<batch_id>/<file>; the test incorrectly expected the immediate parent folder itself to be named archive.
+- Corrected the test to assert the archive directory two path levels above the file. No production path behavior was changed.
+- The corrected current-head four-cell matrix must be rerun; the prior failures remain recorded as history.
+
+
+## Windows synthetic performance threshold calibration
+- PR run 49424936129 passed Ubuntu/Python 3.10, Ubuntu/Python 3.12 and Windows/Python 3.12.
+- Windows/Python 3.10 completed the full test suite with one failure only: the synthetic 500-frame baseline elapsed 36.4 seconds against a shared 30-second limit; all 500 frames were verified, memory ceiling passed, and the job completed correctly.
+- The test now uses CI-only regression ceilings of 30 seconds on Ubuntu and 60 seconds on Windows, retaining the 128 MiB memory ceiling and exact 500-frame completion assertions.
+- These numbers are not production throughput benchmarks. Production-resolution and real disk performance measurements remain open.
+- **Status:** a new full four-cell run is required after the updated threshold; no latest pass is claimed.

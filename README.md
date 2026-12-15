@@ -71,7 +71,7 @@ aianim --root ./workspace shot-create PROJECT_ID "开场镜头" --sequence 1 --f
 | OpenToonz 场景 | 部分实现 | 只读场景检查与映射计划；原生场景写入未实现 |
 | 自动中间帧/补间 | 未实现 | 逐帧登记接口已建立 |
 | FrameOps 作业 | 已实现基础版 | 持久化检查点、分批校验、失败重试、暂停保护、取消请求、审计 |
-| FPS 转换 | 计划/审批 | 当前不改写帧内容，转换执行器待实现 |
+| FPS 转换 | 已实现受控转换 | 支持保持帧号、最近帧重采样、降帧和复制帧；生成独立批次，源批次保留，可审计回滚；不生成 AI 中间帧 |
 | 帧批次差异 | 已实现基础版 | 比较新增、删除、哈希变化及尺寸变化 |
 | 多模型并行 Agent | 未实现 | 当前为任务与岗位基础设施 |
 | 桌面 GUI | 未实现 | 当前提供 CLI |
@@ -105,11 +105,39 @@ aianim --root ./workspace frame-ops-retry JOB_ID --frame-no 12
 aianim --root ./workspace frame-ops-cancel JOB_ID
 aianim --root ./workspace frame-fps-plan BATCH_ID 12 --strategy resample
 aianim --root ./workspace frame-fps-approve FPS_PLAN_ID --confirm
+aianim --root ./workspace frame-fps-execute FPS_PLAN_ID
+aianim --root ./workspace frame-fps-rollback FPS_PLAN_ID
 aianim --root ./workspace frame-batch-diff OLD_BATCH_ID NEW_BATCH_ID
 aianim --root ./workspace defect-add PROJECT_ID MAJOR character "角色比例发生明显漂移"
 aianim --root ./workspace quality PROJECT_ID
 aianim --root ./workspace logs
 ```
+
+
+### 逐帧 FPS 转换
+
+FPS 方案需分三步执行，并且转换命令只处理已经明确批准的方案：
+
+```bash
+aianim --root ./workspace frame-fps-plan BATCH_ID 12 --strategy resample
+aianim --root ./workspace frame-fps-approve FPS_PLAN_ID --confirm
+aianim --root ./workspace frame-fps-execute FPS_PLAN_ID
+```
+
+策略语义：
+
+- `keep-frame-numbers`：保留原帧号和帧数，只修改 FPS，因此播放时长会随 FPS 改变。
+- `resample`：按目标 FPS 近似保持时长，按每个目标帧的时间中点选择最近的源帧；可能丢帧或重复帧。
+- `drop-frames`：只允许降 FPS，按时间位置抽取源帧。
+- `duplicate-frames`：只允许升 FPS，按时间位置重复源帧。
+
+当前执行器不会生成插值中间帧或修改原始图像像素。转换会创建新的批次、资产和版本记录，保留源批次，并保存可校验 SHA-256 的恢复快照。撤销转换：
+
+```bash
+aianim --root ./workspace frame-fps-rollback FPS_PLAN_ID
+```
+
+转换期间若源批次有未完成的 FrameOps 作业、资产被锁定、文件哈希变化、Shot 元数据变化或目标帧号发生冲突，执行会拒绝提交。旧批次回滚必须先处理更新的活动批次。
 
 ## 6. 用户接管规则
 
@@ -148,8 +176,9 @@ AI-Animation-Studio-V0.1/
 
 ## 9. 下一阶段路线
 
-- V0.2.2：FrameOps 持久化检查点、分批帧校验、恢复/重试、取消请求、人工接管保护、FPS 计划审批和批次差异比较（源码已同步到当前分支；完整仓库测试与跨平台验收仍待完成）。
-- V0.2.3：OpenToonz 真实场景导入、曝光表映射、预览、备份/回滚与实机验收。
+- V0.2.2：FrameOps 持久化检查点、分批帧校验、恢复/重试、取消请求、人工接管保护和批次差异比较。
+- V0.2.3：FPS 计划/审批/执行/回滚；支持最近帧重采样与帧号保持、降帧、复制帧；真实 OpenToonz 场景写入与实机验收仍待完成。
+- V0.2.4：OpenToonz 真实场景导入、曝光表映射、预览、备份/回滚与实机验收。
 - V0.2.4：Krita 桥接插件、图层读写和锁定图层保护。
 - V0.3.x：图像生成 Provider、可编辑资产、提示词/模型元数据与人工审核。
 - V0.4.x：关键帧/中间帧生产、逐帧审核、角色一致性和局部返工。
@@ -243,7 +272,7 @@ aianim --root ./workspace krita-export PROJECT_ID ./workspace/projects/PROJECT_I
 - 每次导入生成批次记录（`frame_batches` 表），保存帧范围、FPS、帧数、内容指纹、manifest 和预览路径。相同镜头、帧内容与 FPS 重复导入会返回 `ALREADY_IMPORTED`，避免重复登记。
 - 导入时保留源文件扩展名，复制后校验 SHA-256。若 Pillow 可用且图像可解码，会生成 `contact-sheet.jpg` 联系表和 `preview.gif` 动画预览；预览失败不影响已校验的帧数据导入，并将错误写入 manifest。
 - `frame-batch-list PROJECT_ID [--shot-id SHOT_ID]` 查看批次；`frame-batch-preview MANIFEST` 重新生成预览；`frame-batch-rollback BATCH_ID` 将批次目录移入 `archive/`，删除对应帧登记并标记 `ROLLED_BACK`，文件本身保留。暂停/用户接管/取消/阻塞状态禁止回滚。
-- 回滚不删除归档文件、不删除原始输入；重新导入相同内容会生成新批次。回滚后镜头 FPS/帧范围元数据不自动回退，需人工确认是否恢复。
+- 普通批次回滚会保留归档文件和原始输入；新版本批次会恢复导入前的 Shot FPS/帧范围。历史旧批次没有导入前元数据快照时，系统不会猜测恢复值。FPS 转换另有专用回滚命令，避免误把转换输出当作普通导入批次处理。
 
 
 ## 14. V0.2.0：OpenToonz 场景只读检查与曝光映射计划

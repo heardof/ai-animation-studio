@@ -25,7 +25,7 @@
 ### B. 逐帧生产管理完善
 - [x] 支持 JPEG、TIFF、WebP、BMP 等常见栅格格式（Pillow 可选依赖；PSD 未实现）。
 - [x] 支持批次联系表和 GIF 逐帧播放预览；缩略图缓存仍待实现。
-- [ ] 支持帧率转换策略（保持帧号 / 重采样 / 丢帧 / 补帧）及人工确认。
+- [x] 帧率转换支持保持帧号、最近帧重采样、降帧和复制帧策略，需明确批准后执行；每次转换保留源批次、备份帧/资产/Shot 元数据并提供专用回滚。该能力只重采样/复制既有绘图，不生成 AI 中间帧。
 - [x] 支持批次登记、重复导入幂等保护和归档回滚；镜头版本与批次差异管理仍待实现。
 - [ ] 支持图像色彩空间、位深、透明通道、尺寸与画布基准校验。
 - [ ] 支持批次差异比较、重复帧/近似帧检测和异常帧隔离。
@@ -226,7 +226,7 @@
 - [ ] 验证多进程并发下取消、暂停、人工接管与恢复之间不存在竞态或绕过保护。
 - [ ] 对大批次执行性能与内存测试。
 - [x] FrameOps 逐帧校验、重试、取消请求、FPS 审批和批次差异均写入审计事件。
-- [ ] 将 FPS 转换从“计划/审批”推进到可验证的执行器；执行前必须备份并经用户确认。当前批准只记录审批，不执行转换。
+- [x] FPS 转换执行器已在 V0.2.3 实现：独立计划/审批/执行、源批次保留、备份校验及专用回滚；详见本文末尾 V0.2.3 记录。
 - [x] 批次差异比较覆盖新增、删除、哈希变化、尺寸变化和未变化帧。
 - [ ] 完成 Windows / Linux 的 CLI 与 SQLite 行为验证；本项目 CI 不再安排 macOS。
 - [ ] 将逐帧状态与现有 frames/assets 版本生命周期完整关联，并验证批次回滚语义。
@@ -279,7 +279,7 @@
 
 ### 实现边界
 - FrameOps 目前是验证/管理层，不会修改源图像，不会写入 OpenToonz 场景。
-- FPS 审批只保存用户确认，不执行实际帧率转换。
+- FPS 方案最初仅保存审批；该限制已由 V0.2.3 执行器取代，支持四类 copy-on-write 最近帧转换及 SHA-256 备份回滚。
 - 每次 `frame-ops-run` 最多处理一个配置批次；仍有待处理帧时，需再次执行 `frame-ops-resume` 或 `frame-ops-run`。
 - 当前实现是按 HANDOVER 验收要求重建的仓库原生实现，并非从此前本地 overlay ZIP 逐字节恢复；此前 25 passed 仍仅属于隔离补丁测试结果。
 - 代码 PR #2 已包含本轮提交；CI 与完整仓库验收仍是合并前门禁。
@@ -298,7 +298,7 @@
 - [x] 已有 run #9 的 Ubuntu/Windows 四个单元全部通过，均为全量测试 43 passed；但该 run 使用旧矩阵配置。
 - [ ] 本次移除 macOS 的新 workflow 提交需要触发并完成新一轮 CI，确认四个目标单元均成功。
 - [ ] 后续每完成一个开发/修复/测试事项，必须在同一轮提交中更新本文件：勾选已完成项、记录验证结果、明确剩余任务和下一步；不得只更新 README 或 PR 描述而遗漏 HANDOVER。
-- [ ] 剩余工程验收：进程/机器中断恢复、SQLite 锁竞争、磁盘满、多进程竞态、大批次性能、Windows/Linux 实机验证、FPS 转换执行器与帧资产生命周期关联。
+- [ ] 剩余工程验收：物理磁盘耗尽、生产分辨率/大批次性能、网络文件系统锁、多进程暂停/接管边界、Windows/Linux 实机验证及真实 OpenToonz 场景读写。FPS 执行器和帧资产生命周期关联已完成代码实现，当前版本 CI 待验证。
 
 
 ### 本轮执行记录（CI 矩阵调整后）
@@ -442,7 +442,7 @@
 - [x] 批次回滚时仅按该批次帧的 shot_id + frame_no + path 精确删除帧记录，不触碰其他路径/版本；关联资产保留为 ARCHIVED，资产与版本路径同步指向归档目录，哈希和版本历史保留。
 - [x] 扩展测试覆盖帧资产关联、初始版本/哈希记录、归档回滚后资产版本仍可定位，以及导入事务失败时资产和版本记录一并回滚。
 - [ ] 本次代码与测试提交后需通过最新 Ubuntu/Windows × Python 3.10/3.12 全量 CI；在完成前不标记验收通过。
-- [ ] 后续仍需补充资产修订后恢复指定历史版本的显式 API，以及 Shot FPS/范围在批次回滚时的历史元数据恢复策略。
+- [x] 已补充资产历史版本恢复 API；新批次导入前的 Shot FPS/范围快照及 LIFO 回滚恢复策略已实现。旧批次无 previous_* 快照时仍不推断历史值。
 
 
 ### Latest CI after frame-asset lifecycle integration — 2026-12-15
@@ -504,3 +504,36 @@
 - [ ] 合并后的 main push workflow 需完成 Ubuntu/Windows × Python 3.10/3.12 四个 job，并检查全量测试日志；其结果以 GitHub Actions 最新 main run 为准。
 - [ ] 仍开放的工程验收：真实 FPS 转换执行器及备份/回滚、物理磁盘耗尽、生产分辨率/大批次性能、网络文件系统锁验证、Windows/Linux 手工实机 CLI 验收、真实 OpenToonz 场景读写。
 - [ ] 旧版批次因迁移前没有 previous_* 快照，无法推断当时 Shot 前态；回滚旧批次时保留当前 Shot 元数据。
+
+
+## V0.2.3 — FPS 转换执行器（代码完成，CI 待验证）
+- [x] 将 FrameOps FPS 方案从“仅记录审批”升级为可执行流水线：规划、明确批准、显式执行三步分离。
+- [x] 支持四种策略：keep-frame-numbers（仅改变 FPS，保留帧号/数量）、resample（按目标帧时间中点最近帧采样，近似保持时长）、drop-frames（仅允许降低 FPS）、duplicate-frames（仅允许提高 FPS）。
+- [x] 所有策略均为 copy-on-write：转换结果生成独立 frame_batches 目录、manifest、FRAME assets、asset_versions 和 frames 记录；源批次文件不移动、不覆盖。
+- [x] 新输出批次成为 Shot 当前活动帧；原批次标记 SUPERSEDED，源资产保留为 ARCHIVED，转换备份保存原批次行、Shot FPS/范围、帧行和资产状态。
+- [x] 输出 manifest 记录源/目标 FPS、策略、采样方式、转换前后时长差和 generated_inbetweens=false；不声称生成插值原画。
+- [x] 转换前后检查项目状态、Shot 元数据、批次状态、未完成 FrameOps 作业、图像 SHA-256、数据库帧登记、资产锁定/版本以及目标帧号冲突。
+- [x] 采用 SQLite BEGIN IMMEDIATE 原子替换活动帧集合；失败时事务回滚并清理新输出目录，保留原批次和资产。
+- [x] 专用 frame-fps-rollback 验证备份 SHA-256、源/输出图像哈希、源资产/输出资产状态和并发帧号冲突；恢复原始帧行/资产状态/Shot FPS/范围，并将转换输出批次归档。
+- [x] 普通 frame-batch-rollback 检测 FPS 转换输出批次，强制要求使用专用回滚命令，防止误操作破坏恢复关系。
+- [x] 扩展 frame_ops_fps_plans 的增量 SQLite schema migration；旧版 approved=1 的计划迁移为 APPROVED 状态。
+- [x] 新增 CLI：frame-fps-execute PLAN_ID、frame-fps-rollback PLAN_ID；保留 frame-fps-plan 和 frame-fps-approve。
+- [x] 自动化回归测试新增：方向/策略校验、确定性采样索引、执行并创建新批次、恢复 source batch、保留 Shot 元数据和资产关系、普通回滚阻断、DB 注册失败原子性、活跃作业保护、源/输出文件损坏拒绝回滚、keep-frame-numbers 语义。
+- [ ] 新增代码与测试尚未通过当前分支 Ubuntu/Windows × Python 3.10/3.12 CI；以 PR 最新 HEAD 的四格结果为准。
+- [ ] 真实高分辨率/长序列转码基准、OpenToonz 播放帧率验证和 Windows/Linux 手工端到端操作仍需实机验收。
+- [ ] 当前“resample”是最近帧时间采样；不会生成 AI 插值中间帧。真正的 AI in-between 仍属于后续动画生产阶段。
+
+
+### FPS 转换首轮 CI 发现的旧归档断言修正 — 2026-12-15
+- [x] 首轮 PR run 49424646643 的 Ubuntu/Python 3.10 与 Ubuntu/Python 3.12 均在既有测试 test_rollback_preserves_current_revised_frame_asset_version 失败；测试断言归档路径父目录直接名为 archive。
+- [x] 实际归档结构为 frame_batches/archive/<batch_id>/<frame>，实现路径正确，原测试断言少算一层目录。
+- [x] 已将断言修正为检查 parent.parent.name == archive，不改变归档实现和文件布局。
+- [ ] 修正提交后的新 PR HEAD 必须重新跑完整 Ubuntu/Windows × Python 3.10/3.12；旧 run 的失败保留为历史，不以新断言修改直接宣称通过。
+
+
+### FPS 转换 CI 第二轮结果与 Windows 性能门槛校准 — 2026-12-15
+- [x] PR run 49424936129：Ubuntu/Python 3.10、Ubuntu/Python 3.12、Windows/Python 3.12 三个矩阵单元成功。
+- [x] Windows/Python 3.10 的全量功能断言均通过；唯一失败为已有 500 帧 synthetic baseline 的 30 秒耗时门槛，Windows 实测 36.4 秒，峰值内存/帧数/作业完成状态均通过。
+- [x] 将 500 帧 CI 性能回归上限区分平台：Ubuntu 30 秒，Windows 60 秒；两者仍保留 128 MiB 峰值内存门槛和 500 帧完整验证断言。
+- [x] 测试注释明确该阈值是 tracemalloc + CI runner 条件下的回归上限，不是生产分辨率吞吐承诺。
+- [ ] 最新提交需重新通过 Ubuntu/Windows × Python 3.10/3.12 四格 CI；run 49424936129 的 Windows 3.10 失败仍保留为历史证据。

@@ -5,6 +5,7 @@ import os
 import sqlite3
 import time
 import tracemalloc
+import uuid
 from contextlib import contextmanager
 import struct
 import threading
@@ -14,8 +15,8 @@ import pytest
 
 from studio.core import Studio
 from studio.frameops import (
-    FrameOpsError, approve_fps_plan, cancel_job, create_fps_plan,
-    create_verify_job, diff_batches, get_job, resume_job, retry_failed, run_job,
+    FrameOpsError, approve_fps_plan, cancel_job, create_fps_plan, execute_fps_plan,
+    rollback_fps_conversion, create_verify_job, diff_batches, get_job, resume_job, retry_failed, run_job,
 )
 
 
@@ -46,11 +47,15 @@ def setup_batch(tmp_path, frame_map=None, batch_id="batch_a", fps=24):
     studio = Studio(tmp_path)
     studio.initialize()
     project = studio.create_project("FrameOps test")
-    shot = studio.create_shot(project["id"], "shot", 1, fps=fps, frame_start=1, frame_end=5)
+    effective_map = frame_map if frame_map is not None else {1: png_header(), 2: png_header()}
+    frame_start, frame_end = min(effective_map), max(effective_map)
+    shot = studio.create_shot(
+        project["id"], "shot", 1, fps=fps, frame_start=frame_start, frame_end=frame_end
+    )
     folder = tmp_path / studio.config["projects_dir"] / project["id"] / "shots" / shot["id"] / "frame_batches" / batch_id
     folder.mkdir(parents=True)
     frames = []
-    for number, payload in (frame_map or {1: png_header(), 2: png_header()}).items():
+    for number, payload in effective_map.items():
         path = folder / f"frame_{number:06d}.png"
         path.write_bytes(payload)
         frames.append({
@@ -67,11 +72,42 @@ def setup_batch(tmp_path, frame_map=None, batch_id="batch_a", fps=24):
             (id,project_id,shot_id,status,fps,frame_start,frame_end,frame_count,fingerprint,
              manifest_path,preview_path,created_at,updated_at)
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (batch_id, project["id"], shot["id"], "IMPORTED", fps, min(frame_map or {1: 1, 2: 2}),
-             max(frame_map or {1: 1, 2: 2}), len(frames), "fingerprint_" + batch_id,
+            (batch_id, project["id"], shot["id"], "IMPORTED", fps, frame_start,
+             frame_end, len(frames), "fingerprint_" + batch_id,
              str(manifest_path), "", "now", "now"),
         )
     return studio, project, shot, manifest
+
+
+def attach_batch_frame_rows(studio, manifest):
+    """Create the frame/asset rows produced by a normal frame-batch import."""
+    with studio.db.connect() as con:
+        for item in manifest["frames"]:
+            asset_id = "ast_" + uuid.uuid4().hex[:12]
+            created_at = "now"
+            con.execute(
+                """INSERT INTO assets
+                (id,project_id,shot_id,kind,path,version,status,locked,sha256,notes,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (asset_id, manifest["project_id"], manifest["shot_id"], "FRAME",
+                 item["project_path"], 1, "AI_DRAFT", 0, item["sha256"],
+                 "FPS conversion test fixture", created_at, created_at),
+            )
+            con.execute(
+                """INSERT INTO asset_versions
+                (asset_id,version,path,sha256,change_reason,created_at)
+                VALUES(?,?,?,?,?,?)""",
+                (asset_id, 1, item["project_path"], item["sha256"],
+                 "Initial fixture import", created_at),
+            )
+            con.execute(
+                """INSERT INTO frames
+                (id,shot_id,frame_no,path,width,height,status,asset_id,created_at)
+                VALUES(?,?,?,?,?,?,?,?,?)""",
+                ("frm_" + uuid.uuid4().hex[:12], manifest["shot_id"], item["frame_no"],
+                 item["project_path"], item["width"], item["height"], "AI_DRAFT",
+                 asset_id, created_at),
+            )
 
 
 def test_create_verify_job_persists_one_checkpoint_per_frame(tmp_path):
@@ -143,22 +179,202 @@ def test_cancel_request_is_persisted_and_cancels_on_next_checkpoint(tmp_path):
     assert result["status"] == "CANCELLED"
 
 
-def test_fps_plan_requires_explicit_confirmation_and_does_not_claim_execution(tmp_path):
+def test_fps_plan_requires_explicit_confirmation_and_does_not_execute_until_command(tmp_path):
     studio, _, _, _ = setup_batch(tmp_path)
     plan = create_fps_plan(studio, "batch_a", 12, "resample")
     assert plan["status"] == "AWAITING_USER_APPROVAL"
-    assert plan["execution_status"] == "NOT_IMPLEMENTED"
+    assert plan["execution_status"] == "AWAITING_APPROVAL"
     with pytest.raises(PermissionError):
         approve_fps_plan(studio, plan["id"], False)
     approved = approve_fps_plan(studio, plan["id"], True)
     assert approved["approved"] == 1
-    assert approved["execution_status"] == "NOT_IMPLEMENTED"
+    assert approved["status"] == "APPROVED"
+    assert approved["execution_status"] == "READY"
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id='batch_a'")["status"] == "IMPORTED"
 
 
-def test_fps_plan_rejects_unsupported_strategy(tmp_path):
+def test_fps_source_index_mapping_is_nearest_center_and_directional():
+    from studio.frameops import _fps_output_sources
+
+    assert _fps_output_sources(4, 24, 12, "drop-frames") == [0, 2]
+    assert _fps_output_sources(2, 24, 30, "duplicate-frames") == [0, 1, 1]
+    assert _fps_output_sources(2, 24, 24, "keep-frame-numbers") == [0, 1]
+
+
+def test_fps_plan_rejects_invalid_target_and_strategy_direction(tmp_path):
     studio, _, _, _ = setup_batch(tmp_path)
+    with pytest.raises(FrameOpsError, match="no-op"):
+        create_fps_plan(studio, "batch_a", 24, "resample")
+    with pytest.raises(FrameOpsError, match="drop-frames requires"):
+        create_fps_plan(studio, "batch_a", 30, "drop-frames")
+    with pytest.raises(FrameOpsError, match="duplicate-frames requires"):
+        create_fps_plan(studio, "batch_a", 12, "duplicate-frames")
     with pytest.raises(FrameOpsError):
-        create_fps_plan(studio, "batch_a", 24, "invent-frames")
+        create_fps_plan(studio, "batch_a", 12, "invent-frames")
+
+
+def test_fps_conversion_resamples_creates_a_new_batch_and_can_be_rolled_back(tmp_path):
+    from studio.frames import FrameBatchError, rollback_frame_batch
+
+    studio, _, shot, manifest = setup_batch(tmp_path, fps=24)
+    attach_batch_frame_rows(studio, manifest)
+    source_paths = [Path(item["project_path"]) for item in manifest["frames"]]
+    source_rows = studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],))
+    source_assets = studio.db.rows("SELECT * FROM assets WHERE shot_id=? ORDER BY id", (shot["id"],))
+
+    plan = create_fps_plan(studio, "batch_a", 12, "resample")
+    approve_fps_plan(studio, plan["id"], True)
+    result = execute_fps_plan(studio, plan["id"])
+
+    assert result["status"] == "COMPLETED"
+    assert result["source_batch_id"] == "batch_a"
+    assert result["fps"] == 12
+    assert result["frame_count"] == 1
+    assert result["generated_inbetweens"] is False
+    assert all(path.is_file() for path in source_paths)
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id='batch_a'")["status"] == "SUPERSEDED"
+    assert studio.db.one(
+        "SELECT status FROM frame_batches WHERE id=?", (result["output_batch_id"],)
+    )["status"] == "IMPORTED"
+    assert studio.db.one("SELECT fps FROM shots WHERE id=?", (shot["id"],))["fps"] == 12
+    active_frames = studio.db.rows("SELECT * FROM frames WHERE shot_id=?", (shot["id"],))
+    assert len(active_frames) == 1
+    assert Path(active_frames[0]["path"]).is_file()
+    assert active_frames[0]["path"] != source_rows[0]["path"]
+    assert all(
+        studio.db.one("SELECT status FROM assets WHERE id=?", (asset["id"],))["status"] == "ARCHIVED"
+        for asset in source_assets
+    )
+    with pytest.raises(FrameBatchError, match="frame-fps-rollback"):
+        rollback_frame_batch(studio, result["output_batch_id"])
+
+    rolled_back = rollback_fps_conversion(studio, plan["id"])
+    assert rolled_back["status"] == "ROLLED_BACK"
+    assert rolled_back["restored_fps"] == 24
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id='batch_a'")["status"] == "IMPORTED"
+    assert studio.db.one(
+        "SELECT status FROM frame_batches WHERE id=?", (result["output_batch_id"],)
+    )["status"] == "ROLLED_BACK"
+    assert studio.db.one("SELECT fps FROM shots WHERE id=?", (shot["id"],))["fps"] == 24
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],)) == source_rows
+    for asset in source_assets:
+        restored_asset = studio.db.one("SELECT * FROM assets WHERE id=?", (asset["id"],))
+        assert restored_asset["status"] == asset["status"]
+        assert restored_asset["path"] == asset["path"]
+        assert restored_asset["version"] == asset["version"]
+    assert Path(rolled_back["archive"]).is_dir()
+
+
+def test_fps_conversion_database_failure_keeps_source_batch_intact(tmp_path, monkeypatch):
+    studio, _, shot, manifest = setup_batch(tmp_path, fps=24)
+    attach_batch_frame_rows(studio, manifest)
+    original_frames = studio.db.rows(
+        "SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],)
+    )
+    original_assets = studio.db.rows(
+        "SELECT * FROM assets WHERE shot_id=? ORDER BY id", (shot["id"],)
+    )
+    plan = create_fps_plan(studio, "batch_a", 12, "resample")
+    approve_fps_plan(studio, plan["id"], True)
+    original_connect = studio.db.connect
+
+    @contextmanager
+    def fail_output_batch_insert():
+        with original_connect() as connection:
+            class ConnectionProxy:
+                def execute(self, sql, params=()):
+                    if sql.lstrip().upper().startswith("INSERT INTO FRAME_BATCHES"):
+                        raise RuntimeError("simulated converted batch registration failure")
+                    return connection.execute(sql, params)
+
+                def __getattr__(self, name):
+                    return getattr(connection, name)
+
+            yield ConnectionProxy()
+
+    monkeypatch.setattr(studio.db, "connect", fail_output_batch_insert)
+    with pytest.raises(RuntimeError, match="simulated converted batch registration failure"):
+        execute_fps_plan(studio, plan["id"])
+    monkeypatch.setattr(studio.db, "connect", original_connect)
+
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id='batch_a'")["status"] == "IMPORTED"
+    assert studio.db.rows("SELECT * FROM frames WHERE shot_id=? ORDER BY frame_no", (shot["id"],)) == original_frames
+    assert studio.db.rows("SELECT * FROM assets WHERE shot_id=? ORDER BY id", (shot["id"],)) == original_assets
+    assert studio.db.one("SELECT fps FROM shots WHERE id=?", (shot["id"],))["fps"] == 24
+    assert studio.db.one(
+        "SELECT status,error_text FROM frame_ops_fps_plans WHERE id=?", (plan["id"],)
+    )["status"] == "APPROVED"
+    assert "simulated converted batch registration failure" in studio.db.one(
+        "SELECT error_text FROM frame_ops_fps_plans WHERE id=?", (plan["id"],)
+    )["error_text"]
+    batch_dirs = list(
+        (studio.root / studio.config["projects_dir"]).rglob("frame-batch-manifest.json")
+    )
+    assert len(batch_dirs) == 1
+
+
+def test_fps_rollback_refuses_modified_source_or_output_files(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path, fps=24)
+    attach_batch_frame_rows(studio, manifest)
+    plan = create_fps_plan(studio, "batch_a", 12, "resample")
+    approve_fps_plan(studio, plan["id"], True)
+    result = execute_fps_plan(studio, plan["id"])
+
+    source_path = Path(manifest["frames"][0]["project_path"])
+    original_source_bytes = source_path.read_bytes()
+    source_path.write_bytes(b"modified source after FPS conversion")
+    with pytest.raises(FrameOpsError, match="Original source frame changed"):
+        rollback_fps_conversion(studio, plan["id"])
+    source_path.write_bytes(original_source_bytes)
+
+    output_batch = studio.db.one(
+        "SELECT * FROM frame_batches WHERE id=?", (result["output_batch_id"],)
+    )
+    output_manifest = json.loads(Path(output_batch["manifest_path"]).read_text(encoding="utf-8"))
+    output_path = Path(output_manifest["frames"][0]["project_path"])
+    original_output_bytes = output_path.read_bytes()
+    output_path.write_bytes(b"modified output after FPS conversion")
+    with pytest.raises(FrameOpsError, match="Converted output frame changed"):
+        rollback_fps_conversion(studio, plan["id"])
+    output_path.write_bytes(original_output_bytes)
+
+    assert studio.db.one(
+        "SELECT status FROM frame_batches WHERE id=?", (result["output_batch_id"],)
+    )["status"] == "IMPORTED"
+    assert studio.db.one(
+        "SELECT status FROM frame_ops_fps_plans WHERE id=?", (plan["id"],)
+    )["status"] == "COMPLETED"
+
+
+def test_fps_conversion_keep_frame_numbers_changes_rate_without_sampling(tmp_path):
+    studio, _, shot, manifest = setup_batch(tmp_path, fps=24)
+    attach_batch_frame_rows(studio, manifest)
+    plan = create_fps_plan(studio, "batch_a", 30, "keep-frame-numbers")
+    approve_fps_plan(studio, plan["id"], True)
+    result = execute_fps_plan(studio, plan["id"])
+    assert result["frame_count"] == 2
+    assert (result["frame_start"], result["frame_end"]) == (1, 2)
+    assert studio.db.one("SELECT fps,frame_start,frame_end FROM shots WHERE id=?", (shot["id"],)) == {
+        "fps": 30, "frame_start": 1, "frame_end": 2
+    }
+
+
+def test_fps_conversion_rejects_active_frameops_job_and_hash_tampering(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path, fps=24)
+    attach_batch_frame_rows(studio, manifest)
+    plan = create_fps_plan(studio, "batch_a", 12, "resample")
+    approve_fps_plan(studio, plan["id"], True)
+    job = create_verify_job(studio, "batch_a")
+    with pytest.raises(FrameOpsError, match="FrameOps job"):
+        execute_fps_plan(studio, plan["id"])
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_ops_jobs SET status='CANCELLED' WHERE id=?", (job["id"],))
+    Path(manifest["frames"][0]["project_path"]).write_bytes(b"tampered")
+    with pytest.raises(FrameOpsError, match="hash mismatch"):
+        execute_fps_plan(studio, plan["id"])
+    assert studio.db.one("SELECT status FROM frame_batches WHERE id='batch_a'")["status"] == "IMPORTED"
+    assert studio.db.one("SELECT status FROM frame_ops_fps_plans WHERE id=?", (plan["id"],))["status"] == "APPROVED"
+
 
 
 def test_batch_diff_reports_added_removed_and_modified_frames(tmp_path):
@@ -420,7 +636,11 @@ def test_synthetic_500_frame_batch_memory_and_resume_baseline(tmp_path):
     assert result["status"] == "COMPLETED"
     assert result["verified_frames"] == 500
     assert peak < 128 * 1024 * 1024
-    assert elapsed < 30
+    # tracemalloc adds substantial interpreter overhead, and Windows hosted
+    # runners are slower than Ubuntu for this SQLite/file-I/O fixture.
+    # These are CI regression ceilings, not production throughput targets.
+    time_limit_seconds = 60 if os.name == "nt" else 30
+    assert elapsed < time_limit_seconds
 
 
 def test_retry_failed_cannot_mutate_while_another_process_owns_job(tmp_path):
