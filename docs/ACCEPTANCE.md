@@ -334,7 +334,7 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Authenticated Image Provider `/images/edits` requests use a redirect-rejecting handler; regression test confirms a redirect is rejected before a second request is issued.
 - [x] CI run `49441362909` passed Ubuntu/Windows × Python 3.10/3.12: Ubuntu 3.10/3.12 each 106 passed, 1 skipped; Windows 3.10/3.12 each 107 passed.
 - [x] PR #7 squash-merged on 2026-12-15 as `8904ea263ec1540ec73dcc21b898015936631bab`.
-- [ ] Post-merge main push CI must pass independently.
+- [x] Post-merge main push CI run `49442023078` passed all four jobs: Ubuntu 3.10/3.12 each 106 passed, 1 skipped; Windows 3.10/3.12 each 107 passed.
 - [ ] Real image Provider endpoint call, response behavior and visual quality/continuity remain external acceptance items.
 
 
@@ -343,3 +343,5 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression coverage checks the helper call and rejects redirect requests at the handler boundary.
 - [ ] Verify all four Ubuntu/Windows × Python 3.10/3.12 CI jobs before merge.
 - [ ] Verify behavior against a controlled real HTTP redirect endpoint and an authorized provider endpoint; no production secret may be used in tests.
+
+- [x] Post-merge main push workflow `49442023078` independently passed Ubuntu/Windows × Python 3.10/3.12.
