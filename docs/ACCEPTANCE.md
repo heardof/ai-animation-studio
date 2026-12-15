@@ -377,3 +377,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Verify the snapshot rollback leaves all AI_DRAFT files and FRAME asset/version rows intact after the package is safely archived.
 - [ ] Confirm endpoint keyframes and generated AI frames are inside Studio project storage before export; externally registered endpoint files must be copied into the project and re-registered first.
 - [ ] Confirm snapshot rollback is blocked while FrameOps verification is READY/RUNNING/PAUSED and succeeds after the job is terminal.
+
+
+## V0.2.7 PR #14 merge record
+- [x] PR #14 squash-merged into main: 85d9d9fb082d9192c88877cd32274469b5c95b05.
+- [x] PR-head CI run 49446263160 passed Ubuntu/Windows × Python 3.10/3.12 (Ubuntu: 116 passed, 1 skipped each; Windows: 117 passed each).
+- [x] Read-only AI snapshot, approval/provenance gates, automatic FrameOps verification, OpenToonz package provenance verification and metadata-only rollback are covered by automated tests.
+- [ ] Post-merge main CI must pass independently.
+- [ ] Real Provider visual review, project-scale data validation and OpenToonz GUI Level/Xsheet/save/reopen/playback acceptance remain outstanding.
+- [ ] Export requires all Shot frames, including endpoint keyframes, to reside inside Studio project storage.
