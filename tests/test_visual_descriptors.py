@@ -43,6 +43,7 @@ def test_color_layout_descriptor_is_stable_and_normalized(tmp_path):
     one = descriptor.describe(source)
     two = descriptor.describe(source)
     assert one == two
+    assert descriptor.distance(one, two) == pytest.approx(0.0)
     assert len(one) == 72
     assert all(0.0 <= value <= 1.0 for value in one)
 
