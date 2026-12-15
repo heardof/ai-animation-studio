@@ -1,3 +1,11 @@
+# 当前开发状态 — V1.0.0 备份恢复（开发中）
+
+- [x] FFmpeg Shot 渲染实现与 `render-shot` CLI 已完成，PR #59 CI 验证进行中。
+- [x] 新增 `backup-create`：SQLite 在线一致性快照、配置与项目文件归档、SHA-256 manifest 和 CRC 校验。
+- [x] 新增 `backup-restore`：先校验成员路径、重复项、大小限制、manifest 哈希、SQLite integrity/foreign keys，再恢复到新建或空目录；拒绝覆盖非空目录。
+- [ ] 备份恢复分支需 Ubuntu/Windows × Python 3.10/3.12 CI 全绿后合并。
+- [ ] 安装包、macOS 实机、真实 FFmpeg 编码器/播放器与 Krita/OpenToonz/Blender 工作流验收待完成。
+
 # 当前开发状态 — V1.0.0 渲染交付（开发中）
 
 - [x] V1 项目只读预检已合并（PR #57，merge SHA `1c5e7369b65e13d21c6a50cf2e052288e617960f1`）。
