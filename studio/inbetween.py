@@ -475,8 +475,8 @@ def run_inbetween_job(studio, job_id: str, max_frames: int | None = None) -> dic
                 if not extension:
                     raise InbetweenError(f"Unsupported generated image MIME type: {generated.mime_type}")
                 signatures = {
-                    "image/png": generated.data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
-                    "image/jpeg": generated.data.startswith(b"\\xff\\xd8\\xff"),
+                    "image/png": generated.data.startswith(bytes((137, 80, 78, 71, 13, 10, 26, 10))),
+                    "image/jpeg": generated.data.startswith(bytes((255, 216, 255))),
                     "image/webp": (
                         len(generated.data) >= 12
                         and generated.data[:4] == b"RIFF"
@@ -620,6 +620,7 @@ def retry_inbetween_job(studio, job_id: str, frame_no: int | None = None) -> dic
         control = _project_control(studio, job["project_id"])
         if control in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED", "FAILED"}:
             raise PermissionError(f"Project control state prevents retry: {control}")
+
         cancelled_before_retry = False
         with studio.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
@@ -640,29 +641,30 @@ def retry_inbetween_job(studio, job_id: str, frame_no: int | None = None) -> dic
             else:
                 con.execute(
                     "UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=? "
-                "WHERE job_id=? AND status='RUNNING'",
-                (now(), job_id),
-            )
-            if frame_no is None:
-                cur = con.execute(
-                    """UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=?
-                       WHERE job_id=? AND status='FAILED'""",
+                    "WHERE job_id=? AND status='RUNNING'",
                     (now(), job_id),
                 )
-            else:
-                cur = con.execute(
-                    """UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=?
-                       WHERE job_id=? AND frame_no=? AND status='FAILED'""",
-                    (now(), job_id, int(frame_no)),
-                )
-            if not cur.rowcount:
-                raise InbetweenError("No failed frame checkpoint matched the retry request")
+                if frame_no is None:
+                    cur = con.execute(
+                        """UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=?
+                           WHERE job_id=? AND status='FAILED'""",
+                        (now(), job_id),
+                    )
+                else:
+                    cur = con.execute(
+                        """UPDATE inbetween_job_frames SET status='PENDING',error='',updated_at=?
+                           WHERE job_id=? AND frame_no=? AND status='FAILED'""",
+                        (now(), job_id, int(frame_no)),
+                    )
+                if not cur.rowcount:
+                    raise InbetweenError("No failed frame checkpoint matched the retry request")
                 con.execute(
                     "UPDATE inbetween_jobs SET status='PARTIAL',last_error='',updated_at=? WHERE id=?",
                     (now(), job_id),
                 )
         if cancelled_before_retry:
             return _snapshot(studio, job_id)
+
     log_event(studio.db, "ANIMATION", "user", "inbetween_retry_requested",
               "inbetween_job", job_id, {"frame_no": frame_no})
     return _snapshot(studio, job_id)
