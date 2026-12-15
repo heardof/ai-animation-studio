@@ -825,3 +825,12 @@
 - [x] Retry is opt-in (`max_retries=0` by default), limited to 429/500/502/503/504, uses bounded exponential backoff and numeric Retry-After (max 30 seconds per wait).
 - [x] PR #18 合并后 main push run `49450766899` 四格全部成功：Ubuntu 3.10/3.12 各 **142 passed, 1 skipped**；Windows 3.10/3.12 各 **143 passed**。
 - [ ] Active rate limiting, circuit breaker and cancellation during a synchronous HTTP request remain unimplemented; real provider Retry-After behavior needs external acceptance.
+
+
+## V0.2.7 approved AI in-between → FrameOps → OpenToonz — PR #14 merged
+
+- [x] PR #14 merged to main at `85d9d9fb082d9192c88877cd32274469b5c95b05`; the complete approved-frame snapshot, provenance, FrameOps verification and OpenToonz +extras bridge is already on main.
+- [x] PR-head workflow `49446263160` passed all four jobs: Ubuntu 3.10/3.12 each **116 passed, 1 skipped**; Windows 3.10/3.12 each **117 passed**.
+- [x] Later main push run `49450766899` also passed all four jobs after PR #18, exercising the merged bridge together with the retry-policy changes.
+- [x] Duplicate stale PR #15 closed; it was not merged because its branch duplicated PR #14 and later diffs removed safeguards already present on main. Temporary audit PR #19 also closed without merging.
+- [ ] Real Provider visual quality, production Shot behavior and OpenToonz GUI Level Load/Xsheet/save/reopen/playback remain manual acceptance items; CI uses synthetic images and does not modify .tnz.
