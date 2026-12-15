@@ -1183,21 +1183,28 @@ def diff_batches(studio, left_batch_id: str, right_batch_id: str) -> dict:
     rframes = {int(x["frame_no"]): x for x in rm["frames"]}
     added, removed, changed, unchanged = [], [], [], []
     for number in sorted(set(lframes) | set(rframes)):
-        if number not in lframes:
-            added.append(number)
-        elif number not in rframes:
-            removed.append(number)
+        if number not in lframes: added.append(number)
+        elif number not in rframes: removed.append(number)
         else:
             a, b = lframes[number], rframes[number]
-            if (a.get("sha256") != b.get("sha256") or a.get("width") != b.get("width")
-                    or a.get("height") != b.get("height")):
+            if (a.get("sha256") != b.get("sha256") or a.get("width") != b.get("width") or a.get("height") != b.get("height")):
                 changed.append({"frame_no": number, "hash_changed": a.get("sha256") != b.get("sha256"),
-                                "dimensions_changed": (a.get("width"), a.get("height")) !=
-                                                     (b.get("width"), b.get("height"))})
-            else:
-                unchanged.append(number)
+                                "dimensions_changed": (a.get("width"), a.get("height")) != (b.get("width"), b.get("height"))})
+            else: unchanged.append(number)
+    # Exact duplicate hashes are safe, deterministic anomaly signals; visual near-duplicates
+    # remain the responsibility of the perceptual continuity audit.
+    hash_frames = {}
+    for number, item in rframes.items():
+        digest = item.get("sha256")
+        if digest: hash_frames.setdefault(digest, []).append(number)
+    duplicates = [sorted(numbers) for numbers in hash_frames.values() if len(numbers) > 1]
+    duplicates.sort(key=lambda group: group[0])
+    incomplete = sorted(number for number, item in rframes.items()
+                        if not item.get("sha256") or not item.get("width") or not item.get("height"))
     result = {"left_batch_id": left_batch_id, "right_batch_id": right_batch_id,
-              "added": added, "removed": removed, "changed": changed, "unchanged": unchanged}
-    log_event(studio.db, "FRAMEOPS", "user", "frame_batch_diff_created", "frame_batch",
-              right_batch_id, result)
+              "added": added, "removed": removed, "changed": changed, "unchanged": unchanged,
+              "right_batch_exact_duplicate_frames": duplicates,
+              "right_batch_incomplete_manifest_frames": incomplete,
+              "near_duplicate_detection": "Use shot-continuity-audit; this batch comparison only checks exact SHA-256 duplicates."}
+    log_event(studio.db, "FRAMEOPS", "user", "frame_batch_diff_created", "frame_batch", right_batch_id, result)
     return result
