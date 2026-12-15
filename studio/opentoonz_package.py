@@ -601,11 +601,15 @@ def rollback_opentoonz_import_package(studio, package_id: str, confirmed_unused:
             "Only READY (never imported) or DETACHED (manually removed) packages may be archived"
         )
     verify_opentoonz_import_package(studio, package_id)
+    project = studio.db.one("SELECT status FROM projects WHERE id=?", (package["project_id"],))
+    if not project or project["status"] in BLOCKING_PROJECT_STATES:
+        raise PermissionError("Project is paused, under user control, cancelled or blocked")
     package_dir = Path(package["package_dir"]).resolve()
     extras_dir = Path(package["extras_dir"]).resolve()
     archive_root = extras_dir / "AIAnimationStudio_Archive"
     if archive_root.is_symlink():
         raise OpenToonzPackageError("OpenToonz archive directory must not be a symbolic link")
+    archive_root_created = not archive_root.exists()
     archive_root.mkdir(parents=True, exist_ok=True)
     archive_dir = archive_root / package_id
     if archive_dir.exists():
@@ -634,6 +638,11 @@ def rollback_opentoonz_import_package(studio, package_id: str, confirmed_unused:
             )
     except Exception:
         os.replace(archive_dir, package_dir)
+        if archive_root_created:
+            try:
+                archive_root.rmdir()
+            except OSError:
+                pass
         raise
     log_event(studio.db, "OPENTOONZ", "user", "opentoonz_import_package_archived",
               "opentoonz_import_package", package_id,
