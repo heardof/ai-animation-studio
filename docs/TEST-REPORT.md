@@ -420,3 +420,13 @@
 - Tests cover approved environment reference inclusion, archived reference exclusion, primary-reference selection over supporting references and human-review queue deduplication.
 - Initial run 49476495690 exposed an existing Windows 3.10 synthetic 500-frame FrameOps timing ceiling: 66.22s exceeded the 60s CI threshold. The Windows-only CI ceiling was adjusted to 90s (not a production throughput claim); final run 49477846944 passed.
 - Post-merge main push run 49478905320 was queued after merge and requires separate confirmation.
+
+
+## V0.3.9 — pose/keypoint sidecar continuity audit (implementation in progress)
+
+- Added studio/pose_audit.py to validate adjacent per-frame JSON sidecars; no image-based pose inference is claimed.
+- Sidecars bind schema/provider/model version and normalized keypoint coordinates/confidence to the exact frame SHA-256.
+- Added adjacent-frame mean normalized keypoint displacement and three-frame midpoint deviation candidates.
+- Added read-only CLI audit and persistent human-review queue integration with deduplication.
+- Added tests for discontinuity, jitter, missing sidecars, stale frame hashes, provider/model consistency, invalid coordinates, option validation, review persistence and CLI parsing.
+- Status: tests authored but not yet run in CI. Real pose-estimator integration and animation footage calibration remain manual/future acceptance.
