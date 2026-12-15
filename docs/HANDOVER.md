@@ -709,3 +709,11 @@
 - [x] Generated-image URL downloads retain their separate explicit host allow-list behavior.
 - [ ] Post-merge main CI must be checked independently.
 - [ ] Real provider calls, model visual quality/continuity, production-size uploads and external workstation acceptance remain outstanding.
+
+
+## V0.2.7 LLM Provider redirect hardening — PR in progress
+- [x] 代码复核确认文本 `OpenAICompatibleProvider.generate()` 之前通过默认 `urlopen()` 发送 Bearer Token，存在认证请求跟随重定向风险。
+- [x] 已新增 `_open_llm_provider_request()`，复用 fail-closed Provider redirect handler；文本 Provider API 3xx 不再自动跟随，必须配置最终 endpoint。
+- [x] 已新增 LLM 请求集成路径测试和 redirect handler 拒绝行为测试。
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI 全部通过后方可合并；不得将 PR-head 以外或单平台测试结果当作门禁。
+- [ ] 不改变独立的图片下载 host allow-list 策略；真实 LLM endpoint / redirect 服务端行为仍需外部验证。
