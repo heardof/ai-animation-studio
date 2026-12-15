@@ -4,7 +4,7 @@
 
 ## 1. 当前基线
 
-- 当前仓库 main 基线：**V0.2.6**（AI 中间帧 Provider 与逐帧审核 PR #6 已合入；随后 PR #7 完成图像 Provider 认证请求重定向安全加固）。
+- 当前仓库 main 基线：**V0.2.6**（AI 中间帧 Provider 与逐帧审核 PR #6 已合入；PR #7 拒绝认证图像 API 重定向，PR #8 加固跨源图像下载重定向的凭据隔离）。
 - 当前后续开发目标：**V0.2.7 Provider 通信安全与可靠性**，优先修复文本 LLM Provider 认证请求跟随重定向的问题，并补足请求超时、响应大小与错误信息边界；真实 OpenToonz GUI 的 Level Load、Xsheet 曝光、保存/重开/播放验收仍需单独实机完成。
 - 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
@@ -696,9 +696,9 @@
 - [ ] 合并后 main push CI 正在独立运行，不能用 PR-head 四格测试代替；待核实运行结果。
 
 ## V0.2.7 下一优先级（代码缺口复核）
-- [ ] 文本 `OpenAICompatibleProvider.generate()` 仍通过默认 `urllib.request.urlopen()` 发送 Bearer Token，尚未像 Image Provider 一样拒绝 API 重定向；需新增 fail-closed 请求 handler 与回归测试。
+- [x] 文本 `OpenAICompatibleProvider.generate()` 已改用 `_open_llm_provider_request()`，复用 fail-closed handler；认证 `/chat/completions` 遇到 3xx 不跟随，必须配置最终 endpoint。
 - [ ] 审查文本 Provider 响应大小、配置超时值、HTTP 错误体脱敏/截断与 JSON 结构校验，避免异常响应耗尽内存或把远端敏感错误内容写入任务日志。
-- [ ] 对新策略完成 Ubuntu/Windows × Python 3.10/3.12 CI，再 squash 合并；不添加 macOS CI。
+- [ ] 完成 PR #10 在 Ubuntu/Windows × Python 3.10/3.12 的最终 head CI，再 squash 合并；不添加 macOS CI。
 
 
 ## V0.2.6 Provider redirect hardening — PR #7 merged (2026-12-15)
@@ -718,3 +718,17 @@
 - [x] Added regression tests for cross-origin credential stripping and credential-bearing redirect rejection.
 - [x] First CI run `49442133563` exposed a test-order issue on Ubuntu/Python 3.12: a credential-bearing redirect URL was rejected by the allow-list before the dedicated URL-credential validation. The redirect handler now validates URL structure before allow-list matching; a fresh full matrix is required.
 - [ ] Real HTTP redirect integration and live Provider/CDN behavior remain external acceptance work.
+
+
+## V0.2.6 PR #8 image download redirect credential isolation — merged
+- [x] PR #8 `fix(provider): strip credentials on cross-origin image redirects` 已 squash 合并：https://github.com/heardof/ai-animation-studio/pull/8
+- [x] Merge commit：`55efc0f1e11f53fe8450014f7d99986cf65127ee`。
+- [x] PR-head run `49442267944` 四格成功：Ubuntu/Python 3.10、3.12 各 **108 passed, 1 skipped**；Windows/Python 3.10、3.12 各 **109 passed**。
+- [x] 跨 Origin 的 allow-listed 图片下载重定向会移除 Authorization、Proxy-Authorization、Cookie；含 userinfo 凭据或非法端口的 redirect URL 被拒绝。
+- [ ] PR #8 合并后的 main push CI 仍需单独验证；真实 CDN/HTTP 重定向集成仍待外部验证。
+
+## V0.2.7 LLM Provider redirect hardening — PR #10 in progress
+- [x] 代码已改为通过 `_open_llm_provider_request()` 发送认证 `/chat/completions` 请求；拒绝所有 API 重定向，防止 Bearer Token 随 3xx 转发。
+- [x] 新增 LLM request helper 集成测试，校验 endpoint、timeout、Authorization 和返回内容；新增 redirect handler fail-closed 测试。
+- [ ] PR #10 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 四格 CI 全部成功后方可合并。
+- [ ] 真实 LLM endpoint 及受控 HTTP redirect integration 仍未执行；CI 使用 fake response。
