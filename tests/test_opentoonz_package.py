@@ -255,9 +255,11 @@ def test_package_rejects_missing_extras_and_non_tnz_scene(tmp_path):
     studio, _, _, batch, root, scene, *_ = fixture
     empty_root = tmp_path / "NoExtras"
     empty_root.mkdir()
+    missing_extras_scene = empty_root / "shot.tnz"
+    missing_extras_scene.write_text(scene.read_text(encoding="utf-8"), encoding="utf-8")
     with pytest.raises(OpenToonzPackageError, match=r"\+extras"):
         create_opentoonz_import_package(
-            studio, batch["batch_id"], scene, empty_root, "Level"
+            studio, batch["batch_id"], missing_extras_scene, empty_root, "Level"
         )
     wrong_scene = tmp_path / "scene.xml"
     wrong_scene.write_text("<project/>", encoding="utf-8")
