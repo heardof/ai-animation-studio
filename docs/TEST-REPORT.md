@@ -499,3 +499,12 @@
 - Regression tests cover added/removed references, asset version/hash/status changes, invalid or missing revisions and CLI parsing.
 - PR-head Ubuntu/Windows × Python 3.10/3.12 CI is pending; no local test execution is claimed.
 - Diff does not restore revisions or mutate profiles, assets or Shot bindings.
+
+
+## V0.4.3 — continuity profile revision diff (PR #43 merged)
+
+- PR #43 squash merge commit: `3ef7eddd0aced61054567ad7ee674f2e9cff2682`.
+- Final PR-head workflow run `49494796968`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Coverage includes SHA-256 verification of both revisions, deterministic added/removed/changed reference reporting, field-level before/after values, invalid/missing revision handling and CLI parsing.
+- Main push run `49493832950` for the preceding main documentation commit completed successfully in all four matrix jobs. The post-merge commit requires separate CI confirmation.
+- Representative real-project output readability remains manual acceptance; no restore/rollback or Shot/profile mutation is implemented.
