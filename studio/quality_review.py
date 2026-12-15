@@ -165,6 +165,6 @@ def quality_review_history(studio, finding_id: str) -> list[dict]:
     if not studio.db.one("SELECT id FROM quality_review_findings WHERE id=?", (finding_id,)):
         raise QualityReviewError("Quality review finding not found")
     return studio.db.rows(
-        "SELECT actor,action,details_json,created_at FROM quality_review_events "
+        "SELECT id,actor,action,details_json,created_at FROM quality_review_events "
         "WHERE finding_id=? ORDER BY id", (finding_id,),
     )
