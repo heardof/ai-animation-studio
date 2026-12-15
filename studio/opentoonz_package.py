@@ -487,7 +487,7 @@ def create_opentoonz_import_package(
                 "status": asset["status"],
             }
         source_rows.append(frame_row)
-        verified_sources.append((int(item["frame_no"]), source, digest, width, height))
+        verified_sources.append((int(item["frame_no"]), source, digest, width, height, item.get("provenance", {})))
     if len(extensions) != 1:
         raise OpenToonzPackageError("All frames in an OpenToonz image sequence must use the same file extension")
     if len(dimensions) != 1:
@@ -505,7 +505,7 @@ def create_opentoonz_import_package(
         padding = max(4, len(str(int(batch["frame_end"]))))
         extension = next(iter(extensions))
         packaged_items = []
-        for frame_no, source, digest, width, height in verified_sources:
+        for frame_no, source, digest, width, height, provenance in verified_sources:
             filename = f"{level_name}.{frame_no:0{padding}d}{extension}"
             destination = staging_dir / filename
             shutil.copy2(source, destination)
@@ -522,7 +522,7 @@ def create_opentoonz_import_package(
                 "width": width,
                 "height": height,
                 "source_filename": source.name,
-                "provenance": item.get("provenance", {}),
+                "provenance": provenance,
             })
 
         package_manifest = {
