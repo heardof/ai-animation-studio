@@ -3,7 +3,9 @@ from __future__ import annotations
 import base64
 import json
 import mimetypes
+import math
 import os
+import socket
 import re
 import urllib.error
 import urllib.parse
@@ -16,6 +18,23 @@ from typing import Protocol
 
 class ProviderError(RuntimeError):
     pass
+
+
+LLM_MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+LLM_MAX_TIMEOUT_SECONDS = 600
+
+
+def _validate_llm_timeout(value):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ProviderError("llm.timeout_seconds must be a number between 0 and 600")
+    if value <= 0 or value > LLM_MAX_TIMEOUT_SECONDS or not math.isfinite(value):
+        raise ProviderError("llm.timeout_seconds must be greater than 0 and at most 600")
+    return value
+
+
+def _safe_request_id(headers) -> str:
+    value = headers.get("x-request-id", "") if headers else ""
+    return re.sub(r"[^A-Za-z0-9._:-]", "", str(value))[:128]
 
 
 class LLMProvider(Protocol):
@@ -49,6 +68,7 @@ class OpenAICompatibleProvider:
 
     def generate(self, messages: list[dict], config: dict | None = None) -> str:
         cfg = config or {}
+        timeout = _validate_llm_timeout(self.timeout)
         body = {"model": self.model, "messages": messages,
                 "temperature": cfg.get("temperature", 0.4)}
         if cfg.get("max_tokens"):
@@ -56,21 +76,55 @@ class OpenAICompatibleProvider:
         req = urllib.request.Request(self.endpoint, data=json.dumps(body).encode("utf-8"),
                                      headers=self._headers(), method="POST")
         try:
-            with _open_llm_provider_request(req, timeout=self.timeout) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-            content = payload["choices"][0]["message"]["content"]
-            if isinstance(content, list):
-                content = "\n".join(x.get("text", "") for x in content if isinstance(x, dict))
-            if not isinstance(content, str) or not content.strip():
-                raise ProviderError("Provider returned empty assistant content")
-            return content.strip()
+            with _open_llm_provider_request(req, timeout=timeout) as resp:
+                raw_payload = resp.read(LLM_MAX_RESPONSE_BYTES + 1)
+                if len(raw_payload) > LLM_MAX_RESPONSE_BYTES:
+                    raise ProviderError(
+                        "Provider response exceeds the 4 MiB JSON response limit"
+                    )
+                payload = json.loads(raw_payload.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", "replace")[:2000]
-            raise ProviderError(f"HTTP {exc.code}: {detail}") from exc
+            request_id = _safe_request_id(exc.headers)
+            exc.close()
+            suffix = f" (request id: {request_id})" if request_id else ""
+            raise ProviderError(f"Provider returned HTTP {exc.code}{suffix}") from None
         except urllib.error.URLError as exc:
-            raise ProviderError(f"Provider connection failed: {exc.reason}") from exc
-        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-            raise ProviderError(f"Unexpected provider response: {exc}") from exc
+            reason = exc.reason
+            if isinstance(reason, (TimeoutError, socket.timeout)):
+                raise ProviderError("Provider request timed out") from None
+            raise ProviderError("Provider connection failed") from None
+        except (TimeoutError, socket.timeout):
+            raise ProviderError("Provider request timed out") from None
+        except UnicodeDecodeError:
+            raise ProviderError("Provider returned a non-UTF-8 response") from None
+        except json.JSONDecodeError:
+            raise ProviderError("Provider returned invalid JSON") from None
+
+        if not isinstance(payload, dict):
+            raise ProviderError("Provider response must be a JSON object")
+        choices = payload.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise ProviderError("Provider response must include a non-empty choices array")
+        first = choices[0]
+        if not isinstance(first, dict):
+            raise ProviderError("Provider response choice must be an object")
+        message = first.get("message")
+        if not isinstance(message, dict):
+            raise ProviderError("Provider response choice must include a message object")
+        content = message.get("content")
+        if isinstance(content, list):
+            text_parts = []
+            for item in content:
+                if not isinstance(item, dict):
+                    raise ProviderError("Provider response content items must be objects")
+                part = item.get("text", "")
+                if not isinstance(part, str):
+                    raise ProviderError("Provider response content text must be a string")
+                text_parts.append(part)
+            content = "\n".join(text_parts)
+        if not isinstance(content, str) or not content.strip():
+            raise ProviderError("Provider returned empty or invalid assistant content")
+        return content.strip()
 
 
 @dataclass(frozen=True)
@@ -352,9 +406,10 @@ def build_provider(config: dict) -> LLMProvider:
     if provider in ("openai-compatible", "openai_compatible"):
         if not llm.get("base_url") or not llm.get("model"):
             raise ProviderError("llm.base_url and llm.model must be configured")
+        timeout = _validate_llm_timeout(llm.get("timeout_seconds", 90))
         return OpenAICompatibleProvider(llm["base_url"], llm["model"],
                                         llm.get("api_key_env", "OPENAI_API_KEY"),
-                                        int(llm.get("timeout_seconds", 90)))
+                                        timeout)
     raise ProviderError("No supported LLM provider configured. Set llm.provider to 'openai-compatible'.")
 
 
