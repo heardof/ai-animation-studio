@@ -44,6 +44,13 @@ def _safe_level_name(value: str) -> str:
         )
     if name.startswith(".") or ".." in name:
         raise OpenToonzPackageError("level_name must not begin with a dot or contain '..'")
+    windows_device_names = {
+        "CON", "PRN", "AUX", "NUL",
+        *{f"COM{index}" for index in range(1, 10)},
+        *{f"LPT{index}" for index in range(1, 10)},
+    }
+    if name.split(".", 1)[0].upper() in windows_device_names:
+        raise OpenToonzPackageError("level_name uses a reserved Windows device name")
     return name
 
 
