@@ -336,3 +336,11 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] PR #7 squash-merged on 2026-12-15 as `8904ea263ec1540ec73dcc21b898015936631bab`.
 - [ ] Post-merge main push CI must pass independently.
 - [ ] Real image Provider endpoint call, response behavior and visual quality/continuity remain external acceptance items.
+
+
+## Image download redirect credential isolation
+- [x] Cross-origin redirects remove Authorization, Proxy-Authorization and Cookie headers.
+- [x] Redirect URLs containing embedded username/password credentials are rejected.
+- [x] Regression tests added for both cases.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [ ] Real HTTP/CDN integration remains unverified.
