@@ -378,3 +378,12 @@
 - Merge commit push run 49473757448 was cancelled by the subsequent documentation commits.
 - Latest main documentation commit push run 49473857986 completed successfully: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
 - Windows Python 3.10 and 3.12 each reported 240 passed; Ubuntu jobs also completed successfully.
+
+
+## V0.3.7 — guarded HTTP image embedding provider (implementation in progress)
+
+- Added a custom JSON/base64 image embedding adapter with normalized cosine distance.
+- The provider is opt-in; the default remains the local built-in color-layout descriptor. Configuration health checks do not make network requests.
+- Guardrails include HTTPS by default, explicit HTTP opt-in without API-key authentication, endpoint userinfo/query/fragment rejection, redirect rejection, bounded timeout/image/response sizes, environment-variable credentials and redacted errors.
+- Added mock-based tests for request schema/auth, response parsing, size limits, invalid image/vector/model, timeouts, HTTP errors, redirect policy, config factory and cosine metric.
+- Status: tests have been authored but not yet run in CI. No external provider is called by tests.
