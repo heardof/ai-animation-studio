@@ -344,3 +344,13 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression tests added for both cases.
 - [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
 - [ ] Real HTTP/CDN integration remains unverified.
+
+
+## V0.2.7 AI in-between → FrameOps/OpenToonz bridge
+- [x] CLI promotes only completed, fully approved jobs covering the complete Shot range.
+- [x] Source identity, SHA-256, dimensions, asset state and project/Shot state are rechecked.
+- [x] Original AI outputs remain preserved; a standard FrameOps batch is created with batch-owned image copies and versioned FRAME assets.
+- [x] Repeated promotion is idempotent; source job ID and endpoint hashes remain in the batch manifest.
+- [ ] CI must pass on the latest Ubuntu/Windows × Python 3.10/3.12 PR head.
+- [ ] Validate the promoted batch with FrameOps and create/verify an OpenToonz package on a real workstation.
+- [ ] OpenToonz GUI load, Xsheet exposure, save/reopen and playback remain manual acceptance gates.
