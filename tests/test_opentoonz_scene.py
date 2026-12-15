@@ -51,3 +51,29 @@ def test_mapping_rejects_missing_frame_file(tmp_path):
     manifest.write_text(json.dumps({'fps':24,'frames':[{'frame_no':1,'project_path':str(tmp_path/'missing.png')}]}), encoding='utf-8')
     with pytest.raises(OpenToonzSceneError, match='missing'):
         create_mapping_plan(scene, manifest, 'L')
+
+
+def test_rejects_dtd_after_large_leading_whitespace(tmp_path):
+    scene = tmp_path / "late-doctype.tnz"
+    scene.write_bytes((b" " * (1024 * 1024 + 32)) + b'<!DOCTYPE x [<!ENTITY e "expanded">]><x>&e;</x>')
+    with pytest.raises(OpenToonzSceneError, match="DOCTYPE/ENTITY"):
+        inspect_scene(scene)
+
+
+@pytest.mark.parametrize("protected_target", ["scene", "manifest", "frame"])
+def test_mapping_plan_never_overwrites_its_input_files(tmp_path, protected_target):
+    scene = tmp_path / "scene.tnz"
+    scene.write_text("<project/>", encoding="utf-8")
+    frame = tmp_path / "frame_0001.png"
+    frame.write_bytes(b"png")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({
+        "batch_id": "b1", "fps": 24,
+        "frames": [{"frame_no": 1, "width": 1, "height": 1, "project_path": str(frame)}],
+    }), encoding="utf-8")
+    targets = {"scene": scene, "manifest": manifest, "frame": frame}
+    target = targets[protected_target]
+    before = target.read_bytes()
+    with pytest.raises(OpenToonzSceneError, match="must not overwrite"):
+        create_mapping_plan(scene, manifest, "LEVEL", output_path=target)
+    assert target.read_bytes() == before
