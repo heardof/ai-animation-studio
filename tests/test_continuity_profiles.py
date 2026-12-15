@@ -232,12 +232,20 @@ def test_preview_reports_archived_assets_as_unavailable_and_existing_primary_pro
     asset = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero")
     bind_shot_reference(studio, first["id"], asset["id"], is_primary=True)
     profile = create_continuity_profile_from_shot(studio, first["id"], "Hero profile")
+    existing_primary = make_reference(
+        studio, project["id"], tmp_path, "character", "Existing hero", b"existing-hero"
+    )
+    bind_shot_reference(studio, second["id"], existing_primary["id"], is_primary=True)
     bind_shot_reference(studio, second["id"], asset["id"], is_primary=False)
     preview = preview_continuity_profile_application(
         studio, profile["id"], second["id"], replace_primary=True
     )
     assert preview["to_promote"] == [asset["id"]]
-    assert preview["primary_replacements"] == []
+    assert preview["primary_replacements"] == [{
+        "usage": "identity",
+        "demoted_reference_asset_id": existing_primary["id"],
+        "promoted_reference_asset_id": asset["id"],
+    }]
     assert preview["change_count"] == 1
     set_reference_asset_status(studio, asset["id"], "ARCHIVED")
     archived = preview_continuity_profile_application(studio, profile["id"], second["id"])
