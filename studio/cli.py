@@ -99,9 +99,11 @@ def build_parser():
     sca=sub.add_parser("shot-continuity-audit",help="Read-only visual similarity and abrupt-change audit for registered Shot frames")
     sca.add_argument("shot_id"); sca.add_argument("--duplicate-distance",type=int,default=2)
     sca.add_argument("--abrupt-threshold",type=float,default=0.40)
+    sca.add_argument("--flicker-threshold",type=float,default=0.20)
     qrc=sub.add_parser("quality-review-create",help="Create human-review candidates from the read-only Shot continuity audit")
     qrc.add_argument("shot_id"); qrc.add_argument("--duplicate-distance",type=int,default=2)
     qrc.add_argument("--abrupt-threshold",type=float,default=0.40)
+    qrc.add_argument("--flicker-threshold",type=float,default=0.20)
     qrl=sub.add_parser("quality-review-list",help="List persistent animation quality review findings")
     qrl.add_argument("--shot-id"); qrl.add_argument("--status",choices=["OPEN","ACCEPTED","REJECTED","RESOLVED","WAIVED"])
     qrv=sub.add_parser("quality-review-decide",help="Record a human decision for an OPEN finding")
@@ -257,9 +259,9 @@ def main(argv=None):
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
     elif cmd=="frame-check": out=s.frame_manifest(args.shot_id)
     elif cmd=="shot-continuity-audit":
-        out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold)
+        out=audit_shot_continuity(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold)
     elif cmd=="quality-review-create":
-        out=create_quality_review(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold)
+        out=create_quality_review(s,args.shot_id,args.duplicate_distance,args.abrupt_threshold,args.flicker_threshold)
     elif cmd=="quality-review-list":
         out=list_quality_reviews(s,args.shot_id,args.status)
     elif cmd=="quality-review-decide":
