@@ -1,18 +1,26 @@
-## 当前开发状态 — V0.3.8 场景/环境参考连续性审查（PR #35 已合并）
+## 当前开发状态 — V0.3.9 Pose/Keypoint Continuity Audit（开发中）
 
-- [x] V0.3.7 PR #33 已 squash 合并，merge SHA：d21c26bc3e839a31c9be45090a3481f08e5e8786；PR-head run 49475425120 四项全绿。
-- [x] V0.3.7 合并后 main push run 49476277486 四项全绿。
-- [x] V0.3.8 PR #35 已 squash 合并至 main：https://github.com/heardof/ai-animation-studio/pull/35
-- [x] V0.3.8 merge SHA：ca8af7ec2a26af490eff53fccbd4dc98bd41e9b6；main HEAD 已核实为该提交。
-- [x] 最终 PR-head run 49477846944 四项全绿：Ubuntu Python 3.10/3.12 各 266 passed、1 skipped；Windows Python 3.10/3.12 各 267 passed。
-- [x] 已将 approved Shot environment/scene references 纳入视觉一致性候选；finding 类别 POSSIBLE_SCENE_ENVIRONMENT_DRIFT。
-- [x] 按 usage 选择主参考；无主参考时采用已有权重排序的第一张支持参考，避免同一 usage 重复报警。
-- [x] 排除 ARCHIVED / 非 APPROVED 参考；候选保留 reference usage 和资产/描述器来源证据，仍只进入人工审核、不修改帧。
-- [x] 增加环境参考检测、归档排除、主参考优先和审核去重测试。
-- [x] Windows 500-frame 合成 FrameOps 性能测试在初始 CI 偶发超过 60s（实测 66.22s）；将 Windows CI 回归上限调整为 90s，最终全套测试通过。该值是 CI 测试容差，不是生产性能承诺。
-- [ ] PR #35 合并后的 main push run 49478905320 尚待独立确认。
-- [ ] 真实动画素材校准：场景变化、镜头移动、光照、天气、遮挡、景深及有意背景切换；当前只是颜色/粗布局差异，不理解场景语义。
-- [ ] 后续：姿势/keypoint 比较、GUI 审核面板、FrameOps 返工联动、Krita/OpenToonz 实机工作流；真实视觉模型语义质量仍需人工验收。
+- [x] V0.3.8 PR #35 已 squash 合并，merge SHA：ca8af7ec2a26af490eff53fccbd4dc98bd41e9b6。
+- [x] V0.3.8 PR-head run 49477846944 四项全绿：Ubuntu Python 3.10/3.12 各 266 passed、1 skipped；Windows Python 3.10/3.12 各 267 passed。
+- [x] V0.3.9 分支 feat/v0.3.9-pose-keypoint-audit 已创建。
+- [x] 新增外部 pose sidecar 读取与校验：schema_version、provider/model_version、坐标/置信度范围、1 MiB sidecar 限制、256 keypoint 限制。
+- [x] sidecar 绑定对应帧 SHA-256；帧变更后阻断过期标注；拒绝符号链接帧/sidecar。
+- [x] 新增相邻帧关键点平均位移（pose discontinuity）与三帧中间帧偏离首尾插值（pose jitter）候选。
+- [x] 新增 pose-continuity-audit、quality-review-pose-create CLI，并接入持久化人工审核队列及去重。
+- [x] 测试文件 tests/test_pose_audit.py 已编写，覆盖跳变、抖动、缺少 sidecar、帧哈希过期、模型版本一致性、坐标/阈值校验、审核队列和 CLI。
+- [ ] V0.3.9 尚未完成 CI 验证；Ubuntu/Windows × Python 3.10/3.12 四项全绿后才能合并。
+- [ ] 本阶段不从像素推断姿势；必须由外部姿势模型或人工提供 sidecar。快速动作、遮挡和有意姿势变化会造成候选，真实动画素材校准待完成。
+- [ ] 后续：真实 pose provider 接入、场景/姿势语义模型验收、GUI 审核面板、FrameOps 返工联动、Krita/OpenToonz 实机工作流。
+
+## 已完成版本基线 — V0.3.8 Scene/Environment Reference Audit（PR #35 已合并）
+
+- [x] PR #35 squash 合并 SHA：ca8af7ec2a26af490eff53fccbd4dc98bd41e9b6。
+- [x] PR-head run 49477846944 四项全绿：Ubuntu Python 3.10/3.12 各 266 passed、1 skipped；Windows Python 3.10/3.12 各 267 passed。
+- [x] approved environment/scene references 纳入视觉候选，finding 类别 POSSIBLE_SCENE_ENVIRONMENT_DRIFT。
+- [x] 每个 usage 优先主参考；没有主参考时选已有权重排序的第一张支持参考。
+- [x] 排除 archived/non-approved 参考；候选仍只进入人工审核，不自动判断或修改帧。
+- [x] Windows 500-frame FrameOps 合成性能测试阈值从 60s 调整到 90s（实测 66.22s）；这是 hosted CI 容差，不是生产性能承诺。
+- [ ] PR #35 合并后的 main push run 49478905320 被后续文档同步替代；最新 main 文档 push run 49479026079 正在验证。
 
 ## 已完成版本基线 — V0.3.7 HTTP Visual Embedding Provider（PR #33 已合并）
 
