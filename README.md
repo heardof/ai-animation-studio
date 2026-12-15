@@ -858,3 +858,8 @@ Run `aianim --root ./workspace image-quality-audit ./frames/*.png` to flag possi
 ## V1.0 release preflight
 
 Run `aianim --root ./workspace project-preflight PROJECT_ID` before packaging or handing off a project. The read-only report checks SQLite integrity and foreign keys, blocked project/task states, missing or hash-mismatched assets, missing declared Shot frames, missing frame files, and unresolved quality-review candidates. ERROR items fail `passed`; WARNING items require human attention. It does not modify the project or claim that external applications have been tested.
+
+
+## V1.0 project release archive
+
+Export a project directory as a verified ZIP with a SHA-256 file manifest using `aianim --root ./workspace project-export PROJECT_ID ./release/project.zip`. The exporter refuses symlinks and paths outside project storage, caps files/total source size, verifies ZIP CRC and every archived file hash, and atomically publishes only after verification. This packages project files and metadata; it does not render video or include the studio-wide SQLite database.

@@ -3,6 +3,7 @@ import argparse, json
 from pathlib import Path
 from .core import Studio
 from .preflight import preflight_project
+from .project_export import export_project_archive
 from .providers import build_provider, build_image_provider, ProviderError
 from .director import DirectorRunner
 from .inbetween import (create_inbetween_job, run_inbetween_job, retry_inbetween_job, cancel_inbetween_job, get_inbetween_job, approve_inbetween_frame, reject_inbetween_frame)
@@ -193,6 +194,8 @@ def build_parser():
     bi.add_argument("files",nargs="+"); bi.add_argument("--start",type=int); bi.add_argument("--end",type=int)
     pfp=sub.add_parser('project-preflight',help='Run read-only release readiness checks for a project')
     pfp.add_argument('project_id')
+    pex=sub.add_parser('project-export',help='Create and verify a SHA-256 manifested project ZIP')
+    pex.add_argument('project_id'); pex.add_argument('output_path')
     fii=sub.add_parser("frame-image-inspect",help="Inspect image dimensions, color mode, bit depth, alpha and ICC profile")
     fii.add_argument("files",nargs="+")
     iqa=sub.add_parser("image-quality-audit",help="Create read-only blank/blur image quality candidates for human review")
@@ -270,6 +273,7 @@ def main(argv=None):
     elif cmd=="opentoonz-package-list": out=list_opentoonz_import_packages(s,args.project_id)
     elif cmd=="image-quality-audit": out=audit_image_quality(args.files,args.blank_stddev_threshold,args.blur_edge_threshold)
     elif cmd=="project-preflight": out=preflight_project(s,args.project_id)
+    elif cmd=="project-export": out=export_project_archive(s,args.project_id,args.output_path)
     elif cmd=="frame-image-inspect": out=inspect_images(args.files)
     elif cmd=="frame-image-validate":
         out=validate_images(args.files,args.width,args.height,args.color_space,args.bit_depth,

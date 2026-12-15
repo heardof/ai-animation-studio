@@ -544,3 +544,8 @@ Added read-only blank-frame and blur heuristics, 100 MiB/100 MP limits, symlink 
 ## V1.0.0 project preflight
 
 Read-only project checks cover SQLite integrity/foreign keys, project/task states, asset existence/hash, declared Shot frame coverage, frame existence, and open review findings. Synthetic tests verify warnings and no audit-event mutation. External software and release-package behavior remain unverified by this feature.
+
+
+## V1.0.0 verified project archive
+
+Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, archived payload hash revalidation, symlink/path containment rejection, file/count limits and atomic output replacement. Synthetic tests verify contents and manifest. Does not constitute full-video rendering or database backup.
