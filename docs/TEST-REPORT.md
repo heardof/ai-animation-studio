@@ -320,3 +320,12 @@
 - Added threshold validation, CLI parser, equal-luminance chroma-shift, neutral-gray brightness-change exclusion and localized-spike tests.
 - Updated detector provenance label to `continuity-v3`.
 - PR CI has not yet completed; no pass claim is made.
+
+
+## V0.3.5 — initial implementation CI results
+
+- Code head `4580c0729d25ba67269cbb425d86d4b38798a5b4`, run `49469746772`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
+- Ubuntu Python 3.10: 221 passed, 1 skipped; Ubuntu Python 3.12: 221 passed, 1 skipped.
+- Windows Python 3.10: 222 passed; Windows Python 3.12: 222 passed.
+- Main push run `49469202795` for the V0.3.4 merge/docs baseline: all four matrix jobs passed.
+- Documentation was then synchronized with the verified results; the updated PR head must complete a fresh four-cell CI run before merge.
