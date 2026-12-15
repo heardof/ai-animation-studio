@@ -1,8 +1,8 @@
-# AI Animation Studio — V0.2.4 OpenToonz Import Bridge
+# AI Animation Studio — V0.2.7 AI In-between Export Bridge
 
 一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
 
-> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 支持程序探测、`.tnz` 只读检查/映射计划，以及向现有项目 +extras 暂存带哈希的栅格序列包；场景曝光表仍需在 OpenToonz GUI 中人工加载、保存和验收。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
+> 当前版本支持经配置的图像编辑 Provider 逐帧生成 AI 中间帧、持久化检查点和人工逐帧审核；全部批准后可创建只读 FrameBatch 快照，经过 FrameOps 校验后生成 OpenToonz +extras 包。生成画质和动作连续性仍需人工验收；Krita 原生分层生产、完整绘画自动化、多模型/GPU 调度仍待开发。程序不会修改 OpenToonz .tnz，Level Load、Xsheet 曝光、保存/重开/播放仍需 GUI 人工完成。
 
 ## 1. 环境要求
 
@@ -471,3 +471,18 @@ Authenticated image-generation multipart API requests reject HTTP redirects. Con
 
 ### Image download redirect credential isolation
 Allow-listed generated-image download redirects are checked by origin. When a redirect changes origin, Authorization, Proxy-Authorization and Cookie headers are removed before following it. Redirect URLs containing embedded username/password credentials are rejected. This prevents an explicitly allow-listed CDN redirect from inheriting sensitive request headers from the Provider endpoint.
+
+## 18. V0.2.7：已批准 AI 中间帧接入 FrameOps 与 OpenToonz
+
+只有一个 AI 中间帧任务的全部中间帧都已人工批准、且任务覆盖 Shot 当前完整帧范围时，才能创建只读帧批次快照。快照引用 Shot 中已登记的图像路径，不复制、不移动、不重新登记帧和 FRAME assets。manifest 保留 AI job、Provider/model/request ID、端点帧哈希、输出哈希与 sidecar 哈希。
+
+```bash
+aianim inbetween-batch-create JOB_ID --batch-size 25
+aianim frame-ops-run FRAMEOPS_JOB_ID
+aianim opentoonz-package-frames BATCH_ID SCENE_PATH --project-root OPENTOONZ_PROJECT_ROOT --level-name WalkCycle --column 2 --start-row 5
+aianim opentoonz-package-verify PACKAGE_ID
+```
+
+重复调用 inbetween-batch-create 会复用现有快照及 FrameOps job。AI 快照的 frame-batch-rollback 只归档快照清单和预览，不删除 Shot frames、AI_DRAFT 图像文件、FRAME assets 或 asset_versions。仍被活动 OpenToonz 包引用时，必须先安全归档或解除引用。
+
+验收边界：此功能不写入或修改 .tnz，只准备 +extras 帧文件与映射计划。OpenToonz 的 Level Load、Xsheet 曝光、保存/重开和播放仍需人工实机验收。CI 使用 Fake Provider 与合成图像，不代表真实模型画质或连续性已验收。
