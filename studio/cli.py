@@ -12,6 +12,7 @@ from .opentoonz_scene import inspect_scene, create_mapping_plan
 from .opentoonz_package import (create_opentoonz_import_package, verify_opentoonz_import_package, mark_opentoonz_package_imported, mark_opentoonz_package_detached, rollback_opentoonz_import_package, list_opentoonz_import_packages)
 from .frames import inspect_frame_files, import_frame_batch, create_batch_preview, list_frame_batches, rollback_frame_batch
 from .frameops import create_verify_job, run_job, resume_job, retry_failed, cancel_job, create_fps_plan, approve_fps_plan, execute_fps_plan, rollback_fps_conversion, diff_batches
+from .reference_assets import add_reference_asset, list_reference_assets, set_reference_asset_status, revise_reference_asset, lock_reference_asset
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
@@ -61,6 +62,21 @@ def build_parser():
     r=sub.add_parser("asset-revise"); r.add_argument("asset_id"); r.add_argument("new_file"); r.add_argument("--reason",required=True)
     ar=sub.add_parser("asset-restore",help="Restore a historical asset version as a new audited version")
     ar.add_argument("asset_id"); ar.add_argument("version",type=int); ar.add_argument("--reason",default="")
+    ra=sub.add_parser("reference-asset-add",help="Import a versioned character/scene/prop/style reference into the project library")
+    ra.add_argument("project_id"); ra.add_argument("category",choices=["character","scene","prop","style"])
+    ra.add_argument("name"); ra.add_argument("source_path"); ra.add_argument("--description",default="")
+    ra.add_argument("--tag",action="append",default=[]); ra.add_argument("--metadata",default="{}")
+    rl=sub.add_parser("reference-asset-list",help="List/search reference assets in a project")
+    rl.add_argument("project_id"); rl.add_argument("--category",choices=["character","scene","prop","style"])
+    rl.add_argument("--status",choices=["DRAFT","APPROVED","ARCHIVED"]); rl.add_argument("--tag")
+    rap=sub.add_parser("reference-asset-approve",help="Approve a draft reference asset")
+    rap.add_argument("asset_id"); rap.add_argument("--reason",default="")
+    rar=sub.add_parser("reference-asset-archive",help="Archive a reference asset without deleting its files")
+    rar.add_argument("asset_id"); rar.add_argument("--reason",default="")
+    rrev=sub.add_parser("reference-asset-revise",help="Add a new immutable reference asset version")
+    rrev.add_argument("asset_id"); rrev.add_argument("source_path"); rrev.add_argument("--reason",required=True)
+    rlock=sub.add_parser("reference-asset-lock",help="Lock or unlock a reference asset")
+    rlock.add_argument("asset_id"); rlock.add_argument("--unlock",action="store_true")
     f=sub.add_parser("frame-add"); f.add_argument("shot_id"); f.add_argument("frame_no",type=int); f.add_argument("path"); f.add_argument("--width",type=int,required=True); f.add_argument("--height",type=int,required=True)
     m=sub.add_parser("frame-check"); m.add_argument("shot_id")
     bi=sub.add_parser("frame-batch-inspect",help="Validate a numbered raster image sequence without importing")
@@ -183,6 +199,15 @@ def main(argv=None):
     elif cmd=="asset-lock": out=s.lock_asset(args.asset_id,not args.unlock)
     elif cmd=="asset-revise": out=s.revise_asset(args.asset_id,args.new_file,args.reason)
     elif cmd=="asset-restore": out=s.restore_asset_version(args.asset_id,args.version,args.reason)
+    elif cmd=="reference-asset-add":
+        try: metadata=json.loads(args.metadata)
+        except json.JSONDecodeError as exc: raise SystemExit("Invalid --metadata JSON: %s" % exc)
+        out=add_reference_asset(s,args.project_id,args.category,args.name,args.source_path,args.description,args.tag,metadata)
+    elif cmd=="reference-asset-list": out=list_reference_assets(s,args.project_id,args.category,args.status,args.tag)
+    elif cmd=="reference-asset-approve": out=set_reference_asset_status(s,args.asset_id,"APPROVED",args.reason)
+    elif cmd=="reference-asset-archive": out=set_reference_asset_status(s,args.asset_id,"ARCHIVED",args.reason)
+    elif cmd=="reference-asset-revise": out=revise_reference_asset(s,args.asset_id,args.source_path,args.reason)
+    elif cmd=="reference-asset-lock": out=lock_reference_asset(s,args.asset_id,not args.unlock)
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
     elif cmd=="frame-check": out=s.frame_manifest(args.shot_id)
     elif cmd=="quality": out=s.quality_report(args.project_id)
