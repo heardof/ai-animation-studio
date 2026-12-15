@@ -748,7 +748,7 @@ The feature branch contains an initial repository-native implementation. It is n
 ## V0.4.2 — continuity profile revision history (in progress)
 
 - [x] Store deterministic immutable snapshots on profile creation, reference add/remove, and referenced asset archive/revision.
-- [x] Include asset identity, category/usage, primary flag, weight, notes, version, hash, size and status in each snapshot; asset lifecycle changes and their history records commit atomically.
+- [x] Include asset identity, category/usage, primary flag, weight, notes, version, hash, size and status in each snapshot; profile create/add/remove and asset lifecycle changes commit atomically with their corresponding history records.
 - [x] List revisions and retrieve an exact revision with SHA-256 integrity verification.
 - [x] Expose revision history and retrieval through CLI commands.
 - [ ] Pass final PR-head Ubuntu/Windows × Python 3.10/3.12 CI.
