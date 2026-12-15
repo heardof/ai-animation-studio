@@ -576,3 +576,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Append-only event audit history enforced by SQLite UPDATE/DELETE rejection triggers.
 - [ ] Post-merge main push CI verification.
 - [ ] Real animation-team threshold calibration and semantic character/pose consistency remain manual/future work.
+
+
+## V0.3.4 — Temporal flicker heuristic
+
+- [x] Detect isolated center-frame luminance spikes across consecutive frame triplets using a configurable threshold.
+- [x] Report evidence and integrate candidate findings into the human review queue.
+- [x] Keep detection read-only; no automated frame changes or approval.
+- [ ] PR CI must pass Ubuntu/Windows × Python 3.10/3.12 before merge.
+- [ ] Validate on real animation footage including intentional flashes, camera exposure changes, localized flicker, color-only flicker and fast motion.
