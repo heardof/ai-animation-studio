@@ -692,3 +692,13 @@
 - [x] Added regression coverage that API redirects are rejected rather than forwarding Authorization headers or keyframe uploads to an unexpected host.
 - [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
 - [ ] The existing allow-listed image download redirect policy remains separate; Provider API redirects are always rejected.
+
+
+## V0.2.6 Provider redirect hardening — PR #7 merged (2026-12-15)
+- [x] PR #7 `fix(provider): reject redirects on authenticated image requests` squash-merged into `main`: https://github.com/heardof/ai-animation-studio/pull/7
+- [x] Merge commit: `8904ea263ec1540ec73dcc21b898015936631bab`.
+- [x] PR-head Actions run `49441362909` passed all four jobs: Ubuntu/Windows × Python 3.10/3.12. No macOS jobs.
+- [x] Authenticated multipart `/images/edits` requests now fail closed on HTTP redirects. Configure the final Provider endpoint directly; do not forward Authorization headers or keyframe uploads to a redirect target.
+- [x] Generated-image URL downloads retain their separate explicit host allow-list behavior.
+- [ ] Post-merge main CI must be checked independently.
+- [ ] Real provider calls, model visual quality/continuity, production-size uploads and external workstation acceptance remain outstanding.
