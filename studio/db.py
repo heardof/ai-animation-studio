@@ -78,12 +78,6 @@ CREATE TABLE IF NOT EXISTS asset_versions (
  path TEXT NOT NULL, sha256 TEXT, change_reason TEXT NOT NULL, created_at TEXT NOT NULL,
  UNIQUE(asset_id, version)
 );
-CREATE TRIGGER IF NOT EXISTS reference_asset_versions_no_update
- BEFORE UPDATE ON reference_asset_versions
- BEGIN SELECT RAISE(ABORT, 'reference asset version history is append-only'); END;
-CREATE TRIGGER IF NOT EXISTS reference_asset_versions_no_delete
- BEFORE DELETE ON reference_asset_versions
- BEGIN SELECT RAISE(ABORT, 'reference asset version history is append-only'); END;
 CREATE TABLE IF NOT EXISTS defects (
  id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(id), shot_id TEXT,
  frame_no INTEGER, severity TEXT NOT NULL, category TEXT NOT NULL, description TEXT NOT NULL,
@@ -140,6 +134,12 @@ CREATE TABLE IF NOT EXISTS reference_asset_versions (
  size_bytes INTEGER NOT NULL, change_reason TEXT NOT NULL, created_at TEXT NOT NULL,
  UNIQUE(asset_id, version)
 );
+CREATE TRIGGER IF NOT EXISTS reference_asset_versions_no_update
+ BEFORE UPDATE ON reference_asset_versions
+ BEGIN SELECT RAISE(ABORT, 'reference asset version history is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS reference_asset_versions_no_delete
+ BEFORE DELETE ON reference_asset_versions
+ BEGIN SELECT RAISE(ABORT, 'reference asset version history is append-only'); END;
 """
 
 class Database:
