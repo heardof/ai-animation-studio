@@ -1,6 +1,9 @@
 """Project-scoped reusable reference profiles for cross-Shot continuity."""
 from __future__ import annotations
 
+import hashlib
+import json
+
 from .shot_references import USAGE_CATEGORY, ShotReferenceError
 from .util import log_event, now, uid
 
@@ -14,6 +17,73 @@ def _profile(studio, profile_id):
     if not row:
         raise ContinuityProfileError("Continuity profile not found")
     return row
+
+
+def _record_profile_revision(studio, profile_id, reason):
+    """Persist a deterministic, immutable snapshot of the profile's current state."""
+    profile = _profile(studio, profile_id)
+    references = studio.db.rows(
+        """SELECT e.reference_asset_id,e.category,e.usage,e.is_primary,e.weight,e.notes,
+                  a.name,a.version,a.sha256,a.size_bytes,a.status
+           FROM continuity_profile_references e
+           JOIN reference_assets a ON a.id=e.reference_asset_id
+           WHERE e.profile_id=?
+           ORDER BY e.usage,e.is_primary DESC,e.weight DESC,e.reference_asset_id""",
+        (profile_id,),
+    )
+    snapshot = {
+        "profile_id": profile_id,
+        "project_id": profile["project_id"],
+        "name": profile["name"],
+        "description": profile["description"],
+        "references": references,
+    }
+    snapshot_json = json.dumps(snapshot, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    digest = hashlib.sha256(snapshot_json.encode("utf-8")).hexdigest()
+    with studio.db.connect() as con:
+        revision = con.execute(
+            "SELECT COALESCE(MAX(revision),0)+1 FROM continuity_profile_revisions WHERE profile_id=?",
+            (profile_id,),
+        ).fetchone()[0]
+        con.execute(
+            """INSERT INTO continuity_profile_revisions
+               (profile_id,revision,reason,snapshot_json,snapshot_sha256,created_at)
+               VALUES(?,?,?,?,?,?)""",
+            (profile_id, revision, reason, snapshot_json, digest, now()),
+        )
+    return {"profile_id": profile_id, "revision": revision, "snapshot_sha256": digest}
+
+
+def list_continuity_profile_revisions(studio, profile_id):
+    _profile(studio, profile_id)
+    rows = studio.db.rows(
+        """SELECT revision,reason,snapshot_sha256,created_at
+           FROM continuity_profile_revisions WHERE profile_id=? ORDER BY revision""",
+        (profile_id,),
+    )
+    return {"profile_id": profile_id, "revisions": rows, "revision_count": len(rows)}
+
+
+def get_continuity_profile_revision(studio, profile_id, revision):
+    _profile(studio, profile_id)
+    if isinstance(revision, bool) or not isinstance(revision, int) or revision < 1:
+        raise ContinuityProfileError("revision must be a positive integer")
+    row = studio.db.one(
+        """SELECT revision,reason,snapshot_json,snapshot_sha256,created_at
+           FROM continuity_profile_revisions WHERE profile_id=? AND revision=?""",
+        (profile_id, revision),
+    )
+    if not row:
+        raise ContinuityProfileError("Continuity profile revision not found")
+    actual = hashlib.sha256(row["snapshot_json"].encode("utf-8")).hexdigest()
+    if actual != row["snapshot_sha256"]:
+        raise ContinuityProfileError("Continuity profile revision integrity check failed")
+    return {
+        "profile_id": profile_id, "revision": row["revision"], "reason": row["reason"],
+        "snapshot": json.loads(row["snapshot_json"]),
+        "snapshot_sha256": row["snapshot_sha256"], "created_at": row["created_at"],
+        "integrity": "VERIFIED",
+    }
 
 
 def create_continuity_profile(studio, project_id, name, description=""):
@@ -36,6 +106,7 @@ def create_continuity_profile(studio, project_id, name, description=""):
         if "UNIQUE" in str(exc).upper():
             raise ContinuityProfileError("A profile with this name already exists in the project") from None
         raise
+    _record_profile_revision(studio, profile_id, "profile_created")
     log_event(studio.db, "ASSET", "user", "continuity_profile_created",
               "continuity_profile", profile_id, {"project_id": project_id, "name": name.strip()})
     return get_continuity_profile(studio, profile_id)
@@ -102,6 +173,7 @@ def add_continuity_profile_reference(studio, profile_id, asset_id, usage=None,
         if "same-project approved asset" in str(exc):
             raise PermissionError("Only same-project APPROVED references can be profiled") from None
         raise
+    _record_profile_revision(studio, profile_id, "reference_added:" + asset_id)
     log_event(studio.db, "ASSET", "user", "continuity_profile_reference_added",
               "continuity_profile", profile_id,
               {"reference_asset_id": asset_id, "usage": usage, "is_primary": is_primary})
@@ -119,6 +191,7 @@ def remove_continuity_profile_reference(studio, profile_id, asset_id):
             raise ContinuityProfileError("Profile reference not found")
         con.execute("UPDATE continuity_profiles SET updated_at=? WHERE id=?",
                     (now(), profile_id))
+    _record_profile_revision(studio, profile_id, "reference_removed:" + asset_id)
     log_event(studio.db, "ASSET", "user", "continuity_profile_reference_removed",
               "continuity_profile", profile_id, {"reference_asset_id": asset_id})
     return get_continuity_profile(studio, profile_id)
