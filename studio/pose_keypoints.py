@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Protocol
 
 MAX_POSE_SIDECAR_BYTES = 1024 * 1024
-MAX_POSE_RESULT_BYTES = 1024 * 1024
 MAX_POSE_KEYPOINTS = 128
 DEFAULT_POSE_THRESHOLD = 0.12
 
@@ -36,6 +35,8 @@ def validate_pose_result(result):
     if (not isinstance(result, dict) or isinstance(result.get("schema_version"), bool)
             or result.get("schema_version") != 1):
         raise PoseKeypointError("Pose result must use schema_version 1")
+    if set(result) != {"schema_version", "provider", "model", "keypoints"}:
+        raise PoseKeypointError("Pose result contains unsupported fields")
     provider = result.get("provider")
     model = result.get("model")
     if not isinstance(provider, str) or not provider.strip() or len(provider) > 128:
@@ -49,6 +50,8 @@ def validate_pose_result(result):
     for point in points:
         if not isinstance(point, dict):
             raise PoseKeypointError("Each keypoint must be an object")
+        if set(point) - {"name", "x", "y", "confidence"}:
+            raise PoseKeypointError("Keypoint contains unsupported fields")
         name = point.get("name")
         if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}", name):
             raise PoseKeypointError("Keypoint name is invalid")
@@ -141,9 +144,6 @@ def audit_shot_pose_consistency(studio, shot_id, threshold=DEFAULT_POSE_THRESHOL
     for row in rows:
         raw_result = provider.describe(Path(row["path"]))
         result = validate_pose_result(raw_result)
-        encoded_result = json.dumps(result, ensure_ascii=True, allow_nan=False).encode("utf-8")
-        if len(encoded_result) > MAX_POSE_RESULT_BYTES:
-            raise PoseKeypointError("Normalized pose provider result exceeds the 1 MiB limit")
         if result_provider is None:
             result_provider, model_name = result["provider"], result["model"]
         if (getattr(provider, "name", provider.__class__.__name__) != adapter_name
