@@ -112,3 +112,48 @@ def test_image_url_download_requires_explicit_host_allowlist(tmp_path, monkeypat
         assert False, "untrusted download URL must be rejected"
     except ProviderError as exc:
         assert "not allow-listed" in str(exc)
+
+
+def test_allowlisted_external_image_host_never_receives_provider_api_key(tmp_path, monkeypatch):
+    first = tmp_path / "first.png"
+    first.write_bytes(PNG)
+    monkeypatch.setenv("TEST_IMAGE_PROVIDER_KEY", "secret-test-key")
+    seen = {}
+
+    class UrlPayload(FakeResponse):
+        def read(self, size=-1):
+            return json.dumps({
+                "data": [{"url": "https://cdn.example/generated.png"}]
+            }).encode("utf-8")
+
+    class DownloadResponse:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def geturl(self):
+            return "https://cdn.example/generated.png"
+
+        def read(self, size=-1):
+            return PNG
+
+    class FakeOpener:
+        def open(self, request, timeout):
+            seen["download_request"] = request
+            seen["timeout"] = timeout
+            return DownloadResponse()
+
+    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: UrlPayload())
+    monkeypatch.setattr(urllib.request, "build_opener", lambda handler: FakeOpener())
+    provider = OpenAICompatibleImageProvider(
+        "https://images.example/v1", "test-image-model", "TEST_IMAGE_PROVIDER_KEY"
+    )
+    result = provider.generate_image(
+        "prompt", [first], {"allowed_download_hosts": ["cdn.example"]}
+    )
+
+    assert result.data == PNG
+    assert seen["download_request"].get_header("Authorization") is None
+    assert seen["timeout"] == 180
