@@ -397,11 +397,18 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Real HTTP/CDN and real LLM endpoint acceptance remains outstanding; mocked CI is not live-service verification.
 
 
-## V0.2.7 LLM Provider response guardrails — pending CI
+## V0.2.7 LLM Provider response guardrails — PR #16 merged
 - [x] Response reading is bounded to 4 MiB + 1 byte and oversized JSON is rejected.
 - [x] Timeout config is finite, positive and capped at 600 seconds.
 - [x] HTTP response bodies and low-level connection reasons/URLs are not exposed in ProviderError; request IDs are sanitized and length-limited.
 - [x] Chat completion JSON structure and content types are validated explicitly.
 - [x] Regression tests cover size limit, timeout edge cases, HTTP-body redaction, schema errors and connection-error redaction.
-- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merge.
+- [x] PR #16 run `49448589902` passed Ubuntu/Windows × Python 3.10/3.12 (Ubuntu: 129 passed, 1 skipped each; Windows: 130 passed each).
 - [ ] Verify behavior against a user-authorized real LLM service; no production credential is used in automated tests.
+
+
+## V0.2.7 PR #16 merge record
+- [x] PR #16 squash-merged as `850d62d7072d464fabf4648415a91a21ec6a9a9e`.
+- [x] All four PR-head CI jobs passed: Ubuntu 3.10/3.12 each 129 passed, 1 skipped; Windows 3.10/3.12 each 130 passed.
+- [ ] Post-merge main push CI run `49448980706` must be verified separately.
+- [ ] Real LLM endpoint interoperability and production-scale response/timeout behavior remain external acceptance items.
