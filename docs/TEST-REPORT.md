@@ -146,3 +146,11 @@
 - Squash merge: `850d62d7072d464fabf4648415a91a21ec6a9a9e`.
 - PR-head run `49448589902`: Ubuntu 3.10/3.12 each **129 passed, 1 skipped**; Windows 3.10/3.12 each **130 passed**.
 - Post-merge main push run `49448980706` queued; results must be tracked separately.
+
+
+## V0.2.7 LLM Provider retry policy — validation pending
+- Retry is opt-in: `llm.max_retries` defaults to 0 and is capped at 3, avoiding silent duplicate POST requests or unexpected provider charges.
+- Only HTTP 429/500/502/503/504 are retried. Permanent 4xx errors, connection failures and timeouts are not retried.
+- Exponential backoff is configurable (0–10 seconds base); numeric `Retry-After` is honored and capped at 30 seconds per wait.
+- Regression tests cover 429 Retry-After, 503 exponential backoff, permanent HTTP errors, network errors and invalid retry configuration.
+- Full Ubuntu/Windows × Python 3.10/3.12 CI pending; no live provider endpoint is called.
