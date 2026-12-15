@@ -378,3 +378,13 @@
 - Merge commit push run 49473757448 was cancelled by the subsequent documentation commits.
 - Latest main documentation commit push run 49473857986 completed successfully: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed.
 - Windows Python 3.10 and 3.12 each reported 240 passed; Ubuntu jobs also completed successfully.
+
+
+## V0.3.7 — HTTP visual embedding Provider（CI pending）
+
+- Added an opt-in HTTPVisualEmbeddingProvider with a documented JSON image-input contract; it is not advertised as compatible with text-only embedding APIs.
+- Network upload remains disabled by default. CLI requires provider selection, endpoint/model values, and explicit --allow-network-upload.
+- Security controls: HTTPS except loopback HTTP, no URL credentials/query/fragment, no redirects, 1–120 second timeout, 8 MiB image limit, 4 MiB response limit, restricted image MIME types, bounded numeric vectors and cosine-distance validation.
+- Error output excludes response bodies, API keys and endpoint URLs. Evidence records provider/model version, sanitized request IDs, reference version/hash, frame SHA-256 and normalized cosine distance.
+- Added mocked request tests for payload, opt-in, endpoint policy, timeout, image/response bounds, redaction, malformed vectors, redirect rejection and CLI flags.
+- No real network request, model call, image upload or paid inference is performed in CI. Latest branch CI is required before merge.
