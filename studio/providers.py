@@ -219,7 +219,9 @@ class OpenAICompatibleImageProvider:
                 "image_generation.allowed_download_hosts"
             )
         opener = urllib.request.build_opener(_AllowedHostRedirectHandler(allowed))
-        request = urllib.request.Request(image_url, headers=self._headers(), method="GET")
+        # Never forward the provider API key to a separately allow-listed asset host.
+        download_headers = self._headers() if parsed.netloc.lower() == endpoint_host else {}
+        request = urllib.request.Request(image_url, headers=download_headers, method="GET")
         try:
             with opener.open(request, timeout=self.timeout) as response:
                 if response.geturl() and urllib.parse.urlparse(response.geturl()).netloc.lower() not in allowed:
