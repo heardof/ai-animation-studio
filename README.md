@@ -1,4 +1,4 @@
-# AI Animation Studio — V0.2.4 OpenToonz Import Bridge
+# AI Animation Studio — V0.2.5 ToonzScript Scene-Copy Bridge
 
 一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
 
@@ -95,6 +95,8 @@ aianim --root ./workspace frame-check SHOT_ID
 aianim --root ./workspace opentoonz-check
 aianim --root ./workspace opentoonz-package-frames BATCH_ID ./ot_project/+scenes/shot.tnz --project-root ./ot_project --level-name MainCharacter --column 3 --start-row 1
 aianim --root ./workspace opentoonz-package-verify PACKAGE_ID
+aianim --root ./workspace opentoonz-package-generate-script PACKAGE_ID
+aianim --root ./workspace opentoonz-package-mark-scene-created PACKAGE_ID --confirm
 aianim --root ./workspace opentoonz-package-mark-imported PACKAGE_ID --confirm
 aianim --root ./workspace opentoonz-package-mark-detached PACKAGE_ID --confirm
 aianim --root ./workspace opentoonz-package-rollback PACKAGE_ID --confirm-unused
@@ -170,9 +172,27 @@ aianim --root ./workspace opentoonz-package-mark-detached PACKAGE_ID --confirm
 aianim --root ./workspace opentoonz-package-rollback PACKAGE_ID --confirm-unused
 ```
 
-**边界：** V0.2.4 只负责安全暂存、核验、映射建议和包归档；它不会修改或保存 .tnz，也不会自动操作 OpenToonz GUI。实际导入与场景保存必须在真实 OpenToonz 软件中完成，版本兼容和逐帧播放尚待实机验收。
+### ToonzScript 场景副本生成（V0.2.5）
 
-官方操作说明：[Working in Xsheet/Timeline](https://opentoonz.readthedocs.io/en/latest/working_in_xsheet.html)；[Managing Projects](https://opentoonz.readthedocs.io/en/latest/managing_projects.html)。
+在导入包验证成功后，可生成官方 ToonzScript API 脚本。脚本会把图片序列加载为 Level，放入指定 Xsheet 列/行，并将结果保存为原场景旁边的新 .tnz 文件；**不会覆盖原始场景**。
+
+```bash
+# 生成 import-into-scene-copy.js、原始 .tnz 备份和新场景输出路径
+aianim --root ./workspace opentoonz-package-generate-script PACKAGE_ID
+
+# 用户在 OpenToonz 中运行脚本、检查新场景并保存后，确认结果
+aianim --root ./workspace opentoonz-package-mark-scene-created PACKAGE_ID --confirm
+```
+
+执行步骤：打开 OpenToonz，选择 **File → Script → Run Script…**，选择 package 目录中的 `import-into-scene-copy.js`，查看 Script Console 结果；随后打开生成的新场景，检查 Level、Xsheet 曝光和播放，必要时保存，再关闭并重新打开确认。只有检查完成后才执行 mark-scene-created。
+
+生成脚本前会检查原始场景 SHA-256、时间戳、目标输出文件不存在、Level 名称未占用、Xsheet 目标单元无内容、序列帧文件齐全和载入帧数。若任一检查失败，脚本终止而不会保存新场景。原 .tnz 同时保留在原路径，并在 package 中有字节级备份。
+
+不使用 ToonzScript 时，仍可按上一节的人工 **Level → Load Level…** 流程导入，并用 `opentoonz-package-mark-imported` 记录用户确认。
+
+**边界：** 本版本负责生成和校验 ToonzScript，不会从 Studio 直接启动 OpenToonz 或在当前进程执行脚本。脚本必须由用户在真实 OpenToonz 中运行；软件版本兼容、Xsheet 效果、保存/重开和逐帧播放仍需实机验收。
+
+官方说明：[ToonzScript](https://opentoonz.readthedocs.io/en/latest/toonzscript.html)、[Working in Xsheet/Timeline](https://opentoonz.readthedocs.io/en/latest/working_in_xsheet.html)、[Managing Projects](https://opentoonz.readthedocs.io/en/latest/managing_projects.html)。
 
 ## 6. 用户接管规则
 
@@ -213,8 +233,9 @@ AI-Animation-Studio-V0.1/
 
 - V0.2.2：FrameOps 持久化检查点、分批帧校验、恢复/重试、取消请求、人工接管保护和批次差异比较。
 - V0.2.3：FPS 计划/审批/执行/回滚；支持最近帧重采样与帧号保持、降帧、复制帧；真实 OpenToonz 场景写入与实机验收仍待完成。
-- V0.2.4：OpenToonz +extras 栅格导入包、哈希校验、Xsheet 映射计划、导入状态和归档保护；.tnz GUI 写入与实机验收仍待完成。
-- V0.2.4：Krita 桥接插件、图层读写和锁定图层保护。
+- V0.2.4：OpenToonz +extras 栅格导入包、哈希校验、Xsheet 映射计划、导入状态和归档保护。
+- V0.2.5：生成官方 ToonzScript 场景副本脚本；用户在 OpenToonz 中执行后保存为新 .tnz，不覆盖原场景；真实 GUI 验收仍待完成。
+- V0.2.6：Krita 桥接插件、图层读写和锁定图层保护。
 - V0.3.x：图像生成 Provider、可编辑资产、提示词/模型元数据与人工审核。
 - V0.4.x：关键帧/中间帧生产、逐帧审核、角色一致性和局部返工。
 - V0.5.x：Blender / FFmpeg 合成渲染与音画同步。
