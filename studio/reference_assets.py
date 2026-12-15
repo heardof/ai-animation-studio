@@ -196,10 +196,25 @@ def set_reference_asset_status(studio, asset_id, status, reason=""):
             raise ValueError("Only DRAFT reference assets can be approved")
         if status == "ARCHIVED" and row["status"] not in {"DRAFT", "APPROVED"}:
             raise ValueError("Invalid reference asset state")
+        affected_profiles = []
+        if status == "ARCHIVED":
+            affected_profiles = [
+                row["profile_id"] for row in con.execute(
+                    "SELECT DISTINCT profile_id FROM continuity_profile_references WHERE reference_asset_id=?",
+                    (asset_id,),
+                ).fetchall()
+            ]
         con.execute(
             "UPDATE reference_assets SET status=?,updated_at=? WHERE id=?",
             (status, now(), asset_id),
         )
+        if affected_profiles:
+            from .continuity_profiles import _record_profile_revision
+            for profile_id in affected_profiles:
+                _record_profile_revision(
+                    studio, profile_id, "reference_asset_archived:" + asset_id,
+                    connection=con,
+                )
     from .util import log_event
     log_event(studio.db, "ASSET", "user",
               "reference_asset_approved" if status == "APPROVED" else "reference_asset_archived",
@@ -251,6 +266,12 @@ def revise_reference_asset(studio, asset_id, source_path, reason):
             if (not latest or latest["version"] != snapshot["version"] or latest["locked"]
                     or latest["status"] == "ARCHIVED"):
                 raise ValueError("Reference asset changed during revision; reload and retry")
+            affected_profiles = [
+                row["profile_id"] for row in con.execute(
+                    "SELECT DISTINCT profile_id FROM continuity_profile_references WHERE reference_asset_id=?",
+                    (asset_id,),
+                ).fetchall()
+            ]
             con.execute(
                 """UPDATE reference_assets SET version=?,source_path=?,stored_path=?,sha256=?,
                    size_bytes=?,status='DRAFT',updated_at=? WHERE id=?""",
@@ -262,6 +283,13 @@ def revise_reference_asset(studio, asset_id, source_path, reason):
                 VALUES(?,?,?,?,?,?,?)""",
                 (asset_id, version, str(stored), digest, size, reason.strip()[:1000], timestamp),
             )
+            if affected_profiles:
+                from .continuity_profiles import _record_profile_revision
+                for profile_id in affected_profiles:
+                    _record_profile_revision(
+                        studio, profile_id, "reference_asset_revised:" + asset_id,
+                        connection=con,
+                    )
     except Exception:
         if stored.exists():
             stored.unlink()

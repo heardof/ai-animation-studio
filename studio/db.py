@@ -310,6 +310,22 @@ CREATE TRIGGER IF NOT EXISTS continuity_profile_references_clear_primary_on_arch
    WHERE reference_asset_id=NEW.id;
  END;
 
+CREATE TABLE IF NOT EXISTS continuity_profile_revisions (
+ id INTEGER PRIMARY KEY AUTOINCREMENT,
+ profile_id TEXT NOT NULL REFERENCES continuity_profiles(id) ON DELETE CASCADE,
+ revision INTEGER NOT NULL CHECK(revision > 0),
+ reason TEXT NOT NULL,
+ snapshot_json TEXT NOT NULL,
+ snapshot_sha256 TEXT NOT NULL,
+ created_at TEXT NOT NULL,
+ UNIQUE(profile_id,revision)
+);
+CREATE INDEX IF NOT EXISTS idx_continuity_profile_revisions
+ ON continuity_profile_revisions(profile_id,revision);
+CREATE TRIGGER IF NOT EXISTS continuity_profile_revisions_no_update
+ BEFORE UPDATE ON continuity_profile_revisions
+ BEGIN SELECT RAISE(ABORT, 'continuity profile revisions are immutable'); END;
+
 CREATE TABLE IF NOT EXISTS quality_review_findings (
  id TEXT PRIMARY KEY,
  finding_key TEXT NOT NULL UNIQUE,

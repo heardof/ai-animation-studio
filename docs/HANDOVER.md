@@ -1,3 +1,18 @@
+# 当前开发状态 — V0.4.2 连续性配置版本化（开发中）
+
+- [x] V0.4.1 PR #41 已 squash 合并至 main；本阶段从 main 创建分支 `feat/v0.4.2-continuity-profile-revisions`。
+- [x] 新增 `continuity_profile_revisions`，保存配置创建、参考添加/移除，以及引用资产归档/修订时的不可变 JSON 快照、递增版本号、变更原因、时间和 SHA-256。配置创建/编辑以及资产归档/修订与对应快照均在同一 SQLite 事务中提交，避免状态变化成功而历史快照遗漏。
+- [x] 新增历史列表与指定版本读取 API；读取时重新计算 SHA-256，校验失败则拒绝返回 VERIFIED。
+- [x] 新增 CLI：`continuity-profile-history`、`continuity-profile-revision`。
+- [x] 新增回归测试：版本递增、历史快照不受后续修改影响、资产后续归档不改变旧版本快照、CLI 参数解析。
+- [ ] V0.4.2 尚未完成 PR CI；必须 Ubuntu/Windows × Python 3.10/3.12 四项全绿后才能合并。
+- [ ] 需确认现有旧数据库初始化时自动创建 revision 表；迁移兼容测试待 CI。
+- [ ] 需补充版本历史/读取的 CLI 使用文档与完整人工验收；真实团队配置流程仍待用户环境验收。
+- [ ] profile 删除会按既有删除语义级联清除其版本快照；版本快照在 profile 存续期间不可更新。
+
+## V0.4.2 当前实现边界
+版本快照用于追溯配置在每次编辑时的内容，不是自动恢复/回滚功能；本阶段尚未提供 revision restore、两版本 diff 或并发编辑冲突解决。资产文件本体不复制，快照保存资产 ID、类别/用途、主参考、权重、备注、资产名称、版本、哈希、大小和当时状态。
+
 ## 当前开发状态 — V0.3.9 Pose/Keypoint Continuity Audit（开发中）
 
 - [x] V0.3.8 PR #35 已 squash 合并，merge SHA：ca8af7ec2a26af490eff53fccbd4dc98bd41e9b6。

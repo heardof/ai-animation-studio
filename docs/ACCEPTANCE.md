@@ -742,3 +742,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] PR #41 squash-merged at `c7cfab86ec8db63b76b5b1b9ee0df3d6bd9562a6`.
 - [x] Final PR-head run `49487776432`: Ubuntu Python 3.10/3.12 each 299 passed, 1 skipped; Windows Python 3.10/3.12 each 300 passed.
 - [ ] Validate preview output against a real production continuity profile and team approval process.
+
+
+
+## V0.4.2 — continuity profile revision history (in progress)
+
+- [x] Store deterministic immutable snapshots on profile creation, reference add/remove, and referenced asset archive/revision.
+- [x] Include asset identity, category/usage, primary flag, weight, notes, version, hash, size and status in each snapshot; profile create/add/remove and asset lifecycle changes commit atomically with their corresponding history records.
+- [x] List revisions and retrieve an exact revision with SHA-256 integrity verification.
+- [x] Expose revision history and retrieval through CLI commands.
+- [ ] Pass final PR-head Ubuntu/Windows × Python 3.10/3.12 CI.
+- [ ] Verify additive schema initialization against an existing workspace database.
+- [ ] Validate CLI history output and historical snapshots on a representative real project.
+- [ ] Revision restore, revision diff and concurrent editing safeguards are not included in this release.

@@ -23,6 +23,7 @@ from .continuity_profiles import (
     add_continuity_profile_reference, remove_continuity_profile_reference,
     delete_continuity_profile, get_continuity_profile, list_continuity_profiles,
     apply_continuity_profile, preview_continuity_profile_application,
+    list_continuity_profile_revisions, get_continuity_profile_revision,
 )
 from .visual_descriptors import HTTPVisualEmbeddingProvider
 
@@ -119,6 +120,10 @@ def build_parser():
     cpr.add_argument("profile_id"); cpr.add_argument("asset_id")
     cpd=sub.add_parser("continuity-profile-delete",help="Delete a reusable continuity profile without deleting its assets")
     cpd.add_argument("profile_id")
+    cph=sub.add_parser("continuity-profile-history",help="List immutable revisions of a continuity profile")
+    cph.add_argument("profile_id")
+    cprv=sub.add_parser("continuity-profile-revision",help="Show and verify an immutable continuity profile revision")
+    cprv.add_argument("profile_id"); cprv.add_argument("revision",type=int)
     cpp=sub.add_parser("continuity-profile-preview",help="Preview profile changes without modifying Shot references")
     cpp.add_argument("profile_id"); cpp.add_argument("shot_id")
     cpp.add_argument("--replace-primary",action="store_true",
@@ -323,6 +328,8 @@ def main(argv=None):
     elif cmd=="continuity-profile-add": out=add_continuity_profile_reference(s,args.profile_id,args.asset_id,args.usage,args.primary,args.weight,args.notes)
     elif cmd=="continuity-profile-remove": out=remove_continuity_profile_reference(s,args.profile_id,args.asset_id)
     elif cmd=="continuity-profile-delete": out=delete_continuity_profile(s,args.profile_id)
+    elif cmd=="continuity-profile-history": out=list_continuity_profile_revisions(s,args.profile_id)
+    elif cmd=="continuity-profile-revision": out=get_continuity_profile_revision(s,args.profile_id,args.revision)
     elif cmd=="continuity-profile-preview": out=preview_continuity_profile_application(s,args.profile_id,args.shot_id,args.replace_primary)
     elif cmd=="continuity-profile-apply": out=apply_continuity_profile(s,args.profile_id,args.shot_id,args.replace_primary)
     elif cmd=="frame-add": out=s.add_frame(args.shot_id,args.frame_no,args.path,args.width,args.height)
