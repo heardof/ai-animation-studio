@@ -190,3 +190,13 @@
 - The test run covers the full existing suite plus reference asset import, hash integrity, idempotency, filtering, approval/archive, locking, immutable version history, revision and CLI parsing.
 - No real image Provider, GUI asset browser, visual similarity, semantic search or OpenToonz/Krita GUI operation is validated by this run.
 - Post-merge main push CI is tracked separately and has not yet been observed in the available run list.
+
+
+## V0.2.9 Image specification validation — PR validation pending
+
+- Added metadata inspection for PNG/JPEG/TIFF/WebP/BMP: canvas, pixel count, format, mode/color-space classification, bit depth, channels, alpha, animation frame count and ICC metadata.
+- Added batch profile comparison, strict optional canvas/color/depth/alpha/ICC checks, and an explicit mixed-profile override.
+- Quality-gate failure returns exit code 2; inspection and validation are read-only and do not convert source images.
+- Added focused Pillow-generated regression tests, including 16-bit grayscale PNG and embedded sRGB ICC profile.
+- CI is pending; test results will be recorded only from the completed Ubuntu/Windows × Python 3.10/3.12 Actions run.
+- Generated fixture images do not replace real CMYK/TIFF/Krita/OpenToonz color-management interoperability and high-resolution performance acceptance.
