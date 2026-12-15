@@ -407,6 +407,18 @@ def test_batch_diff_reports_added_removed_and_modified_frames(tmp_path):
     assert result["changed"][0]["frame_no"] == 2
 
 
+def test_batch_diff_reports_exact_duplicate_hash_groups(tmp_path):
+    studio, _, _, manifest = setup_batch(tmp_path)
+    manifest["frames"].append({**manifest["frames"][0], "frame_no": 2})
+    manifest_path = Path(studio.db.one("SELECT manifest_path FROM frame_batches WHERE id='batch_a'")["manifest_path"])
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_batches SET frame_count=2,frame_end=2 WHERE id='batch_a'")
+    result = diff_batches(studio, "batch_a", "batch_a")
+    assert result["right_batch_exact_duplicate_frames"] == [[1, 2]]
+    assert result["right_batch_incomplete_manifest_frames"] == []
+
+
 def test_frame_path_outside_project_workspace_is_rejected(tmp_path):
     studio, _, _, manifest = setup_batch(tmp_path)
     external = tmp_path / "outside.png"
