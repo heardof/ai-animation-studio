@@ -160,3 +160,12 @@
 - Squash merge: `95332434f997669ada46e418b1306a731fb7abf6`.
 - PR-head run `49450096685`: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
 - Post-merge main push run `49450766899` passed all four jobs: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
+
+
+## V0.2.7 approved AI in-between FrameOps/OpenToonz bridge — PR #14 merged
+
+- PR #14 merged at `85d9d9fb082d9192c88877cd32274469b5c95b05`.
+- PR-head CI run `49446263160` passed all four jobs: Ubuntu 3.10/3.12 each **116 passed, 1 skipped**; Windows 3.10/3.12 each **117 passed**.
+- Post-merge main run `49446789328` was cancelled; a later main push run `49450766899` passed all four jobs (Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**), including the merged bridge tests.
+- PR #15 was a stale duplicate of PR #14 and is closed without merge. A temporary rebase audit PR #19 was also closed after detecting that its branch would remove safeguards already present on main. No changes from #15/#19 were merged.
+- CI uses fake Provider output and synthetic frames; live Provider behavior, visual continuity and OpenToonz GUI import/playback remain external acceptance.
