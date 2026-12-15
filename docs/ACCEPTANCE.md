@@ -221,3 +221,9 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] PR #3 squash-merged into main: 91641cf186213ea1852849423574f1c4a0bc22bb.
 - [x] CI run 49425536946 passed Ubuntu/Windows × Python 3.10/3.12.
 - [ ] Production-scale FPS benchmarks, physical disk exhaustion, network filesystem locks, manual Windows/Linux CLI and real OpenToonz scene playback/write acceptance remain open.
+
+
+### PR #3 merge record
+- [x] PR #3 squash-merged into main: 91641cf186213ea1852849423574f1c4a0bc22bb.
+- [x] CI run 49425536946 passed Ubuntu/Windows × Python 3.10/3.12.
+- [ ] Production-scale FPS benchmarks, physical disk exhaustion, network filesystem locks, manual Windows/Linux CLI and real OpenToonz scene playback/write acceptance remain open.
