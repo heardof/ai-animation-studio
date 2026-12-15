@@ -1,7 +1,7 @@
 import pytest
 
 from studio.core import Studio
-from studio.reference_assets import add_reference_asset, set_reference_asset_status
+from studio.reference_assets import add_reference_asset, set_reference_asset_status, revise_reference_asset
 from studio.shot_references import bind_shot_reference, get_shot_references
 from studio.continuity_profiles import (
     ContinuityProfileError, create_continuity_profile,
@@ -300,6 +300,13 @@ def test_profile_revision_snapshot_is_independent_of_later_asset_status(tmp_path
     set_reference_asset_status(studio, asset["id"], "ARCHIVED")
     snapshot = get_continuity_profile_revision(studio, profile["id"], revision)["snapshot"]
     assert snapshot["references"][0]["status"] == "APPROVED"
+    history = list_continuity_profile_revisions(studio, profile["id"])
+    assert history["revision_count"] == revision + 1
+    archived = get_continuity_profile_revision(
+        studio, profile["id"], history["revisions"][-1]["revision"]
+    )["snapshot"]["references"][0]
+    assert archived["status"] == "ARCHIVED"
+    assert archived["is_primary"] is False
 
 
 def test_profile_revision_cli_commands_are_available():
@@ -308,3 +315,27 @@ def test_profile_revision_cli_commands_are_available():
     revision = parser.parse_args(["continuity-profile-revision", "profile-1", "2"])
     assert history.command == "continuity-profile-history"
     assert revision.revision == 2
+
+
+
+def test_profile_revision_is_recorded_when_reference_asset_is_revised(tmp_path):
+    studio, project, first, _ = make_studio(tmp_path)
+    asset = make_reference(studio, project["id"], tmp_path, "character", "Hero", b"hero-v1")
+    profile = create_continuity_profile(studio, project["id"], "Asset revisions")
+    add_continuity_profile_reference(studio, profile["id"], asset["id"], is_primary=True)
+    before = list_continuity_profile_revisions(studio, profile["id"])["revision_count"]
+
+    replacement = tmp_path / "hero-v2.png"
+    replacement.write_bytes(b"hero-v2-content")
+    revised = revise_reference_asset(studio, asset["id"], replacement, "Update model sheet")
+    assert revised["version"] == 2
+    assert revised["status"] == "DRAFT"
+
+    history = list_continuity_profile_revisions(studio, profile["id"])
+    assert history["revision_count"] == before + 1
+    latest = get_continuity_profile_revision(
+        studio, profile["id"], history["revisions"][-1]["revision"]
+    )["snapshot"]["references"][0]
+    assert latest["version"] == 2
+    assert latest["status"] == "DRAFT"
+    assert latest["sha256"] == revised["sha256"]
