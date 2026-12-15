@@ -123,17 +123,11 @@ def test_pose_schema_rejects_boolean_schema_version():
         validate_pose_result(result)
 
 
-def test_pose_audit_rejects_provider_result_over_size_limit(tmp_path):
-    class OversizedProvider(MockPoseProvider):
-        def describe(self, image_path):
-            result = _pose()
-            result["unexpected"] = "x" * (1024 * 1024 + 10)
-            return result
-
-    studio, shot = _studio(tmp_path)
-    with pytest.raises(PoseKeypointError, match="1 MiB"):
-        audit_shot_pose_consistency(studio, shot["id"], provider=OversizedProvider([0, 0, 0]))
-
+def test_pose_schema_rejects_unexpected_payload_fields():
+    result = _pose()
+    result["unexpected"] = "not part of schema"
+    with pytest.raises(PoseKeypointError, match="unsupported fields"):
+        validate_pose_result(result)
 
 def test_pose_audit_rejects_provider_model_identity_changes(tmp_path):
     class ChangingProvider(MockPoseProvider):
