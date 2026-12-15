@@ -151,6 +151,7 @@ def create_opentoonz_import_package(
     extensions = set()
     dimensions = set()
     source_rows = []
+    source_asset_snapshots = {}
     for item in items:
         source = Path(item.get("project_path") or "").expanduser().resolve()
         if not _within(source, studio_project_root):
@@ -186,6 +187,11 @@ def create_opentoonz_import_package(
                 raise OpenToonzPackageError(
                     f"Frame asset is locked, archived or no longer matches frame {item['frame_no']}"
                 )
+            source_asset_snapshots[asset["id"]] = {
+                "path": asset["path"], "version": asset["version"],
+                "sha256": asset["sha256"], "locked": asset["locked"],
+                "status": asset["status"],
+            }
         source_rows.append(frame_row)
         verified_sources.append((int(item["frame_no"]), source, digest, width, height))
     if len(extensions) != 1:
@@ -392,21 +398,22 @@ This archives, rather than deletes, the staged files. Do not archive a package t
             ]
             if current_rows != expected_rows:
                 raise OpenToonzPackageError("Source frame rows changed while the import package was prepared")
-            for row in source_rows:
-                if row["asset_id"]:
-                    current_asset = con.execute(
-                        "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
-                        (row["asset_id"],),
-                    ).fetchone()
-                    item = next(entry for entry in items if int(entry["frame_no"]) == verified_sources[source_rows.index(row)][0])
-                    source_path = verified_sources[source_rows.index(row)][1]
-                    if (not current_asset or current_asset["locked"]
-                            or current_asset["status"] == "ARCHIVED"
-                            or Path(current_asset["path"]).resolve() != source_path
-                            or current_asset["sha256"] != item.get("sha256")):
-                        raise OpenToonzPackageError(
-                            f"Frame asset {row['asset_id']} changed while the package was prepared"
-                        )
+            for asset_id, snapshot in source_asset_snapshots.items():
+                current_asset = con.execute(
+                    "SELECT path,version,sha256,locked,status FROM assets WHERE id=?",
+                    (asset_id,),
+                ).fetchone()
+                if (not current_asset
+                        or current_asset["path"] != snapshot["path"]
+                        or current_asset["version"] != snapshot["version"]
+                        or current_asset["sha256"] != snapshot["sha256"]
+                        or current_asset["locked"] != snapshot["locked"]
+                        or current_asset["status"] != snapshot["status"]
+                        or current_asset["locked"]
+                        or current_asset["status"] == "ARCHIVED"):
+                    raise OpenToonzPackageError(
+                        f"Frame asset {asset_id} changed while the package was prepared"
+                    )
             for frame_no, source, digest, width, height in verified_sources:
                 if sha256_file(source) != digest:
                     raise OpenToonzPackageError(f"Source frame changed while package was prepared: {source}")
