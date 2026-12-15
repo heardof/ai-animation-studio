@@ -27,7 +27,11 @@ class VisualDescriptorProvider(Protocol):
     version: str
 
     def describe(self, image_path: Path) -> list[float]:
-        """Return a stable, finite, normalized feature vector (values 0..1)."""
+        """Return a stable, finite numeric feature vector."""
+        ...
+
+    def distance(self, left: list[float], right: list[float]) -> float:
+        """Return a normalized distance from 0 (same) to 1 (maximally different)."""
         ...
 
 
@@ -36,6 +40,14 @@ class ColorLayoutDescriptor:
 
     name = "builtin-color-layout"
     version = "1"
+
+    def health_check(self):
+        return {
+            "provider": self.name,
+            "version": self.version,
+            "network_tested": False,
+            "note": "Local color-layout descriptor; no network request is made.",
+        }
 
     def describe(self, image_path: Path) -> list[float]:
         try:
@@ -105,8 +117,8 @@ def _validate_vector(vector):
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             raise VisualDescriptorError("Descriptor features must be numeric")
         number = float(value)
-        if not math.isfinite(number) or not 0.0 <= number <= 1.0:
-            raise VisualDescriptorError("Descriptor features must be finite values from 0 to 1")
+        if not math.isfinite(number) or abs(number) > 1_000_000:
+            raise VisualDescriptorError("Descriptor features must be finite and within ±1,000,000")
         result.append(number)
     return result
 
@@ -122,10 +134,19 @@ def _describe(provider, path):
     return name, version, vector
 
 
-def _distance(left, right):
+def _distance(provider, left, right):
     if len(left) != len(right):
         raise VisualDescriptorError("Reference and frame descriptor dimensions differ")
-    return sum(abs(a - b) for a, b in zip(left, right)) / float(len(left))
+    metric = getattr(provider, "distance", None)
+    value = metric(left, right) if callable(metric) else (
+        sum(abs(a - b) for a, b in zip(left, right)) / float(len(left))
+    )
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise VisualDescriptorError("Descriptor distance must be numeric")
+    value = float(value)
+    if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+        raise VisualDescriptorError("Descriptor distance must be finite and between 0 and 1")
+    return value
 
 
 def _selected_references(snapshot):
@@ -207,7 +228,7 @@ def audit_shot_reference_similarity(studio, shot_id, threshold=DEFAULT_THRESHOLD
         frame_path = _safe_image_path(row["path"])
         _, _, frame_vector = _describe(provider, frame_path)
         for item, reference_vector in prepared:
-            distance = _distance(frame_vector, reference_vector)
+            distance = _distance(provider, frame_vector, reference_vector)
             if distance > threshold:
                 category = {
                     "identity": "POSSIBLE_CHARACTER_APPEARANCE_DRIFT",
