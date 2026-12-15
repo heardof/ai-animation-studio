@@ -823,5 +823,5 @@
 - [x] Merge commit / main HEAD at merge: `95332434f997669ada46e418b1306a731fb7abf6`.
 - [x] PR-head run `49450096685` passed all four jobs: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
 - [x] Retry is opt-in (`max_retries=0` by default), limited to 429/500/502/503/504, uses bounded exponential backoff and numeric Retry-After (max 30 seconds per wait).
-- [ ] Post-merge main push CI run `49450679175` must be verified separately.
+- [x] PR #18 合并后 main push run `49450766899` 四格全部成功：Ubuntu 3.10/3.12 各 **142 passed, 1 skipped**；Windows 3.10/3.12 各 **143 passed**。
 - [ ] Active rate limiting, circuit breaker and cancellation during a synchronous HTTP request remain unimplemented; real provider Retry-After behavior needs external acceptance.
