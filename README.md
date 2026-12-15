@@ -562,3 +562,30 @@ aianim frame-image-validate ./frames/*.png --allow-mixed-profile
 ```
 
 `frame-image-validate` 的质量门禁失败时返回退出码 2，便于 CI/批处理阻止后续导入。默认不修改、不转换源图像；此功能仅检查与报告，不会擅自转换色彩空间、位深或透明通道。超出 100 MP 的单图会拒绝解码，避免意外加载超大图像。需要安装 `python -m pip install -e ".[images]"`。
+
+
+## V0.3.0：镜头级参考资产绑定
+
+参考资产库现在可以直接关联到具体 Shot。绑定类型与资产类别固定对应：`character → identity`、`scene → environment`、`prop → prop`、`style → visual_style`。每个镜头的每种用途最多一个主参考，其余作为辅助参考；权重范围 1–100。
+
+只有已审批（APPROVED）的参考资产可以绑定。跨项目引用、类别/用途不匹配和重复绑定都会被拒绝。归档资产会从活动镜头清单中排除，并释放主参考位置；解绑只移除关联，不删除资产或版本历史。
+
+```bash
+# 绑定已审批的角色参考并设为主参考
+aianim shot-reference-bind SHOT_ID REF_ASSET_ID --usage identity --primary --weight 100
+
+# 绑定风格辅助参考
+aianim shot-reference-bind SHOT_ID STYLE_REF_ID --usage visual_style --weight 70
+
+# 查看镜头参考
+aianim shot-reference-list SHOT_ID
+
+# 生成确定性的、仅含已审批资产的结构化上下文清单
+aianim shot-reference-manifest SHOT_ID
+
+# 更换主参考或解除关联
+aianim shot-reference-set-primary SHOT_ID REF_ASSET_ID
+aianim shot-reference-unbind SHOT_ID REF_ASSET_ID
+```
+
+Manifest 包含资产版本、SHA-256、项目内路径、标签和 metadata，并计算 fingerprint。Metadata 保持为结构化数据，不会被拼接或执行成模型指令。源资产保持只读。该清单为后续图像生成 Provider 提供可审计输入，但当前版本尚未自动将参考图像上传/注入真实 Provider 请求。
