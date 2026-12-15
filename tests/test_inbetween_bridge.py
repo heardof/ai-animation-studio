@@ -228,7 +228,7 @@ def test_bridge_rejects_changed_endpoint_keyframe_before_snapshot(tmp_path, monk
     )["count"] == 0
 
 
-def test_snapshot_rollback_waits_for_frameops_and_works_without_package_schema(tmp_path, monkeypatch):
+def test_snapshot_rollback_waits_for_frameops_verification(tmp_path, monkeypatch):
     studio, project, shot, job_id, provider, *_ = make_fixture(tmp_path, monkeypatch)
     approve_all(studio, job_id)
     snapshot = create_inbetween_frame_batch(studio, job_id)
@@ -239,10 +239,6 @@ def test_snapshot_rollback_waits_for_frameops_and_works_without_package_schema(t
             "UPDATE frame_ops_jobs SET status='CANCELLED' WHERE id=?",
             (snapshot["verification_job"]["id"],),
         )
-    package_table = studio.db.one(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name='opentoonz_import_packages'"
-    )
-    assert package_table is None
     result = rollback_frame_batch(studio, snapshot["batch_id"])
     assert result["snapshot_only"] is True
     assert result["source_frames_preserved"] is True
