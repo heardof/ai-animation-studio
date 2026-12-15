@@ -701,3 +701,6 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] 输出 POSSIBLE_POSE_DEVIATION 候选并写入既有人工审核队列，重复候选去重。
 - [ ] Ubuntu/Windows × Python 3.10/3.12 CI 全绿。
 - [ ] 真实姿态模型与真实动画素材验收、阈值校准、遮挡/镜头角度/动作变化误报分析。
+
+
+- [x] 姿势 sidecar 原始输入限制 1 MiB；未知 schema 字段拒绝，避免未定义字段混入审核证据。
