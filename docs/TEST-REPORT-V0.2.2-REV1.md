@@ -216,14 +216,14 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Rollback verifies backup/source/output hashes and asset/frame state, archives the generated output, restores the original frame rows/assets and Shot FPS/range, and marks the plan rolled back.
 - Generic `frame-batch-rollback` is blocked for converted output batches; use the FPS plan rollback command.
 - Added tests for strategy constraints/sampling, execution, rollback, DB registration fault injection, active-job blocking, file tamper detection and keep-frame-numbers behavior.
-- **Status:** code and test additions committed; current branch CI has not yet run to completion. No CI pass is claimed.
+- **Status:** PR #3 merged after current-head CI passed on all four Ubuntu/Windows × Python 3.10/3.12 jobs; see final CI record below.
 - **Limit:** FPS resampling retimes existing drawings only. AI in-between generation is not implemented.
 
 
 ## CI failure correction — archive path assertion
 - PR run 49424646643 failed in Ubuntu/Python 3.10 and Ubuntu/Python 3.12 at the existing revised-asset rollback test. The implementation stores archived batch files at frame_batches/archive/<batch_id>/<file>; the test incorrectly expected the immediate parent folder itself to be named archive.
 - Corrected the test to assert the archive directory two path levels above the file. No production path behavior was changed.
-- The corrected current-head four-cell matrix must be rerun; the prior failures remain recorded as history.
+- The corrected current-head four-cell matrix passed in run 49425536946; the prior failures remain recorded as history.
 
 
 ## Windows synthetic performance threshold calibration
@@ -231,4 +231,16 @@ Added a Windows-only test that acquires/releases a real per-job lock and asserts
 - Windows/Python 3.10 completed the full test suite with one failure only: the synthetic 500-frame baseline elapsed 36.4 seconds against a shared 30-second limit; all 500 frames were verified, memory ceiling passed, and the job completed correctly.
 - The test now uses CI-only regression ceilings of 30 seconds on Ubuntu and 60 seconds on Windows, retaining the 128 MiB memory ceiling and exact 500-frame completion assertions.
 - These numbers are not production throughput benchmarks. Production-resolution and real disk performance measurements remain open.
-- **Status:** a new full four-cell run is required after the updated threshold; no latest pass is claimed.
+- **Status:** after the platform-aware timing threshold update, all four current-head CI jobs passed in run 49425536946.
+
+
+## Final PR #3 merge and CI evidence — 2026-12-15
+- PR #3 squash-merged into main at `91641cf186213ea1852849423574f1c4a0bc22bb`.
+- Latest tested PR head: `dd97ec6119f5ec97b9b433dc9286320b81316e08`.
+- GitHub Actions run: `49425536946`; all four Ubuntu/Windows × Python 3.10/3.12 jobs concluded success.
+- Ubuntu/Python 3.10: 72 passed, 1 skipped.
+- Ubuntu/Python 3.12: 72 passed, 1 skipped.
+- Windows/Python 3.10: 73 passed.
+- Windows/Python 3.12: 73 passed.
+- Synthetic 500-frame CI ceiling is 30 seconds on Ubuntu / 60 seconds on Windows, memory below 128 MiB. These are regression ceilings under tracemalloc and hosted runners, not production throughput guarantees.
+- Production-resolution/long-sequence FPS performance, real disk exhaustion, network filesystem locking and manual OpenToonz/Windows/Linux acceptance remain open.
