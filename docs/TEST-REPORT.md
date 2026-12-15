@@ -539,3 +539,8 @@ Tkinter entry point, project/shot/batch/task/asset/frame/review panels, pause/ta
 ## V0.7.0 — Image quality audit
 
 Added read-only blank-frame and blur heuristics, 100 MiB/100 MP limits, symlink rejection, threshold validation, CLI wiring and synthetic tests. CI tests use generated images only; no animator-calibrated production thresholds are claimed.
+
+
+## V1.0.0 project preflight
+
+Read-only project checks cover SQLite integrity/foreign keys, project/task states, asset existence/hash, declared Shot frame coverage, frame existence, and open review findings. Synthetic tests verify warnings and no audit-event mutation. External software and release-package behavior remain unverified by this feature.
