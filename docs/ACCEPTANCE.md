@@ -282,3 +282,28 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression coverage verifies full bounded-input DTD/entity scan and prevents mapping output from overwriting scene, manifest or source-frame inputs.
 - [ ] Post-merge main run `49437003960` still requires Windows 3.10/3.12 completion; Ubuntu 3.10/3.12 have passed.
 - [ ] Manual OpenToonz scene load, Level import, Xsheet exposure, save/reopen and playback remain unverified. `.tnz` write automation remains out of scope for this release.
+
+
+## V0.2.6 AI in-between provider and review workflow — CI pending
+
+### Automated implementation checks
+- [x] Compatible image-edit Provider contract sends two registered endpoint keyframes as references and parses a base64 image response.
+- [x] Image download URL response is rejected unless its host is the configured provider host or explicitly allow-listed.
+- [x] Job creation requires two existing endpoint frames in the same Shot, increasing frame range, same canvas size and a non-empty prompt.
+- [x] Each missing frame has an independent SQLite checkpoint and persists attempts, output hash, metadata path, provider/model and failure status.
+- [x] OS-level job lock prevents two local runners from executing the same job concurrently; a newly acquired lock recovers stale RUNNING checkpoints.
+- [x] Output image is atomically written, fully decoded through Pillow and checked against the endpoint canvas before checkpoint commit.
+- [x] Source keyframe hash changes block the job; project pause/user override/cancel states are respected at safe frame boundaries.
+- [x] Failed frame retry does not overwrite earlier attempt artifacts.
+- [x] Per-frame approval rechecks output SHA-256 and inserts an AI_DRAFT FRAME asset, version record and Shot frame row in one SQLite transaction.
+- [x] Rejection requires a reason and does not register the rejected image in the Shot frame table.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merging.
+
+### External/manual acceptance still required
+- [ ] Configure a real compatible image-edit endpoint and run a paid/authorized test with a protected API key in the environment.
+- [ ] Confirm the service truly accepts two image references, model/size fields and returns a supported image payload; adapter protocol compatibility alone is not model compatibility.
+- [ ] Visually inspect generated in-betweens for pose progression, anatomy, character identity, clothing, line style, background, camera and temporal continuity.
+- [ ] Test local model service, network timeout, provider interruption, response URL host allow-list and large image payloads on real workstations.
+- [ ] Validate Windows/Linux CLI and SQLite behavior, long-running process recovery and shared/network filesystem locking.
+- [ ] Confirm approved AI_DRAFT frames can enter the existing FrameOps / OpenToonz import pipeline without losing audit links.
+- [ ] GUI review, batch approval, rejected-frame regeneration, editable layers and native OpenToonz level creation remain unimplemented.
