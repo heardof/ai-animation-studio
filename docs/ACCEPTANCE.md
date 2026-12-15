@@ -438,3 +438,16 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Later main push CI `49450766899` passed all four jobs, including this bridge.
 - [x] Stale duplicate PR #15 and temporary audit PR #19 closed without merging; main's stronger rollback and provenance safeguards were retained.
 - [ ] Real image Provider output quality, actual production Shot use, and OpenToonz GUI Level Load/Xsheet/save/reopen/playback remain manual acceptance items.
+
+
+## V0.2.8 Reference Asset Library — CI pending
+
+- [x] Four reference categories: character, scene, prop, style.
+- [x] Project-contained copies with SHA-256 and byte-size records; original source files remain untouched.
+- [x] SQLite metadata and immutable version-history records; duplicate content is idempotent per project/category.
+- [x] DRAFT → APPROVED → ARCHIVED lifecycle, explicit lock/unlock and append-only revision to a new DRAFT version.
+- [x] CLI add/list/filter/approve/archive/revise/lock operations.
+- [x] Automated tests added for storage, hash, duplicate import, tags, metadata validation, state transitions and version history.
+- [ ] All four Ubuntu/Windows × Python 3.10/3.12 CI jobs pass.
+- [ ] GUI asset browser, semantic image search, cross-shot/FrameOps associations, copyright/source-license tracking and real art-team acceptance remain future work.
+- [ ] No image content/visual quality is inferred from a successful file hash check.
