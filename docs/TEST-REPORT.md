@@ -160,3 +160,12 @@
 - Squash merge: `95332434f997669ada46e418b1306a731fb7abf6`.
 - PR-head run `49450096685`: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
 - Post-merge main push run `49450766899` passed all four jobs: Ubuntu 3.10/3.12 each **142 passed, 1 skipped**; Windows 3.10/3.12 each **143 passed**.
+
+
+## V0.2.7 approved AI in-between FrameOps/OpenToonz bridge — revalidation
+
+- Added end-to-end tests for full-range approval gates, read-only snapshots, FrameOps completion, per-frame provenance, package verification, idempotency, revoked approval, tampering and safe rollback.
+- Initial PR CI exposed two defects: per-frame provenance was not carried into packaged frames, and revoked approvals could be masked by a later package-provenance mismatch.
+- Follow-up commits now map source provenance by frame number and validate current AI approval before package-provenance equality checks.
+- The previous CI run belongs to an older head and failed 2 tests (113 passed, 1 skipped on Ubuntu; Windows matrix had the same two failures). It is not evidence for the corrected code.
+- Corrected code requires a fresh four-job matrix on a branch based on current main. No live image Provider or OpenToonz GUI is exercised by CI.

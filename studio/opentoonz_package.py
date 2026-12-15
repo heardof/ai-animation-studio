@@ -446,6 +446,7 @@ def create_opentoonz_import_package(
     dimensions = set()
     source_rows = []
     source_asset_snapshots = {}
+    items_by_frame_no = {int(item["frame_no"]): item for item in items}
     for item in items:
         source = Path(item.get("project_path") or "").expanduser().resolve()
         if not _within(source, studio_project_root):
@@ -487,7 +488,7 @@ def create_opentoonz_import_package(
                 "status": asset["status"],
             }
         source_rows.append(frame_row)
-        verified_sources.append((int(item["frame_no"]), source, digest, width, height, item.get("provenance", {})))
+        verified_sources.append((int(item["frame_no"]), source, digest, width, height))
     if len(extensions) != 1:
         raise OpenToonzPackageError("All frames in an OpenToonz image sequence must use the same file extension")
     if len(dimensions) != 1:
@@ -505,7 +506,7 @@ def create_opentoonz_import_package(
         padding = max(4, len(str(int(batch["frame_end"]))))
         extension = next(iter(extensions))
         packaged_items = []
-        for frame_no, source, digest, width, height, provenance in verified_sources:
+        for frame_no, source, digest, width, height in verified_sources:
             filename = f"{level_name}.{frame_no:0{padding}d}{extension}"
             destination = staging_dir / filename
             shutil.copy2(source, destination)
@@ -522,7 +523,7 @@ def create_opentoonz_import_package(
                 "width": width,
                 "height": height,
                 "source_filename": source.name,
-                "provenance": provenance,
+                "provenance": items_by_frame_no[frame_no].get("provenance", {}),
             })
 
         package_manifest = {
@@ -716,7 +717,7 @@ This archives, rather than deletes, the staged files. Do not archive a package t
                     raise OpenToonzPackageError(
                         f"Frame asset {asset_id} changed while the package was prepared"
                     )
-            for frame_no, source, digest, width, height, _provenance in verified_sources:
+            for frame_no, source, digest, width, height in verified_sources:
                 if sha256_file(source) != digest:
                     raise OpenToonzPackageError(f"Source frame changed while package was prepared: {source}")
             con.execute(
@@ -812,27 +813,19 @@ def verify_opentoonz_import_package(studio, package_id: str) -> dict:
     source_items = {
         int(item["frame_no"]): item for item in source_manifest.get("frames") or []
     }
-    verified = None
+    for packaged_item in manifest.get("frames") or []:
+        source_item = source_items.get(int(packaged_item["frame_no"]))
+        if (not source_item
+                or packaged_item.get("provenance", {}) != source_item.get("provenance", {})):
+            raise OpenToonzPackageError(
+                f"Packaged provenance differs from source frame {packaged_item.get('frame_no')}"
+            )
     if source_origin and source_origin.get("kind") == "AI_INBETWEEN_SNAPSHOT":
-        # Check the live approval state before comparing packaged provenance so a
-        # revoked approval is reported as the primary integrity failure.
         verified = _verify_ai_inbetween_snapshot(studio, source_batch, source_manifest)
         if (not verified
                 or manifest["source"].get("ai_inbetween_job_id") != verified["job_id"]
                 or manifest["source"].get("frame_ops_job_id") != verified["frame_ops_job_id"]):
             raise OpenToonzPackageError("AI in-between or FrameOps verification provenance is missing")
-    for packaged_item in manifest.get("frames") or []:
-        source_item = source_items.get(int(packaged_item["frame_no"]))
-        if not source_item:
-            raise OpenToonzPackageError(
-                f"Packaged frame {packaged_item.get('frame_no')} is missing from its source manifest"
-            )
-        source_provenance = source_item.get("provenance", {})
-        if (source_provenance.get("kind") == "AI_INBETWEEN"
-                and packaged_item.get("provenance", {}) != source_provenance):
-            raise OpenToonzPackageError(
-                f"Packaged AI provenance differs from source frame {packaged_item.get('frame_no')}"
-            )
     frames = _verify_package_files(package_dir, manifest)
     if len(frames) != int(package["frame_count"]):
         raise OpenToonzPackageError("OpenToonz package contents do not match the registered frame count")

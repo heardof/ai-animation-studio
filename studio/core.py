@@ -43,7 +43,7 @@ class Studio:
                 "frameops_batch_diff":"IMPLEMENTED_ADDED_REMOVED_HASH_AND_DIMENSION_DIFF",
                 "frameops_fps_conversion":"IMPLEMENTED_NEAREST_FRAME_RETIMING_WITH_ARCHIVE_AND_ROLLBACK",
                 "native_drawing_automation":"PARTIAL_KRITA_EXPORT_ONLY",
-                "multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
+                "automatic_inbetweening":"NOT_IMPLEMENTED","multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
         path=self.root/"logs"/"environment-report.json"
         path.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         log_event(self.db,"SYSTEM","system","initialize",details={"report":str(path)})

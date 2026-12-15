@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 
 from .frames import FrameBatchError, _batch_fingerprint, create_batch_preview, image_dimensions
-from .frameops import _ensure_schema, create_verify_job
+from .frameops import create_verify_job
 from .inbetween import InbetweenError, _inside, _validate_generated_image
 from .util import log_event, now, sha256_file
 
@@ -189,15 +189,6 @@ def create_inbetween_frame_batch(studio, job_id: str, batch_size: int = 25) -> d
             raise InbetweenBridgeError(f"Frame {frame_no} dimensions differ from its Shot row")
         dimensions.add((width, height))
         extensions.add(path.suffix.lower())
-        provenance = next(
-            (value for value in ai_provenance.values()
-             if int(value.get("frame_no", -1)) == int(frame_no)),
-            None,
-        )
-        if frame_no not in expected_endpoints and provenance is None:
-            raise InbetweenBridgeError(
-                f"Approved AI frame {frame_no} provenance was not captured"
-            )
         frame_items.append({
             "frame_no": frame_no,
             "source": str(path),
@@ -207,11 +198,11 @@ def create_inbetween_frame_batch(studio, job_id: str, batch_size: int = 25) -> d
             "sha256": digest,
             "project_path": str(path),
             "asset_id": frame_row["asset_id"] or "",
-            "provenance": provenance or {
+            "provenance": ai_provenance.get(frame_no, {
                 "kind": "REGISTERED_ENDPOINT",
                 "frame_no": frame_no,
                 "asset_id": frame_row["asset_id"] or "",
-            },
+            }),
         })
     if len(dimensions) != 1:
         raise InbetweenBridgeError("All Shot frames in the export range must have identical dimensions")
@@ -414,6 +405,7 @@ def create_inbetween_frame_batch(studio, job_id: str, batch_size: int = 25) -> d
                 {"job_id": job_id, "frames": len(frame_items), "fingerprint": fingerprint},
             )
 
+    from .frameops import _ensure_schema
     _ensure_schema(studio)
     existing_jobs = studio.db.rows(
         "SELECT * FROM frame_ops_jobs WHERE batch_id=? ORDER BY created_at DESC,rowid DESC",

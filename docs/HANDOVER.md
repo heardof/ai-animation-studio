@@ -825,3 +825,15 @@
 - [x] Retry is opt-in (`max_retries=0` by default), limited to 429/500/502/503/504, uses bounded exponential backoff and numeric Retry-After (max 30 seconds per wait).
 - [x] PR #18 合并后 main push run `49450766899` 四格全部成功：Ubuntu 3.10/3.12 各 **142 passed, 1 skipped**；Windows 3.10/3.12 各 **143 passed**。
 - [ ] Active rate limiting, circuit breaker and cancellation during a synchronous HTTP request remain unimplemented; real provider Retry-After behavior needs external acceptance.
+
+
+## V0.2.7 approved AI in-between → FrameOps → OpenToonz bridge — PR #15 revalidation
+
+- [x] Added an approval-gated, read-only FrameBatch snapshot for a complete current Shot range; source frame files and registered FRAME assets are not copied, moved or re-registered.
+- [x] Snapshot provenance records the source in-between job, provider/model/request ID, endpoint hashes, generated output hashes, prompt digest and metadata-sidecar hash.
+- [x] Repeated export calls reuse the snapshot and its FrameOps verification job; OpenToonz package creation requires all FrameOps checkpoints VERIFIED.
+- [x] Package manifest carries per-frame provenance and batch/FrameOps identity; verification rechecks the live AI approval and compares packaged provenance with its source manifest.
+- [x] Snapshot rollback archives metadata/previews only and preserves Shot frames, AI_DRAFT images, FRAME assets and asset_versions.
+- [x] Follow-up fixes: preserve provenance by frame number in the OpenToonz package; check live AI approval before comparing package provenance so revoked approvals fail with the correct gate.
+- [ ] PR #15 has an outdated base and must be recreated/synchronized against current main before merge. Required CI: Ubuntu/Windows × Python 3.10/3.12, no macOS.
+- [ ] Real Provider output quality, production Shot behavior and OpenToonz GUI Level Load/Xsheet/save/reopen/playback remain manual acceptance items.

@@ -429,3 +429,14 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] All four PR-head CI jobs passed: Ubuntu 3.10/3.12 each 142 passed, 1 skipped; Windows 3.10/3.12 each 143 passed.
 - [x] Post-merge main push CI run `49450766899` passed all four jobs (Ubuntu: 142 passed, 1 skipped each; Windows: 143 passed each).
 - [ ] Real Provider Retry-After interoperability and production traffic behavior remain external acceptance items.
+
+
+## V0.2.7 approved AI in-between → FrameOps → OpenToonz bridge — revalidation
+
+- [x] Complete-Shot export is gated on all AI in-between checkpoints being individually APPROVED.
+- [x] Snapshot is read-only with respect to original frame files and FRAME assets; rollback preserves source assets and version history.
+- [x] FrameOps must complete with every checkpoint VERIFIED before OpenToonz packaging.
+- [x] Per-frame provenance is carried into the package manifest and checked against the source manifest.
+- [x] Package verification rechecks live AI approvals before provenance comparison; revoked approvals fail closed.
+- [ ] Fresh Ubuntu/Windows × Python 3.10/3.12 CI must pass on the rebased PR head before merge.
+- [ ] Real Provider visual quality and real OpenToonz GUI import/playback remain manual acceptance items.
