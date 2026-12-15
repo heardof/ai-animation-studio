@@ -88,6 +88,8 @@ def _load_pose_sidecar(frame_row):
         raise PoseAuditError("Pose sidecar must contain valid UTF-8 JSON") from None
     if not isinstance(payload, dict):
         raise PoseAuditError("Pose sidecar root must be a JSON object")
+    if set(payload) != {"schema_version", "provider", "model_version", "frame_sha256", "keypoints"}:
+        raise PoseAuditError("Pose sidecar contains unsupported fields")
     schema_version = payload.get("schema_version")
     if isinstance(schema_version, bool) or not isinstance(schema_version, int) or schema_version != 1:
         raise PoseAuditError("Pose sidecar schema_version must be integer 1")
@@ -113,6 +115,8 @@ def _load_pose_sidecar(frame_row):
             raise PoseAuditError("Pose keypoint names must contain 1-64 characters")
         if not isinstance(point, dict):
             raise PoseAuditError("Each pose keypoint must be a JSON object")
+        if set(point) != {"x", "y", "confidence"}:
+            raise PoseAuditError("Pose keypoint must contain exactly x, y and confidence")
         keypoints[name] = {
             "x": _number(point.get("x"), "keypoint x"),
             "y": _number(point.get("y"), "keypoint y"),
