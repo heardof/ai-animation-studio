@@ -85,7 +85,7 @@
 - [ ] 专家输出使用结构化 Schema，失败时校验、重试或转人工。
 - [ ] 增加上下文裁剪、项目记忆、资产检索和引用追踪。
 - [ ] 记录 Token、延迟、费用、请求 ID、模型版本和失败原因。
-- [x] OpenAI-compatible LLM Provider 请求超时值校验和网络超时错误边界已实现（1–600 秒）；[ ] 限流、断路器、重试退避和主动取消策略仍待实现。
+- [x] OpenAI-compatible LLM Provider 请求超时值校验（1–600 秒）及显式启用的瞬时 HTTP 错误重试/退避已实现；[ ] 主动限流、断路器和请求中途取消仍待实现。
 - [ ] 所有模型输出默认待审核，不能自动提升为最终资产。
 
 ### I. 质量控制与自动审查
@@ -667,7 +667,7 @@
 - [ ] 当前输出是单张栅格图；尚未生成可编辑 Krita 图层、线稿/上色分层或 OpenToonz 原生 level。
 - [ ] 逐帧审核目前通过 CLI；尚无 GUI 审核面板、批量批准、拒绝帧重绘/替换和审核截图。
 - [ ] 已批准帧进入 Shot frames/assets 的 AI_DRAFT 状态；尚未自动形成可回滚 FrameBatch 或 OpenToonz +extras 导入包。
-- [ ] 尚未实现 Provider 费用/Token 计量、限流、重试退避、断路器、并发/GPU 调度、配额预算与速率控制。
+- [ ] 尚未实现 Provider 费用/Token 计量、主动限流、断路器、并发/GPU 调度、配额预算与速率控制；HTTP 瞬时错误重试已支持显式配置。
 - [ ] 生产分辨率大图上传/下载、长序列成本、断网、磁盘耗尽、Windows/Linux 实机 Provider 和共享文件系统锁语义仍需专项验收。
 - [ ] 两端点输入原图不会被覆盖；生成图每次使用独立 attempt 文件名，孤立临时/未登记文件的清理工具仍待实现。
 
@@ -806,3 +806,13 @@
 - [x] Response read is bounded to 4 MiB + 1 byte; timeout config is finite, positive and <= 600 seconds; HTTP error bodies and low-level URLs/reasons are not exposed; JSON response structure is validated.
 - [ ] Post-merge main push CI run `49448980706` was queued at the time of this handover update; verify its four jobs independently.
 - [ ] Live provider compatibility, real timeout behavior and large response behavior require a user-authorized service endpoint; CI uses fake responses and no production API key.
+
+
+## V0.2.7 LLM Provider retry policy — PR in progress (2026-12-15)
+- [x] 支持可配置 `llm.max_retries`（0–3，默认 0；默认不自动重发 POST，避免未授权的重复调用/计费）。
+- [x] 仅对 HTTP 429、500、502、503、504 执行重试；400/401/403/404 等永久错误不重试。
+- [x] 指数退避按 `retry_backoff_seconds` 递增，支持数值型 `Retry-After`，单次等待最多 30 秒；基础 backoff 限制 0–10 秒。
+- [x] 网络连接错误与超时不自动重试，因为请求可能已被远端处理，避免不确定的重复生成/计费。
+- [x] 新增 429 Retry-After、503 指数退避、永久错误不重试、连接错误不重试和非法策略配置测试。
+- [ ] PR 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 CI 全部成功后合并；不添加 macOS CI。
+- [ ] 主动限流、断路器、取消运行中的同步 HTTP 请求仍未实现；真实服务的 Retry-After 行为需外部验收。
