@@ -145,3 +145,18 @@ def test_pose_audit_rejects_provider_model_identity_changes(tmp_path):
     studio, shot = _studio(tmp_path)
     with pytest.raises(PoseKeypointError, match="identity changed"):
         audit_shot_pose_consistency(studio, shot["id"], provider=ChangingProvider())
+
+
+
+def test_pose_schema_rejects_unrepresentably_large_coordinates():
+    result = _pose()
+    result["keypoints"][0]["x"] = 10 ** 10000
+    with pytest.raises(PoseKeypointError, match="finite"):
+        validate_pose_result(result)
+
+
+def test_pose_schema_rejects_unrepresentably_large_confidence():
+    result = _pose()
+    result["keypoints"][0]["confidence"] = 10 ** 10000
+    with pytest.raises(PoseKeypointError, match="confidence"):
+        validate_pose_result(result)
