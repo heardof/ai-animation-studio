@@ -22,7 +22,7 @@ def test_backup_roundtrip_and_integrity(tmp_path):
     assert (destination / "projects" / project["id"] / "shots" / "art.bin").read_bytes() == b"artwork"
 
 
-def test_restore_refuses_nonempty_target_and_corruption(tmp_path):
+def test_restore_refuses_nonempty_target_and_cli(tmp_path):
     studio = Studio(tmp_path / "source")
     archive = tmp_path / "backup.zip"
     create_backup(studio, archive)
@@ -35,3 +35,13 @@ def test_restore_refuses_nonempty_target_and_corruption(tmp_path):
         ["--root", "workspace", "backup-restore", str(archive), str(tmp_path / "new")]
     )
     assert args.command == "backup-restore"
+
+
+def test_restore_rejects_modified_archive(tmp_path):
+    studio = Studio(tmp_path / "source")
+    archive = tmp_path / "backup.zip"
+    create_backup(studio, archive)
+    with __import__("zipfile").ZipFile(archive, "a") as bundle:
+        bundle.writestr("evil/../escape", b"bad")
+    with pytest.raises(BackupError):
+        restore_backup(archive, tmp_path / "restored")
