@@ -450,7 +450,8 @@ def test_restore_rejects_stale_or_unapproved_historical_assets_atomically(tmp_pa
     assert [x["reference_asset_id"] for x in after["references"]] == [
         x["reference_asset_id"] for x in before["references"]
     ]
-    assert list_continuity_profile_revisions(studio, profile["id"])["revision_count"] == before_count
+    # Asset revision itself records one profile snapshot; the rejected restore adds none.
+    assert list_continuity_profile_revisions(studio, profile["id"])["revision_count"] == before_count + 1
 
 
 def test_restore_cli_command_is_available():
