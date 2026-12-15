@@ -85,7 +85,7 @@
 - [ ] 专家输出使用结构化 Schema，失败时校验、重试或转人工。
 - [ ] 增加上下文裁剪、项目记忆、资产检索和引用追踪。
 - [ ] 记录 Token、延迟、费用、请求 ID、模型版本和失败原因。
-- [ ] 实现 Provider 超时、限流、断路器、重试退避和取消策略。
+- [x] OpenAI-compatible LLM Provider 请求超时值校验和网络超时错误边界已实现（1–600 秒）；[ ] 限流、断路器、重试退避和主动取消策略仍待实现。
 - [ ] 所有模型输出默认待审核，不能自动提升为最终资产。
 
 ### I. 质量控制与自动审查
@@ -788,12 +788,21 @@
 
 
 
-## V0.2.7 LLM Provider response guardrails — PR in progress (2026-12-15)
+## V0.2.7 LLM Provider response guardrails — PR #16 merged (2026-12-15)
 - [x] 限制 Chat Completions JSON 响应最多读取 4 MiB + 1 字节；超限立即拒绝，不会无限读取响应体。
 - [x] 校验 `llm.timeout_seconds` 为有限正数且不超过 600 秒；非法值（包括 bool、字符串、NaN/Infinity 和超大整数）以 `ProviderError` 拒绝。
 - [x] HTTP 错误不再读取或回显远端错误 body；只返回 HTTP 状态码及经字符白名单和长度限制的 request ID。
 - [x] 网络异常不再回显 urllib reason/URL，超时单独报告为 timeout。
 - [x] JSON 响应严格检查 object → non-empty choices array → choice object → message object → string/text content；结构异常使用固定错误消息。
 - [x] 新增响应超限、非法 timeout、HTTP body 脱敏、结构异常和连接异常脱敏测试。
-- [ ] PR 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 CI 全部成功后合并；不添加 macOS CI。
+- [x] PR #16 最终 head 的 Ubuntu/Windows × Python 3.10/3.12 CI 全部成功并已 squash 合并；不添加 macOS CI。
 - [ ] 真实 LLM 服务的超时/响应体兼容性与 4 MiB 限制仍需使用用户授权的测试服务验收；CI 不使用真实 API Key。
+
+
+## V0.2.7 LLM Provider response guardrails — PR #16 merged (2026-12-15)
+- [x] PR #16 `fix(provider): bound and sanitize LLM responses` squash-merged: https://github.com/heardof/ai-animation-studio/pull/16
+- [x] Merge commit / main HEAD at merge: `850d62d7072d464fabf4648415a91a21ec6a9a9e`.
+- [x] PR-head workflow run `49448589902` passed all four jobs: Ubuntu Python 3.10 and 3.12 each **129 passed, 1 skipped**; Windows Python 3.10 and 3.12 each **130 passed**.
+- [x] Response read is bounded to 4 MiB + 1 byte; timeout config is finite, positive and <= 600 seconds; HTTP error bodies and low-level URLs/reasons are not exposed; JSON response structure is validated.
+- [ ] Post-merge main push CI run `49448980706` was queued at the time of this handover update; verify its four jobs independently.
+- [ ] Live provider compatibility, real timeout behavior and large response behavior require a user-authorized service endpoint; CI uses fake responses and no production API key.
