@@ -538,3 +538,19 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Ubuntu/Windows × Python 3.10/3.12 PR CI all green.
 - [ ] Calibrate thresholds against real animation sequences, including intentional cuts, flashes, fast movement, static backgrounds and character pose changes.
 - [ ] No semantic continuity score or automatic visual correction is claimed.
+
+
+## V0.3.2 — Shot frame continuity audit — PR #28 merged
+
+- [x] PR #28 squash-merged at `10eb152ceae3fbe215a61f631fd253fef2277b08`.
+- [x] Ubuntu Python 3.10: 196 passed, 1 skipped.
+- [x] Ubuntu Python 3.12: 196 passed, 1 skipped.
+- [x] Windows Python 3.10: 197 passed.
+- [x] Windows Python 3.12: 197 passed.
+- [x] Read-only DCT pHash + normalized pixel MAE adjacent-frame report.
+- [x] Missing/out-of-range frame and actual-vs-registered canvas mismatch reporting.
+- [x] Duplicate and abrupt visual-change candidates with validated configurable thresholds.
+- [x] Symlink rejection, file-size/decode-pixel limits, no frame mutation and no export gate.
+- [ ] Post-merge main push run `49465758748` must complete successfully.
+- [ ] Calibrate thresholds against real animation sequences and intentional cuts, flashes, fast movement and static backgrounds.
+- [ ] Real Provider endpoint multipart compatibility and actual visual identity consistency, GUI reference browser, OpenToonz/Krita save/reopen/playback and production art-team acceptance remain manual/future acceptance.
