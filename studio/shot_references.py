@@ -17,11 +17,13 @@ class ShotReferenceError(ValueError):
     pass
 
 
-def _shot_and_asset(studio, shot_id, asset_id):
-    shot = studio.db.one("SELECT * FROM shots WHERE id=?", (shot_id,))
+def _shot_and_asset(con, shot_id, asset_id):
+    shot_row = con.execute("SELECT * FROM shots WHERE id=?", (shot_id,)).fetchone()
+    shot = dict(shot_row) if shot_row else None
     if not shot:
         raise ShotReferenceError("Shot not found")
-    asset = studio.db.one("SELECT * FROM reference_assets WHERE id=?", (asset_id,))
+    asset_row = con.execute("SELECT * FROM reference_assets WHERE id=?", (asset_id,)).fetchone()
+    asset = dict(asset_row) if asset_row else None
     if not asset:
         raise ShotReferenceError("Reference asset not found")
     if shot["project_id"] != asset["project_id"]:
@@ -45,7 +47,7 @@ def bind_shot_reference(studio, shot_id, asset_id, usage=None, is_primary=False,
         raise ShotReferenceError("notes must be a string of at most 1000 characters")
     with studio.db.connect() as con:
         con.execute("BEGIN IMMEDIATE")
-        shot, asset = _shot_and_asset(studio, shot_id, asset_id)
+        shot, asset = _shot_and_asset(con, shot_id, asset_id)
         expected = {
             "character": "identity", "scene": "environment",
             "prop": "prop", "style": "visual_style",
