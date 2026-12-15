@@ -18,3 +18,10 @@
 - Mapping-plan output is prevented from overwriting the selected .tnz scene, manifest JSON, or any referenced source frame (including symlink-resolved aliases).
 - Regression tests cover the late-DTD case and all three protected output targets.
 - Status: implementation committed to feature/v0.2.5-opentoonz-scene-safety; current branch CI is pending.
+
+
+## V0.2.5 PR #5 merge and CI evidence — 2026-12-15
+- PR #5 merged to `main` at `7a897fcea511368cadd71cf1bd53e0996c99fa40`.
+- PR-head run `49436498094`: all four Ubuntu/Windows × Python 3.10/3.12 jobs passed. Ubuntu 3.10 and 3.12 each reported 91 passed, 1 skipped; both Windows jobs succeeded.
+- Post-merge main run `49437003960`: Ubuntu 3.10 and 3.12 passed; Windows 3.10 and 3.12 were still in progress when this report was updated.
+- No macOS CI was used. Real OpenToonz GUI compatibility and `.tnz` write/save automation are not covered by these synthetic parser tests.
