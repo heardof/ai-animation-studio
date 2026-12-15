@@ -221,6 +221,8 @@ def test_preview_reports_changes_and_conflicts_without_mutating_shot(tmp_path):
         studio, profile["id"], second["id"], replace_primary=True
     )
     assert replacement["primary_conflicts"] == []
+    assert {x["demoted_reference_asset_id"] for x in replacement["primary_replacements"]} == {existing["id"]}
+    assert {x["promoted_reference_asset_id"] for x in replacement["primary_replacements"]} == {profile_asset["id"]}
     assert set(replacement["to_add"]) == {profile_asset["id"], style["id"]}
     assert get_shot_references(studio, second["id"])["references"] == before
 
@@ -235,6 +237,7 @@ def test_preview_reports_archived_assets_as_unavailable_and_existing_primary_pro
         studio, profile["id"], second["id"], replace_primary=True
     )
     assert preview["to_promote"] == [asset["id"]]
+    assert preview["primary_replacements"] == []
     assert preview["change_count"] == 1
     set_reference_asset_status(studio, asset["id"], "ARCHIVED")
     archived = preview_continuity_profile_application(studio, profile["id"], second["id"])
