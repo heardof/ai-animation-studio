@@ -868,3 +868,12 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 ## FFmpeg Shot 渲染（V1.0 开发中）
 
 使用 `render-shot <shot_id> <output.mp4>` 渲染 Shot 中登记的连续帧。可通过 `--ffmpeg-path` 指定 FFmpeg，通过 `--timeout` 设置最长渲染秒数。成功时生成输出视频和 `<输出文件>.report.json`，报告包含输出 SHA-256、帧范围、尺寸、帧率、编码器及可用的 ffprobe 元数据。需要安装 FFmpeg；ffprobe 可选。
+
+
+## 备份与恢复
+
+`backup-create <archive.zip>` 将 SQLite 在线快照、Studio 配置和项目文件打包为带 SHA-256 manifest 的归档。`backup-restore <archive.zip> <new-directory>` 校验后恢复到新目录或空目录，不覆盖已有数据。备份应保存在 Studio 根目录之外。
+
+## 安装
+
+安装 Python 包：`python -m pip install ai-animation-studio`；隔离安装可用 `pipx install ai-animation-studio`。从源码构建 wheel 与 sdist：`python -m pip install build && python -m build`。Packages workflow 验证 Ubuntu、Windows、macOS 上的构建、元数据与 CLI 启动。
