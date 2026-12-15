@@ -66,3 +66,10 @@
 - Change: authenticated image-generation multipart API requests reject redirects; generated-image downloads remain governed by their separate allow-listed-host redirect policy.
 - CI uses mocked HTTP responses. It verifies redirect rejection but does not prove real provider compatibility or model quality.
 - Post-merge main CI is a separate pending verification.
+
+
+## V0.2.6 PR #7 Provider redirect hardening — merged
+- PR #7 head `5889892c9a1dfd573cb2ca504e5aa20fddc4b37f` squash-merged as `8904ea263ec1540ec73dcc21b898015936631bab`.
+- Workflow run `49441362909`: Ubuntu/Python 3.10 and 3.12 each **106 passed, 1 skipped**; Windows/Python 3.10 and 3.12 each **107 passed**.
+- Authenticated image-edit API requests now reject redirects. This verifies the redirect policy with mocked transport tests; it does not constitute a real endpoint/network test.
+- The post-merge `push` workflow is tracked separately and must be checked independently.
