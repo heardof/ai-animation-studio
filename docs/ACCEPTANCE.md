@@ -427,5 +427,5 @@ The feature branch contains an initial repository-native implementation. It is n
 ## V0.2.7 PR #18 merge record
 - [x] PR #18 squash-merged as `95332434f997669ada46e418b1306a731fb7abf6`.
 - [x] All four PR-head CI jobs passed: Ubuntu 3.10/3.12 each 142 passed, 1 skipped; Windows 3.10/3.12 each 143 passed.
-- [ ] Post-merge main push CI run `49450679175` must be verified separately.
+- [x] Post-merge main push CI run `49450766899` passed all four jobs (Ubuntu: 142 passed, 1 skipped each; Windows: 143 passed each).
 - [ ] Real Provider Retry-After interoperability and production traffic behavior remain external acceptance items.
