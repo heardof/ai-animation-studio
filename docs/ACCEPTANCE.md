@@ -351,3 +351,27 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Regression coverage checks the helper request contract and fail-closed redirect handler behavior.
 - [ ] Final PR #11 head must pass Ubuntu/Windows × Python 3.10/3.12.
 - [ ] Controlled live HTTP redirect and authorized LLM endpoint acceptance remains unperformed.
+
+
+## V0.2.7 approved in-between export bridge — CI pending
+
+### Automated gates
+- [x] Export requires the AI in-between job to cover the current complete Shot range.
+- [x] Export is blocked until every intermediate frame is individually APPROVED and registered as an AI_DRAFT FRAME asset/version.
+- [x] Both endpoint keyframes are hash-checked against the job's creation-time source snapshot.
+- [x] Every approved AI frame path, asset, version hash and metadata sidecar is revalidated before creating the FrameBatch snapshot.
+- [x] Snapshot manifest is a read-only index to existing Shot paths; original frame files/rows/assets are not copied or duplicated.
+- [x] Snapshot fingerprint includes in-between job ID; FrameOps verification is created automatically and reused on repeated export calls.
+- [x] OpenToonz package creation requires completed FrameOps verification and all frame checkpoints VERIFIED.
+- [x] OpenToonz package manifest stores batch origin, FrameOps job ID, and per-frame AI provenance; package verification rechecks the source batch manifest and provenance.
+- [x] Package DB transaction rechecks the AI job status, every frame approval, source/output hashes, metadata sidecars, Shot frame registrations and FRAME asset/version lineage before finalizing package registration.
+- [x] Snapshot rollback archives the snapshot metadata only and preserves the Shot's source frame rows, assets and asset versions.
+- [ ] Ubuntu/Windows × Python 3.10/3.12 CI must pass before merging.
+
+### Manual acceptance still required
+- [ ] Configure and call a real image-edit provider, then inspect the generated frame sequence visually.
+- [ ] Run the new export command on a real project; inspect FrameOps output and SHA-256 records.
+- [ ] In real OpenToonz, load the numbered level, place it into the intended Xsheet column/row, save/reopen and play the scene.
+- [ ] Verify the real scene FPS, frame range, canvas size, transparency and frame exposure timing.
+- [ ] Confirm READY/IMPORTED/DETACHED/ARCHIVED package lifecycle on a user workstation.
+- [ ] Verify the snapshot rollback leaves all AI_DRAFT files and FRAME asset/version rows intact after the package is safely archived.
