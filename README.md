@@ -868,3 +868,8 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 ## FFmpeg Shot 渲染（V1.0 开发中）
 
 使用 `render-shot <shot_id> <output.mp4>` 渲染 Shot 中登记的连续帧。可通过 `--ffmpeg-path` 指定 FFmpeg，通过 `--timeout` 设置最长渲染秒数。成功时生成输出视频和 `<输出文件>.report.json`，报告包含输出 SHA-256、帧范围、尺寸、帧率、编码器及可用的 ffprobe 元数据。需要安装 FFmpeg；ffprobe 可选。
+
+
+## 备份与恢复（V1.0 开发中）
+
+`backup-create <archive.zip>` 在 SQLite 在线备份快照上打包数据库、配置和项目文件，生成 SHA-256 manifest 并校验 ZIP CRC。`backup-restore <archive.zip> <new-directory>` 校验归档后恢复到新目录或空目录；恢复流程拒绝覆盖非空目标。备份文件应保存在 Studio 工作目录之外。
