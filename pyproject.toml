@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ai-animation-studio"
-version = "0.2.7"
-description = "Cross-platform AI-assisted frame-by-frame animation production with audited in-between export to FrameOps and OpenToonz"
+version = "0.2.8"
+description = "Cross-platform AI-assisted animation production with reference asset library and audited frame workflows"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
