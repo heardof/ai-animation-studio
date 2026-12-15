@@ -429,3 +429,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] All four PR-head CI jobs passed: Ubuntu 3.10/3.12 each 142 passed, 1 skipped; Windows 3.10/3.12 each 143 passed.
 - [x] Post-merge main push CI run `49450766899` passed all four jobs (Ubuntu: 142 passed, 1 skipped each; Windows: 143 passed each).
 - [ ] Real Provider Retry-After interoperability and production traffic behavior remain external acceptance items.
+
+
+## V0.2.7 approved AI in-between → FrameOps → OpenToonz — merged
+
+- [x] PR #14 merged as `85d9d9fb082d9192c88877cd32274469b5c95b05`.
+- [x] PR-head Ubuntu/Windows × Python 3.10/3.12 matrix passed: Ubuntu 116 passed, 1 skipped per version; Windows 117 passed per version.
+- [x] Later main push CI `49450766899` passed all four jobs, including this bridge.
+- [x] Stale duplicate PR #15 and temporary audit PR #19 closed without merging; main's stronger rollback and provenance safeguards were retained.
+- [ ] Real image Provider output quality, actual production Shot use, and OpenToonz GUI Level Load/Xsheet/save/reopen/playback remain manual acceptance items.
