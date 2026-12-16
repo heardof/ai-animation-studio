@@ -877,3 +877,8 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 ## 安装
 
 安装 Python 包：`python -m pip install ai-animation-studio`；隔离安装可用 `pipx install ai-animation-studio`。从源码构建 wheel 与 sdist：`python -m pip install build && python -m build`。Packages workflow 验证 Ubuntu、Windows、macOS 上的构建、元数据与 CLI 启动。
+
+
+### V1.0.0 status
+
+FFmpeg Shot render, verified project archive, studio backup/restore and installable wheel/sdist build are implemented. The GitHub CI matrix covers Windows and Ubuntu tests (Python 3.10/3.12) plus package build/install smoke checks on Windows, Ubuntu and macOS. Real project media and drawing-software GUI acceptance remains open; see docs/ACCEPTANCE.md.
