@@ -568,3 +568,8 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Package workflow run `49677132901`: Ubuntu/Windows/macOS × Python 3.10/3.12 completed successfully across all six jobs. macOS Python 3.10 completed in matching workflow run `49674824587`; the other five combinations completed in run `49677132901`.
 - Package jobs build wheel/sdist, run Twine metadata checks, install the wheel and invoke both CLI help commands.
 - These are CI and packaging checks; no actual macOS GUI animation workflow or Krita/OpenToonz/Blender rendering was tested.
+
+
+## V1 FFmpeg 实际编码测试
+
+新增真实 FFmpeg 集成测试：生成两张 PNG，经 render_shot 编成 H.264 MP4，再通过 ffprobe 检查尺寸、codec 和时长，并检查 SHA-256 交付报告。矩阵结果待记录。

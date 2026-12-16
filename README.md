@@ -882,3 +882,6 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 ### V1.0.0 status
 
 FFmpeg Shot render, verified project archive, studio backup/restore and installable wheel/sdist build are implemented. The GitHub CI matrix covers Windows and Ubuntu tests (Python 3.10/3.12) plus package build/install smoke checks on Windows, Ubuntu and macOS. Real project media and drawing-software GUI acceptance remains open; see docs/ACCEPTANCE.md.
+
+
+V1 FFmpeg 平台验收现在包含 Ubuntu、Windows 和 macOS 上安装 FFmpeg/ffprobe 后的真实编码与 ffprobe 元数据检查；见 `tests/test_rendering_integration.py` 和 `docs/ACCEPTANCE.md`。

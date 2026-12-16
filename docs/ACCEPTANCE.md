@@ -845,3 +845,9 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Validate rendered video from real project frames and review duration, dimensions, frame rate, codec and playback.
 - [ ] Restore a real Studio backup on a clean Windows machine and compare project files/hashes.
 - [ ] Run OpenToonz/Krita/Blender GUI workflows on supported platforms and record app versions/results. No macOS animation GUI acceptance is available from hosted package CI.
+
+
+## V1 FFmpeg 实际编码矩阵
+
+- [ ] Ubuntu/Windows/macOS 安装真实 FFmpeg 与 ffprobe，并用两张合成图像编码 MP4，核验 H.264、64×48 画面、时长与 SHA-256 报告。
+- [ ] 对真实动画项目帧执行同等交付检查。
