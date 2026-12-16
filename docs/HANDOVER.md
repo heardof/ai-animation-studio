@@ -1237,6 +1237,6 @@
 
 - [x] 渲染、备份/恢复和可安装 wheel/sdist 已分别合并至 main；测试与包构建矩阵结果已记录。
 - [x] 本分支新增真实 FFmpeg/ffprobe 渲染集成测试，使用合成 64×48 两帧生成 H.264 MP4，验证画面尺寸、帧数、时长、媒体元数据和 SHA-256 报告。
-- [ ] GitHub hosted Ubuntu/Windows/macOS 真实编码矩阵全绿后合并。
+- [ ] GitHub hosted Ubuntu/Windows/macOS 真实编码矩阵全绿后合并（macOS runner 为 macos-14）。
 - [ ] Krita/OpenToonz/Blender GUI 验收仍需相应应用与真实制作项目；这项不能由 FFmpeg 测试代替。
 
