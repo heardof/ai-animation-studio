@@ -559,3 +559,12 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 ## V1 备份/恢复和安装包
 
 增加 SQLite 在线一致性备份、SHA-256 文件清单、ZIP CRC 验证和安全恢复；归档恢复前验证路径、大小、哈希、SQLite integrity 与 foreign keys。CI 工作流在 Ubuntu、Windows、macOS 构建 Python wheel/sdist 并启动 CLI。矩阵结果待本分支运行后记录。
+
+
+## V1.0.0 backup and package CI results
+
+- PR #61 merge SHA `1121457dd2144c548e862393f1b0074aedc6a5d5`.
+- Test workflow run `49677132706`: Ubuntu/Windows × Python 3.10/3.12, all four jobs passed.
+- Package workflow run `49677132901`: Ubuntu/Windows/macOS × Python 3.10/3.12 completed successfully across all six jobs. macOS Python 3.10 completed in matching workflow run `49674824587`; the other five combinations completed in run `49677132901`.
+- Package jobs build wheel/sdist, run Twine metadata checks, install the wheel and invoke both CLI help commands.
+- These are CI and packaging checks; no actual macOS GUI animation workflow or Krita/OpenToonz/Blender rendering was tested.
