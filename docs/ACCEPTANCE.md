@@ -836,3 +836,12 @@ The feature branch contains an initial repository-native implementation. It is n
 - [ ] Ubuntu/Windows/macOS × Python 3.10/3.12 包构建、Twine 检查与 CLI 启动矩阵通过。
 - [ ] 在干净安装环境验证 `aianim`、`aianim-workbench`、真实 Studio 备份/恢复及素材哈希。
 - [ ] 多平台 FFmpeg 编码/播放与 Krita/OpenToonz/Blender 实机工作流验收。
+
+
+## V1.0.0 automated evidence
+
+- [x] Ubuntu/Windows Python 3.10/3.12 tests passed on run `49677132706`.
+- [x] Ubuntu/Windows/macOS Python 3.10/3.12 package build, metadata check and CLI smoke test passed across runs `49674824587` and `49677132901`.
+- [ ] Validate rendered video from real project frames and review duration, dimensions, frame rate, codec and playback.
+- [ ] Restore a real Studio backup on a clean Windows machine and compare project files/hashes.
+- [ ] Run OpenToonz/Krita/Blender GUI workflows on supported platforms and record app versions/results. No macOS animation GUI acceptance is available from hosted package CI.
