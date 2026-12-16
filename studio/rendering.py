@@ -49,7 +49,7 @@ def render_shot(studio,shot_id:str,output_path:str|Path,ffmpeg_path:str|None=Non
         lines.append("file '"+str(paths[-1]).replace("'", "'\\\\''")+"'")
         listing.write_text('\n'.join(lines)+'\n',encoding='utf-8')
         cmd=[str(executable),'-hide_banner','-loglevel','error','-y','-f','concat','-safe','0','-i',str(listing),
-             '-vsync','vfr','-r',str(int(shot['fps'])),'-c:v',codec,'-pix_fmt',pixfmt,str(temp)]
+             '-r',str(int(shot['fps'])),'-c:v',codec,'-pix_fmt',pixfmt,str(temp)]
         completed=subprocess.run(cmd,capture_output=True,text=True,timeout=max(1,min(int(timeout_seconds),7200)),check=False)
         if completed.returncode or not temp.is_file() or temp.stat().st_size==0:
             raise RenderError('FFmpeg failed: '+(completed.stderr or 'empty output')[-2000:])
