@@ -20,15 +20,19 @@ class Studio:
         env=detect_environment()
         tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"0.3.5","root":str(self.root),
+        report={"studio":"AI Animation Studio","version":"1.0.0","root":str(self.root),
                 "environment":env,"tools":tools,"experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
                 "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
                 "reference_asset_library":"IMPLEMENTED_VERSIONED_CHARACTER_SCENE_PROP_STYLE_WITH_APPROVAL_AND_HASHED_STORAGE",
                 "shot_reference_bindings":"IMPLEMENTED_APPROVED_ONLY_SHOT_SCOPED_REFERENCE_MANIFEST_WITH_PRIMARY_USAGE_AND_AUDIT",
                 "cross_shot_continuity_profiles":"IMPLEMENTED_PROJECT_SCOPED_APPROVED_REFERENCE_PROFILE_CAPTURE_AND_IDEMPOTENT_SHOT_APPLICATION",
+                "continuity_profile_revisions":"IMPLEMENTED_IMMUTABLE_HISTORY_DIFF_RESTORE_AND_OPTIMISTIC_CONCURRENCY",
                 "shot_reference_provider_conditioning":"IMPLEMENTED_HASH_VERIFIED_APPROVED_SNAPSHOT_IN_OPENAI_COMPATIBLE_IMAGE_EDIT_REQUESTS",
                 "shot_continuity_audit":"IMPLEMENTED_PHASH_PIXEL_CHANGE_GLOBAL_AND_LOCAL_LUMINANCE_FLICKER_AND_CHROMA_DRIFT_CANDIDATES",
+                "visual_reference_descriptors":"IMPLEMENTED_BUILTIN_AND_OPT_IN_HTTP_EMBEDDING",
+                "pose_continuity_audit":"IMPLEMENTED_EXTERNAL_SIDECAR_JUMP_AND_JITTER_AUDIT",
+                "image_quality_audit":"IMPLEMENTED_READ_ONLY_BLANK_AND_BLUR_CANDIDATES",
                 "quality_review":"IMPLEMENTED_PERSISTENT_HUMAN_DECISIONS_WITH_APPEND_ONLY_AUDIT_HISTORY",
                 "image_spec_validation":"IMPLEMENTED_CANVAS_COLOR_MODE_BIT_DEPTH_ALPHA_AND_ICC_PROFILE_CHECKS",
                 "pause_resume":"IMPLEMENTED","frame_manifest":"IMPLEMENTED","quality_reports":"IMPLEMENTED",
@@ -49,6 +53,11 @@ class Studio:
                 "frameops_resume_retry_cancel":"IMPLEMENTED_WITH_PROJECT_PAUSE_GUARD",
                 "frameops_batch_diff":"IMPLEMENTED_ADDED_REMOVED_HASH_AND_DIMENSION_DIFF",
                 "frameops_fps_conversion":"IMPLEMENTED_NEAREST_FRAME_RETIMING_WITH_ARCHIVE_AND_ROLLBACK",
+                "desktop_workbench":"IMPLEMENTED_TKINTER_PROJECT_SHOT_ASSET_FRAME_AND_REVIEW_GUI",
+                "project_preflight":"IMPLEMENTED_READ_ONLY_RELEASE_READINESS_CHECK",
+                "project_archive_export":"IMPLEMENTED_VERIFIED_SHA256_MANIFEST_ZIP",
+                "ffmpeg_shot_rendering":"IMPLEMENTED_PARAMETERIZED_FFMPEG_EXPORT_WITH_FFPROBE_AND_SHA256_REPORT",
+                "backup_restore":"IMPLEMENTED_SQLITE_SNAPSHOT_AND_VERIFIED_ARCHIVE_RESTORE",
                 "native_drawing_automation":"PARTIAL_KRITA_EXPORT_ONLY",
                 "multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
         path=self.root/"logs"/"environment-report.json"

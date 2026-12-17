@@ -35,7 +35,8 @@ from .visual_descriptors import HTTPVisualEmbeddingProvider
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
 def build_parser():
-    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V0.3.7")
+    p=argparse.ArgumentParser(prog="aianim",description="AI Animation Studio V1.0.0")
+    p.add_argument("--version",action="version",version="%(prog)s 1.0.0")
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
@@ -204,6 +205,8 @@ def build_parser():
     rb.add_argument('archive_path'); rb.add_argument('destination')
     rs=sub.add_parser('render-shot',help='Render registered shot frames with FFmpeg and write a verified report')
     rs.add_argument('shot_id'); rs.add_argument('output_path'); rs.add_argument('--ffmpeg-path'); rs.add_argument('--timeout',type=int,default=1800)
+    rs.add_argument('--audio',default=None,help='Optional audio track inside the project directory')
+    rs.add_argument('--crf',type=int,default=None,help='Optional constant rate factor quality setting')
     fii=sub.add_parser("frame-image-inspect",help="Inspect image dimensions, color mode, bit depth, alpha and ICC profile")
     fii.add_argument("files",nargs="+")
     iqa=sub.add_parser("image-quality-audit",help="Create read-only blank/blur image quality candidates for human review")
@@ -285,7 +288,7 @@ def main(argv=None):
     elif cmd=="project-preflight": out=preflight_project(s,args.project_id)
     elif cmd=="project-export": out=export_project_archive(s,args.project_id,args.output_path)
     elif cmd=="backup-create": out=create_backup(s,args.output_path)
-    elif cmd=="render-shot": out=render_shot(s,args.shot_id,args.output_path,args.ffmpeg_path,args.timeout)
+    elif cmd=="render-shot": out=render_shot(s,args.shot_id,args.output_path,args.ffmpeg_path,args.timeout,args.audio,args.crf)
     elif cmd=="frame-image-inspect": out=inspect_images(args.files)
     elif cmd=="frame-image-validate":
         out=validate_images(args.files,args.width,args.height,args.color_space,args.bit_depth,

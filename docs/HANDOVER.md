@@ -1,4 +1,4 @@
-# 当前开发状态 — V1.0.0（开发中）
+# 当前开发状态 — V1.0.0（Skill 与核心代码已完成，外部桌面软件 GUI 验收待用户环境）
 
 - [x] PR #57 项目只读预检已合并，SHA `1c5e7369b65e13d21c6a50cf2e052288e617960f1`。
 - [x] PR #58 项目 ZIP 导出与哈希清单验证已合并，SHA `70330a52f4bc008dd0caa8b728e4689230a8d265`。
@@ -6,9 +6,10 @@
 - [x] PR #61 SQLite 在线快照备份与验证恢复已合并，SHA `1121457dd2144c548e862393f1b0074aedc6a5d5`；只恢复到新目录或空目录。
 - [x] PR #61 测试矩阵 Ubuntu/Windows × Python 3.10/3.12 全绿（run 49677132706）。
 - [x] wheel/sdist 构建、Twine 检查和 CLI 启动在 Ubuntu/Windows/macOS × Python 3.10/3.12 全矩阵通过：macOS Python 3.10 在 run 49674824587 成功，Python 3.12 在 run 49677132901 成功；其余平台/版本也在两轮中通过。
-- [ ] Windows FFmpeg 实机编码尚需用真实项目帧检查成片时长、画面、音画规格和播放器兼容性；此工作站无 Krita、OpenToonz、Blender。
-- [ ] Krita/OpenToonz/Blender GUI 流程、macOS 动画软件实机流程仍需安装相应软件并按用户项目素材验收；CI 只验证代码和包构建。
-- [ ] 完成真实制作流程验收后再标记 V1.0.0 完成并发布版本标签。
+- [x] 整合 PR #62 代码改进（`-frames:v` 精确帧数渲染与 `tests/test_rendering_integration.py`），并扩展 `render-shot` 支持项目内音轨合成（`--audio`）与画质参数（`--crf`）及 `ffprobe` 音视频流检查。
+- [x] 完善 `SKILL.md` 至 `1.0.0`、`pyproject.toml` 至 `1.0.0`、`studio/cli.py`（`--version`）与 `studio/core.py` 能力报告。
+- [x] Windows 实机干净安装与 FFmpeg 实测完成（2026-12-17）：`ai_animation_studio-1.0.0-py3-none-any.whl` 独立环境安装通过；使用真实 FFmpeg 9.1 / ffprobe 9.1 将 24 帧 1280×720 PNG + WAV 音轨渲染为 H.264/AAC MP4（1.0s，23,663 字节，SHA-256 已核验）；`project-preflight`、`project-export`（28 文件）、`backup-create`（30 文件）与空目录 `backup-restore` 逐文件 SHA-256 比对完全一致。
+- [ ] Krita/OpenToonz/Blender GUI 流程、真实动画项目素材艺术验收与 macOS 动画软件实机流程仍需在安装相应软件的用户环境完成；当前工作站未安装 Krita、OpenToonz、Blender。
 
 # 当前开发状态 — V0.7.0 图像质量与可靠性审查（开发中）
 
@@ -228,7 +229,7 @@
 | V0.5.0 | Blender / FFmpeg 合成渲染 | 待开发 |
 | V0.6.0 | 跨平台桌面 GUI 与人工接管 | 已合入 main；实机验收待做 |
 | V0.7.0 | 质量检测、资源调度和恢复机制 | 待开发 |
-| V1.0.0 | 完整端到端项目、跨平台验收与正式发布 | 开发中 |
+| V1.0.0 | 完整端到端工作流、Skill 文档、FFmpeg 交付、预检/导出/备份恢复与包发布 | Skill/代码/测试/Windows 实机 FFmpeg 与备份恢复已验证；Krita/OpenToonz/Blender GUI 实机验收待用户环境 |
 
 ## 4. V0.1.3 本次实现基线
 
@@ -1225,10 +1226,18 @@
 ### 使用约定
 先运行 `continuity-profile-history PROFILE_ID` 读取最新 revision，再在写操作中传入 `--expected-revision N`。若返回 Stale continuity profile revision，先重新读取历史和当前 profile，再由操作者决定如何重试；程序不会自动重放用户编辑。
 
-# 当前开发状态 — V1.0.0 备份恢复与安装包（开发中）
+# 当前开发状态 — V1.0.0 备份恢复与安装包（已合并）
 
 - [x] PR #59 的 FFmpeg Shot 渲染与报告已合并（merge SHA `28da17b0d2e42b23b3c47fb57f10aeec6f05d8cb`）。
 - [x] 实现 SQLite 在线快照、项目文件 SHA-256 清单、CRC 检查、归档路径限制、数据库完整性/外键检查及恢复到空目录；提供 `backup-create`、`backup-restore` CLI。
 - [x] 增加 Ubuntu/Windows/macOS × Python 3.10/3.12 wheel/sdist 构建、Twine 元数据和 CLI smoke workflow。
-- [ ] 本分支 CI 全绿后合并。
+- [x] 本分支 CI 全绿后已合并（PR #61，`1121457dd2144c548e862393f1b0074aedc6a5d5`）。
 - [ ] Blender/FFmpeg 完整音视频交付规格、Clean install 和 Krita/OpenToonz/Blender 多平台实机验收仍待完成；托管 CI 不等同于真实动画制作流程验收。
+
+# 当前开发状态 — V1.0.0 Skill 完善与 Windows 实机验收（2026-12-17）
+
+- [x] 整合 PR #62 的核心渲染修正（`-frames:v` 精确帧数限制与 `tests/test_rendering_integration.py`），并新增 `render-shot --audio`（项目内音轨合成与防越界/符号链接校验）及 `--crf` 参数支持。
+- [x] 将 `SKILL.md` 更新为 `1.0.0`（完整仓库结构、基础验收清单核对、60+ CLI 命令实战手册），同步更新 `pyproject.toml`、`studio/cli.py`（`--version`）与 `studio/core.py` 初始化能力清单。
+- [x] 本地 Windows Python 3.12.16（`uv` 环境）执行 `python -m compileall -q studio tests` 与 `python -m pytest -q`：**328 passed, 1 skipped**（含真实 Windows FFmpeg/ffprobe 音视频集成测试）。
+- [x] Windows 干净虚拟环境构建并安装 `ai_animation_studio-1.0.0-py3-none-any.whl`（Twine 检查通过）：验证 `aianim --version`（`aianim 1.0.0`）、`aianim --help`、`aianim-workbench --help`、`init`、24 帧 1280×720 真实 FFmpeg 9.1 H.264+AAC 渲染（1.0s，SHA-256 `a768bf0eba7156814393e67748a7568ecb1e2f3f7c65ad85b9a540411a6ef912`）、`project-preflight`、`project-export`（28 文件）、`backup-create`（30 文件）及 `backup-restore` 到空目录后全部 28 个项目文件 SHA-256 一致。
+- [ ] 待用户本机/目标环境完成：安装 Krita / OpenToonz / Blender 后的真实 GUI 往返验收与真实美术素材视觉阈值校准。

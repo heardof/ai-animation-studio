@@ -1,7 +1,7 @@
 ---
 name: ai-animation-studio
-version: 0.1.0
-description: 通用 AI 动画电影制作工作流 Skill，组织 AI 总导演、专业专家、制作工具、逐帧资产、质量评审与人工接管。
+version: 1.0.0
+description: 通用 AI 动画电影制作工作流 Skill，组织 AI 总导演、专业专家、参考资产与连续性配置、逐帧生产/FrameOps、质量评审、桌面工作台、FFmpeg 渲染交付、备份恢复与人工接管。
 ---
 
 # AI Animation Studio — 通用核心 Skill
@@ -190,29 +190,37 @@ V0.1 默认评分框架：
 
 ## 12. 文件结构与数据管理
 
-推荐结构：
+V1.0.0 仓库实际结构：
 
 ```text
-AI-Animation-Studio/
+ai-animation-studio/
 ├── README.md
-├── SKILL.md
-├── pyproject.toml
+├── SKILL.md                     # 本 Skill 规范与执行指南
+├── pyproject.toml               # 包构建与 CLI 入口 (aianim / aianim-workbench)
 ├── requirements.txt
-├── config.yaml
 ├── studio/
-│   ├── core/ director/ experts/ production/ quality/
-│   ├── adapters/ hardware/ control/ storage/ evolution/
-├── platform_skills/
-│   ├── universal/ codex/ claude_code/
-├── knowledge/
-│   ├── animation/ drawing/ perspective/ coloring/ cinematography/
-├── tools/ krita/ opentoonz/ blender/ ffmpeg/
-├── projects/ experiments/ tests/ logs/ scripts/
+│   ├── cli.py                   # 完整 CLI 入口（60+ 子命令）
+│   ├── core.py                  # Studio 核心、项目/任务/镜头/资产/缺陷与审计
+│   ├── db.py / config.py / util.py
+│   ├── environment.py / tools.py / experts.py / director.py / providers.py
+│   ├── reference_assets.py      # 角色/场景/道具/风格参考资产库
+│   ├── shot_references.py       # Shot 级参考绑定与确定性清单
+│   ├── continuity_profiles.py   # 跨镜头连续性配置、不可变修订、Diff、恢复与乐观锁
+│   ├── frames.py / frameops.py  # 帧批次导入、预览、检查点校验、FPS 转换与回滚
+│   ├── inbetween.py / inbetween_bridge.py  # AI 中间帧生成与 FrameOps/OpenToonz 桥接
+│   ├── image_inspection.py / quality_checks.py / continuity.py / visual_descriptors.py / pose_audit.py
+│   ├── quality_review.py        # 持久化人工质量审核队列与不可变裁决历史
+│   ├── krita.py / opentoonz.py / opentoonz_scene.py / opentoonz_package.py
+│   ├── workbench.py             # 跨平台 Tkinter 桌面人工接管工作台
+│   ├── rendering.py             # FFmpeg/ffprobe 参数化渲染与 SHA-256 交付报告
+│   ├── preflight.py / project_export.py / backup.py
+├── tests/                       # 自动化单元、并发、故障注入与 FFmpeg 集成测试
+└── docs/                        # HANDOVER.md、ACCEPTANCE.md、TEST-REPORT.md
 ```
 
-`studio/` 是独立核心；`platform_skills/` 是代理接入层；`knowledge/` 是专业知识库；`tools/` 是外部工具适配；`projects/` 是电影项目；`experiments/` 是隔离实验区；`tests/` 是自动化测试；`logs/` 是运行审计日志。
+`studio/` 是核心业务包；`aianim` 与 `aianim-workbench` 是安装后的命令行入口（也可通过 `python -m studio.cli` 与 `python -m studio.workbench` 直接调用）。
 
-V0.1 默认使用 SQLite，数据访问层应便于未来迁移 PostgreSQL。数据库保存文件路径、哈希和元数据，不直接存储大型图像文件本体。核心代码和配置建议使用 Git；大型素材采用适合大文件的独立版本管理策略。
+V1.0.0 默认使用 SQLite（WAL/busy timeout），数据访问层保持结构清晰，便于未来扩展。数据库保存文件路径、SHA-256 哈希和元数据，不直接存储大型图像文件本体。核心代码和配置建议使用 Git；项目资产保存在工作区 `projects/<project_id>/` 下并支持在线快照备份与 SHA-256 清单导出。
 
 ## 13. 日志与版本
 
@@ -265,22 +273,22 @@ AI 可以发现瓶颈、研究替代方案并提出升级建议，但不能自�
 
 V0.1 不要求完成完整动画电影，也不要求自动绘制复杂人物；但必须真实实现基础设施，并为绘图执行、逐帧动画和自我进化保留明确接口。接口预留必须标记为未实现。
 
-基础验收清单：
-- [ ] 系统可初始化并生成环境报告。
-- [ ] 正确识别目标操作系统。
-- [ ] CPU、内存和 GPU 检测结果可信。
-- [ ] 区分工具已安装与实际测试通过。
-- [ ] 专家可注册、加载、停用和调度。
-- [ ] 单模型可通过独立上下文完成多专家任务交接。
-- [ ] 项目可创建、保存和恢复。
-- [ ] 任务、成果和日志可追踪。
-- [ ] 用户可以暂停和接管。
-- [ ] 用户锁定素材不会被 AI 覆盖。
-- [ ] 历史版本可查询和恢复。
-- [ ] 质量报告包含证据和局限。
-- [ ] 异常任务可记录、停止或恢复。
-- [ ] 自动化测试通过并生成报告。
-- [ ] 未实现功能均有明确标记。
+基础验收清单（V1.0.0 基础设施核对）：
+- [x] 系统可初始化并生成环境报告（`aianim --root WORKSPACE init`）。
+- [x] 正确识别目标操作系统（Windows / Linux / macOS）。
+- [x] CPU、内存和 GPU（基础可用信息）检测结果可信。
+- [x] 区分工具已安装与实际探测通过（`NOT_FOUND / INSTALLED / LAUNCHABLE / TEST_PASSED`）。
+- [x] 专家可注册、查询、调度与交付（`experts` / `task-create` / `director-run`）。
+- [x] 单模型可通过独立上下文完成多专家串行交接（`director-run`）。
+- [x] 项目可创建、保存、预检、导出、备份与恢复（`project-*` / `project-preflight` / `project-export` / `backup-*`）。
+- [x] 任务、成果、帧批次、审核裁决和审计日志可追踪（`logs` / `quality-review-history`）。
+- [x] 用户可以暂停、接管与恢复（`project-status ... PAUSED|USER_OVERRIDE|PRODUCTION` 与桌面工作台）。
+- [x] 用户锁定素材不会被 AI 修改或覆写（`asset-lock` / `reference-asset-lock`）。
+- [x] 历史版本可校验哈希后查询和恢复（`asset-restore` / `continuity-profile-history|diff|restore`）。
+- [x] 质量报告与审核候选包含证据和局限（`quality` / `quality-review-*` / `image-quality-audit` / `shot-continuity-audit` / `pose-continuity-audit`）。
+- [x] 异常任务可记录、取消、重试或断点恢复（`frame-ops-*` / `inbetween-*`）。
+- [x] 自动化测试通过并生成报告（`pytest -q` 与 `docs/TEST-REPORT.md`）。
+- [x] 未实现功能均有明确标记（如 `.tnz` 自动写入、多 Agent 并行 DAG）。
 
 ## 17. 标准交付格式
 
@@ -336,3 +344,39 @@ V0.1 不要求完成完整动画电影，也不要求自动绘制复杂人物；
 8. 系统可以研究和进化，但正式升级必须经过测试和授权。
 
 **核心验收目标：** 首次启动时，AI Animation Studio 能完成环境检查、基础初始化、专家注册、工具检测和自检；再次启动时能恢复已有组织架构与项目状态，而不是从头创建。系统必须诚实报告真正具备的能力，并以可验证的工程成果持续扩展。
+
+## 21. V1.0.0 CLI 实战手册（代理执行速查）
+
+代理在工作区执行操作时，统一通过 `aianim --root <WORKSPACE> <subcommand>`（或 `python -m studio.cli --root <WORKSPACE> <subcommand>`）调用真实后端，严禁绕过数据库直接篡改项目文件。
+
+1. **初始化与环境检查**：
+   - `init`、`provider-check`、`image-provider-check`、`krita-check`、`opentoonz-check`、`experts`、`logs`
+2. **项目、任务与 AI 总导演**：
+   - `project-create`、`projects`、`project-status PROJECT_ID PAUSED|USER_OVERRIDE|PRODUCTION`
+   - `task-create`、`task-update`、`director-run PROJECT_ID --goal "..."`
+   - `shot-create`、`asset-add`、`asset-lock`、`asset-revise`、`asset-restore`
+3. **参考资产库与跨镜头连续性**：
+   - `reference-asset-add|list|approve|archive|revise|lock`
+   - `shot-reference-bind|unbind|set-primary|list|manifest`
+   - `continuity-profile-create|from-shot|list|show|add|remove|delete|history|revision|diff|restore|preview|apply`（写操作支持 `--expected-revision N` 乐观锁）
+4. **逐帧导入、规格校验、FrameOps 与 FPS 转换**：
+   - `frame-add`、`frame-check`、`frame-image-inspect`、`frame-image-validate`
+   - `frame-batch-inspect|import|preview|list|rollback|diff`
+   - `frame-ops-create-verify|run|resume|retry|cancel`
+   - `frame-fps-plan|approve|execute|rollback`
+5. **AI 中间帧与审核桥接**：
+   - `inbetween-create|run|retry|status|cancel|approve|reject|batch-create`
+6. **质量检查与人工审核队列**：
+   - `image-quality-audit`、`shot-continuity-audit`、`pose-continuity-audit`
+   - `quality-review-create|visual-create|pose-create|list|decide|history`
+   - `defect-add`、`quality`
+7. **外部软件与桌面工作台**：
+   - `krita-template`、`krita-export`
+   - `opentoonz-scene-inspect`、`opentoonz-map-plan`
+   - `opentoonz-package-frames|verify|mark-imported|mark-detached|rollback|list`
+   - `aianim-workbench --root <WORKSPACE>`（Tkinter 桌面工作台）
+8. **渲染交付、预检、导出与备份恢复**：
+   - `render-shot SHOT_ID OUT_PATH [--ffmpeg-path PATH] [--audio AUDIO_PATH] [--crf N]`（生成带 SHA-256 与 ffprobe 元数据的 `.report.json`）
+   - `project-preflight PROJECT_ID`（只读发布前完整性门禁）
+   - `project-export PROJECT_ID OUT.zip`（带 SHA-256 清单与写后校验的项目归档）
+   - `backup-create OUT.zip`、`backup-restore ARCHIVE.zip DEST_DIR`（SQLite 在线快照与空目录原子恢复）

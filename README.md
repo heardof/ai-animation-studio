@@ -1,4 +1,4 @@
-# AI Animation Studio — V0.2.4 OpenToonz Import Bridge
+# AI Animation Studio — V1.0.0
 
 一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
 
@@ -865,9 +865,9 @@ Run `aianim --root ./workspace project-preflight PROJECT_ID` before packaging or
 Export a project directory as a verified ZIP with a SHA-256 file manifest using `aianim --root ./workspace project-export PROJECT_ID ./release/project.zip`. The exporter refuses symlinks and paths outside project storage, caps files/total source size, verifies ZIP CRC and every archived file hash, and atomically publishes only after verification. This packages project files and metadata; it does not render video or include the studio-wide SQLite database.
 
 
-## FFmpeg Shot 渲染（V1.0 开发中）
+## FFmpeg Shot 渲染（V1.0.0）
 
-使用 `render-shot <shot_id> <output.mp4>` 渲染 Shot 中登记的连续帧。可通过 `--ffmpeg-path` 指定 FFmpeg，通过 `--timeout` 设置最长渲染秒数。成功时生成输出视频和 `<输出文件>.report.json`，报告包含输出 SHA-256、帧范围、尺寸、帧率、编码器及可用的 ffprobe 元数据。需要安装 FFmpeg；ffprobe 可选。
+使用 `render-shot <shot_id> <output.mp4>` 渲染 Shot 中登记的连续帧。可通过 `--ffmpeg-path` 指定 FFmpeg，通过 `--audio` 合成项目目录内的音轨（`.wav/.mp3/.aac/.m4a/.flac/.ogg/.opus`），通过 `--crf` 指定画质参数，通过 `--timeout` 设置最长渲染秒数。成功时生成输出视频和 `<输出文件>.report.json`，报告包含输出 SHA-256、音轨哈希、帧范围、尺寸、帧率、编码器及可用的 ffprobe 音视频流元数据。需要安装 FFmpeg；ffprobe 可选。
 
 
 ## 备份与恢复
@@ -881,4 +881,4 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 
 ### V1.0.0 status
 
-FFmpeg Shot render, verified project archive, studio backup/restore and installable wheel/sdist build are implemented. The GitHub CI matrix covers Windows and Ubuntu tests (Python 3.10/3.12) plus package build/install smoke checks on Windows, Ubuntu and macOS. Real project media and drawing-software GUI acceptance remains open; see docs/ACCEPTANCE.md.
+`SKILL.md`, CLI (`aianim` / `aianim-workbench`), FFmpeg/ffprobe Shot render (with optional project-scoped `--audio` and `--crf`), release preflight, verified project archive, studio backup/restore and installable wheel/sdist build (`1.0.0`) are implemented and verified by automated tests plus clean Windows FFmpeg & backup/restore verification. Real artwork aesthetic evaluation and Krita/OpenToonz/Blender GUI round-trip acceptance remain open for environments with those tools installed; see `docs/ACCEPTANCE.md` and `docs/HANDOVER.md`.

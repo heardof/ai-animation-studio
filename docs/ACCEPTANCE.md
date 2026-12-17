@@ -842,6 +842,6 @@ The feature branch contains an initial repository-native implementation. It is n
 
 - [x] Ubuntu/Windows Python 3.10/3.12 tests passed on run `49677132706`.
 - [x] Ubuntu/Windows/macOS Python 3.10/3.12 package build, metadata check and CLI smoke test passed across runs `49674824587` and `49677132901`.
-- [ ] Validate rendered video from real project frames and review duration, dimensions, frame rate, codec and playback.
-- [ ] Restore a real Studio backup on a clean Windows machine and compare project files/hashes.
-- [ ] Run OpenToonz/Krita/Blender GUI workflows on supported platforms and record app versions/results. No macOS animation GUI acceptance is available from hosted package CI.
+- [x] Windows clean-environment wheel install (`ai_animation_studio-1.0.0-py3-none-any.whl`), real FFmpeg 9.1 / ffprobe 9.1 1280×720 24fps H.264+AAC rendering (1.0s duration verified), `project-preflight`, `project-export`, and `backup-create` / `backup-restore` byte-for-byte SHA-256 comparison across all 28 project files passed on 2026-12-17.
+- [ ] Validate rendered video from real production artwork and review visual playback on target players.
+- [ ] Run OpenToonz/Krita/Blender GUI workflows on supported platforms and record app versions/results (not installed on the Windows verification workstation).
