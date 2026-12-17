@@ -1239,5 +1239,6 @@
 - [x] 整合 PR #62 的核心渲染修正（`-frames:v` 精确帧数限制与 `tests/test_rendering_integration.py`），并新增 `render-shot --audio`（项目内音轨合成与防越界/符号链接校验）及 `--crf` 参数支持。
 - [x] 将 `SKILL.md` 更新为 `1.0.0`（完整仓库结构、基础验收清单核对、60+ CLI 命令实战手册），同步更新 `pyproject.toml`、`studio/cli.py`（`--version`）与 `studio/core.py` 初始化能力清单。
 - [x] 本地 Windows Python 3.12.16（`uv` 环境）执行 `python -m compileall -q studio tests` 与 `python -m pytest -q`：**328 passed, 1 skipped**（含真实 Windows FFmpeg/ffprobe 音视频集成测试）。
+- [x] GitHub Actions `Python tests`（run `50044825313`：Ubuntu/Windows × Python 3.10/3.12 四格全绿）与 `Build installable packages`（run `50044825315`：Ubuntu/Windows/macOS × Python 3.10/3.12 六格全绿）全部通过。
 - [x] Windows 干净虚拟环境构建并安装 `ai_animation_studio-1.0.0-py3-none-any.whl`（Twine 检查通过）：验证 `aianim --version`（`aianim 1.0.0`）、`aianim --help`、`aianim-workbench --help`、`init`、24 帧 1280×720 真实 FFmpeg 9.1 H.264+AAC 渲染（1.0s，SHA-256 `a768bf0eba7156814393e67748a7568ecb1e2f3f7c65ad85b9a540411a6ef912`）、`project-preflight`、`project-export`（28 文件）、`backup-create`（30 文件）及 `backup-restore` 到空目录后全部 28 个项目文件 SHA-256 一致。
 - [ ] 待用户本机/目标环境完成：安装 Krita / OpenToonz / Blender 后的真实 GUI 往返验收与真实美术素材视觉阈值校准。

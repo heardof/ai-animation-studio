@@ -574,4 +574,5 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 
 - `python -m compileall -q studio tests`：通过。
 - `python -m pytest -q`（Windows Python 3.12.16）：**328 passed, 1 skipped**（95.69s），包含真实 FFmpeg/ffprobe 渲染集成测试（`tests/test_rendering_integration.py` 中的无音轨与 WAV 音轨+CRF 测试）及音频路径越界/CRF 校验测试。
+- GitHub Actions `Python tests` run `50044825313`（Ubuntu/Windows × Python 3.10/3.12 四格全绿）与 `Build installable packages` run `50044825315`（Ubuntu/Windows/macOS × Python 3.10/3.12 六格全绿）全部通过。
 - 独立虚拟环境构建 `ai_animation_studio-1.0.0-py3-none-any.whl`（150,789 字节）与 `ai_animation_studio-1.0.0.tar.gz`（222,237 字节），Twine 检查通过，安装后执行 `aianim --version`、`aianim --help`、`aianim-workbench --help`、24 帧 1280×720 H.264+AAC MP4 实机渲染（1.0s，23,663 字节，SHA-256 `a768bf0eba7156814393e67748a7568ecb1e2f3f7c65ad85b9a540411a6ef912`）、`project-preflight`、`project-export`（28 文件）、`backup-create`（30 文件）及 `backup-restore` 全量项目文件 SHA-256 比对均通过。
