@@ -1258,3 +1258,19 @@
 
 文档分支：`docs/v2.0.0-complete-development-plan`  
 V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
+
+
+# V2.0.0 规划补充 — 动画技法图谱与动态风格情报库（2026-12-19）
+
+- [x] 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十四章：Animation Technique Atlas & Living Style Intelligence。
+- [x] 明确拆分 Visual Style、Animation Technique、Rendering Method 三个维度，支持跨维度组合，不再把风格名称当作完整制作方案。
+- [x] 增加 2D、3D、2.5D、Stop Motion、Motion Graphics 等制作技法目录。
+- [x] 增加 PBR/真实感渲染、NPR、Toon/Cel、Freestyle、Grease Pencil Line Art、反向外壳描边、手绘/水彩/网点等渲染配方方向。
+- [x] 增加 Blender 三渲二专项技术配方要求，包括模型轮廓、着色、描边、光影、纹理、合成和连续帧稳定性。
+- [x] 增加开放式风格分类、Style Pack、同内容多风格样片、网络风格发现、AI 策展和人工审核。
+- [x] 增加 TechniqueDefinition、RenderRecipe、StylePack、StyleDiscovery 数据契约及 V2-1523 至 V2-1580 任务。
+- [ ] 上述内容目前是开发规划，尚未实现技法执行引擎、网络发现服务或自动风格配方生产。
+- [ ] 后续实现必须验证真实软件版本和样片；教程摘要不能作为功能完成证据。
+- [ ] 外部图片/视频仅可按许可用于参考或生产，必须保存来源与授权状态；不得将网络可访问等同于可复制、可训练或可商用。
+
+开发计划：`docs/V2.0.0-DEVELOPMENT.md`（第二十四章）
