@@ -1274,3 +1274,18 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - [ ] 外部图片/视频仅可按许可用于参考或生产，必须保存来源与授权状态；不得将网络可访问等同于可复制、可训练或可商用。
 
 开发计划：`docs/V2.0.0-DEVELOPMENT.md`（第二十四章）
+
+
+# V2.0.0 规划补充 — 电影化多镜头导演与剪辑系统（2026-12-19）
+
+- [x] 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十五章：Cinematic Multi-Shot Direction & Editing。
+- [x] 明确叙事类动画默认采用多镜头规划；仅在用户明确要求或导演论证合理时使用单镜头/长镜头。
+- [x] 增加景别、摄影机角度、构图、运镜、剪辑方式、节奏和镜头叙事目的的结构化镜头语言库。
+- [x] 增加剧本到 Shot Breakdown、Storyboard、Animatic、正式逐镜头生产、Sequence 剪辑的流程。
+- [x] 增加 Coverage 检查、180 度轴线、视线/动作/空间连续性、镜头重复和节奏问题检测。
+- [x] 增加 ShotSpec、StoryboardPanel、SequenceEdit、ContinuityFinding 数据契约及 V2-1581 至 V2-1638 开发/验收任务。
+- [ ] 当前仅完成技术规划文档，尚未实现自动拆镜头、分镜 Animatic、多镜头剪辑时间轴或跨镜头连续性检测。
+- [ ] 后续实现应优先完成剧本→Shot Breakdown→Storyboard→Animatic 的最小闭环，再接入逐镜头渲染和最终剪辑。
+- [ ] 端到端验收目标：30 秒、至少三个场景的多镜头宣传片；必须有镜头目的、不同景别/角度、剪辑节奏、声音和连续性检查，不能仅通过堆镜头数验收。
+
+开发计划：`docs/V2.0.0-DEVELOPMENT.md`（第二十五章）
