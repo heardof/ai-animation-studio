@@ -1242,3 +1242,19 @@
 - [x] GitHub Actions `Python tests`（run `50044825313`：Ubuntu/Windows × Python 3.10/3.12 四格全绿）与 `Build installable packages`（run `50044825315`：Ubuntu/Windows/macOS × Python 3.10/3.12 六格全绿）全部通过。
 - [x] Windows 干净虚拟环境构建并安装 `ai_animation_studio-1.0.0-py3-none-any.whl`（Twine 检查通过）：验证 `aianim --version`（`aianim 1.0.0`）、`aianim --help`、`aianim-workbench --help`、`init`、24 帧 1280×720 真实 FFmpeg 9.1 H.264+AAC 渲染（1.0s，SHA-256 `a768bf0eba7156814393e67748a7568ecb1e2f3f7c65ad85b9a540411a6ef912`）、`project-preflight`、`project-export`（28 文件）、`backup-create`（30 文件）及 `backup-restore` 到空目录后全部 28 个项目文件 SHA-256 一致。
 - [ ] 待用户本机/目标环境完成：安装 Krita / OpenToonz / Blender 后的真实 GUI 往返验收与真实美术素材视觉阈值校准。
+
+
+# V2.0.0 规划补充 — 跨媒介参考资产中心与 2D 动画主线（2026-12-19）
+
+- [x] 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十三章：Universal Visual Reference & 2D Animation Production。
+- [x] 明确素材库不是 Blender 专属：统一管理角色、场景、动作、镜头构图、画风、特效、色彩与声音参考；支持本地素材、用户上传和可插拔公开来源 Provider。
+- [x] 增加 AI 主动检索、视觉理解、去重/排序、来源与授权追踪、Moodboard/角色板/场景板/动作板，以及参考图转化为 StyleSpec/角色/场景约束的流程。
+- [x] 将 2D 设为与 3D 并列的一等生产路线：手绘逐帧、2D 骨骼/切片、混合 2D；覆盖关键帧、中间帧、清稿、上色、Exposure Sheet、Timing/Spacing、合成、摄影机运动和音画导出。
+- [x] 增加 2D 帧级一致性/动作连续性检查、问题帧定位、局部返工与已批准帧锁定要求。
+- [x] 新增 ReferenceAsset、ReferencePack、AnimationPlan2D、FrameReview 数据契约及 V2-1470 至 V2-1522 开发/验收任务。
+- [ ] 尚未实现上述代码功能；当前提交是 V2.0.0 技术规划文档更新，不代表参考检索或 2D 自动生产已可运行。
+- [ ] 后续开发优先从 ReferenceAsset/Provider/本地素材索引与 2D 镜头/时间轴数据模型切入，再完成最小端到端 2D 样片。
+- [ ] 端到端验收目标：10 秒、24FPS 2D 样片，包含角色连续动作、镜头运动、多层背景、声音、参考来源/授权清单和局部返工验证。
+
+文档分支：`docs/v2.0.0-complete-development-plan`  
+V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
