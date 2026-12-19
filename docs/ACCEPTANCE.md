@@ -845,3 +845,24 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Windows clean-environment wheel install (`ai_animation_studio-1.0.0-py3-none-any.whl`), real FFmpeg 9.1 / ffprobe 9.1 1280×720 24fps H.264+AAC rendering (1.0s duration verified), `project-preflight`, `project-export`, and `backup-create` / `backup-restore` byte-for-byte SHA-256 comparison across all 28 project files passed on 2026-12-17.
 - [ ] Validate rendered video from real production artwork and review visual playback on target players.
 - [ ] Run OpenToonz/Krita/Blender GUI workflows on supported platforms and record app versions/results (not installed on the Windows verification workstation).
+
+
+## V2.0.0 architecture consolidation and Environment Bootstrap — planned, not implemented
+
+This section records the approved target architecture. It is not a claim of product implementation or release acceptance.
+
+- [ ] Four core review perspectives: Creative Director, Script Expert, Animation Director, Audience Reviewer; specialist checks remain on-demand rubric dimensions.
+- [ ] Five primary script-review dimensions with evidence-based diagnostic subcriteria and independent hard blockers.
+- [ ] One Production Task Engine owns task lifecycle, queueing, retries, cancellation, recovery, audit and resource scheduling.
+- [ ] One Asset Library owns metadata, versions, hashes, provenance, licensing, previews and locks.
+- [ ] One three-layer Quality Pipeline: technical, visual and artistic quality.
+- [ ] One Visual Style System models visual style, animation technique and rendering method as separate composable dimensions.
+- [ ] Continuity configuration retains reference binding/approval/version essentials; advanced history diff/restore/concurrency features are lower priority.
+- [ ] Multi-shot MVP covers script breakdown, storyboard, animatic, basic shot timing/order editing and basic continuity.
+- [ ] Voice Production is organized into Voice Design, Voice Production, Audio Editing and Voice Sync, reusing common assets and tasks.
+- [ ] Documentation responsibilities are separated across README, DEVELOPMENT, HANDOVER, ACCEPTANCE and TEST-REPORT.
+- [ ] Environment Bootstrap detects OS, hardware, package managers, Python and required creative tools; creates a dry-run plan; installs safe authorized dependencies; enforces privilege/license/cost approval; verifies installations with smoke tests.
+- [ ] Clean Windows/macOS/Linux environment tests prove idempotency, source validation, permission gates, failure isolation, reporting and recovery guidance.
+- [ ] End-to-end sample proves the consolidated systems support a real 2D animation workflow.
+
+**Current status:** all items above are planned. No Environment Bootstrap product code, automatic local installation, unified task engine migration or consolidated data model is claimed complete.
