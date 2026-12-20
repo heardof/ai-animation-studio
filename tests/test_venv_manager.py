@@ -10,6 +10,7 @@ def test_venv_setup_defaults_to_read_only_plan(tmp_path, monkeypatch):
     result = venv_manager.apply_venv_setup(tmp_path)
     assert result["dry_run"] is True
     assert result["apply_required"] is True
+    assert result["ai_video_generation"] == "PROHIBITED"
     assert result["environment_path"] == str(tmp_path / ".venv")
     assert result["commands"][0] == [
         "/usr/bin/python-test", "-m", "venv", str(tmp_path / ".venv")
