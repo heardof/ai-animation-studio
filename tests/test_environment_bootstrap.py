@@ -28,6 +28,7 @@ def test_environment_report_has_stable_contract_and_preserves_legacy_fields(tmp_
     assert report["environment"]["system"] == "Linux"
     assert report["safety"]["installation_performed"] is False
     assert report["safety"]["ai_video_generation"] == "PROHIBITED"
+    assert report["dependencies"]["installation_performed"] is False
     json.dumps(report)
 
 
@@ -196,3 +197,27 @@ def test_creative_tool_inventory_reuses_adapters_and_probes_ffmpeg_capabilities(
     assert result["ffmpeg"]["capabilities"]["encoders"]["libx264"] is True
     assert result["ffmpeg"]["capabilities"]["encoders"]["libx265"] is False
     assert result["ffprobe"]["status"] == "TEST_PASSED"
+
+
+
+def test_dependency_resolver_classifies_tiers_and_resolves_capabilities():
+    from studio.dependencies import build_dependency_report
+
+    report = build_dependency_report([
+        {"name": "ffmpeg", "status": "NOT_FOUND"},
+        {"name": "ffprobe", "status": "TEST_PASSED"},
+        {"name": "krita", "status": "NOT_FOUND"},
+        {"name": "opentoonz", "status": "INSTALLED_PROBE_UNSUPPORTED"},
+        {"name": "blender", "status": "TEST_PASSED"},
+    ], python_available=True, pillow_available=False)
+    inventory = {item["id"]: item for item in report["inventory"]}
+    assert inventory["ffmpeg"]["tier"] == "required"
+    assert inventory["krita"]["tier"] == "recommended"
+    assert inventory["pillow"]["tier"] == "optional"
+    assert report["capabilities"]["video_rendering"]["status"] == "UNAVAILABLE"
+    assert report["capabilities"]["render_validation"]["status"] == "READY"
+    assert report["capabilities"]["raster_drawing"]["status"] == "DEGRADED"
+    assert report["capabilities"]["2d_animation"]["status"] == "READY"
+    assert report["capabilities"]["image_preview"]["status"] == "READY"
+    assert report["installation_performed"] is False
+    assert report["ai_video_generation"] == "PROHIBITED"
