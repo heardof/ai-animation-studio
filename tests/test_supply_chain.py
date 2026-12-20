@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import json
 
 import pytest
 
@@ -117,7 +118,13 @@ def test_ed25519_signature_verifies_when_crypto_runtime_is_available(tmp_path):
     crypto = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519")
     artifact = tmp_path / "artifact.bin"
     artifact.write_bytes(b"signed payload")
-    digest = hashlib.sha256(artifact.read_bytes()).digest()
+    digest_hex = hashlib.sha256(artifact.read_bytes()).hexdigest()
+    signed_payload = json.dumps({
+        "name": "sample-tool",
+        "version": "1.2.3",
+        "source_url": "https://downloads.example.org/sample-tool-1.2.3.zip",
+        "sha256": digest_hex,
+    }, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     private = crypto.Ed25519PrivateKey.generate()
     public = private.public_key().public_bytes_raw() if hasattr(
         private.public_key(), "public_bytes_raw"
@@ -125,7 +132,7 @@ def test_ed25519_signature_verifies_when_crypto_runtime_is_available(tmp_path):
     if public is None:
         from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
         public = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
-    signature = private.sign(digest)
+    signature = private.sign(signed_payload)
     manifest = _manifest(artifact, signature={
         "algorithm": "ed25519",
         "value_base64": base64.b64encode(signature).decode("ascii"),
