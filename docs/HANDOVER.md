@@ -1529,3 +1529,13 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - PR #66: Linux distro and Debian/Ubuntu apt dry-run candidate adaptation. It safely parses os-release without shell execution; Debian-family package candidates are review-only. Fedora/other distro package IDs and OpenToonz remain blocked pending source verification.
 - PR #66 CI and real distro/package installation checks are not yet complete. No installation or host mutation has been performed.
 - Next: finish PR #66 test matrix, then implement V2-1729 project-local Python dependency isolation without running installs on the user's host; follow with V2-1730 provenance/hash checks and V2-1731 explicit approval gates.
+
+
+## 2026-12-21 — V2-1729 项目虚拟环境隔离（实现中）
+
+- 新增 `studio/venv_manager.py`：默认只输出 dry-run 计划；只有显式 `aianim --root PROJECT venv-setup --apply` 才创建/复用项目内 `.venv` 并将项目安装到该环境。
+- 支持显式 `--with-images` 安装项目声明的可选 `images` extra；不使用系统包管理器、不修改系统 Python、不要求管理员权限、不调用 shell。
+- 对已有有效虚拟环境执行复用；拒绝符号链接和非虚拟环境占用的 `.venv` 路径；失败保留项目内环境并返回命令输出，便于检查/重试。
+- 新增 `tests/test_venv_manager.py` 覆盖默认 dry-run、可选依赖选择、显式 apply、项目路径隔离、复用、路径拒绝、失败报告和 CLI 参数。
+- 当前状态：实现已提交至 `v2/python-venv-isolation`，尚未开 PR / 尚未运行 CI；V2-1729 保持未勾选。
+- 下一步：先完成 PR #66 的 Windows/Linux × Python 3.10/3.12 CI 并合并，再将本分支作为后续 PR 验证；检查 Windows venv 路径与真实安装流程。
