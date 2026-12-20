@@ -105,12 +105,12 @@ def evaluate_approval_record(plan_item, approval_record):
         if not isinstance(entry, dict):
             raise ValueError("Each approval decision must be an object")
         gate_id = entry.get("gate_id")
-        if gate_id not in required:
+        if not isinstance(gate_id, str) or gate_id not in required:
             raise ValueError("Approval record contains an unknown gate")
         if gate_id in decisions:
             raise ValueError("Approval record contains a duplicate gate")
         decision = entry.get("decision")
-        if decision not in VALID_DECISIONS:
+        if not isinstance(decision, str) or decision not in VALID_DECISIONS:
             raise ValueError("Each gate decision must be APPROVED, NOT_APPLICABLE or REJECTED")
         approver = entry.get("approver")
         reason = entry.get("reason")
