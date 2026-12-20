@@ -862,10 +862,10 @@ This section records the approved target architecture. It is not a claim of prod
 - [ ] Voice Production is organized into Voice Design, Voice Production, Audio Editing and Voice Sync, reusing common assets and tasks.
 - [ ] Documentation responsibilities are separated across README, DEVELOPMENT, HANDOVER, ACCEPTANCE and TEST-REPORT.
 - [ ] Environment Bootstrap detects OS, hardware, package managers, Python and required creative tools; creates a dry-run plan; installs safe authorized dependencies; enforces privilege/license/cost approval; verifies installations with smoke tests.
-- [ ] Clean Windows/macOS/Linux environment tests prove idempotency, source validation, permission gates, failure isolation, reporting and recovery guidance.
+- [ ] Clean Windows/Linux environment tests prove idempotency, source validation, permission gates, failure isolation, reporting and recovery guidance. macOS is out of scope.
 - [ ] End-to-end sample proves the consolidated systems support a real 2D animation workflow.
 
-**Current status:** all items above are planned. No Environment Bootstrap product code, automatic local installation, unified task engine migration or consolidated data model is claimed complete.
+**Current status:** Environment Bootstrap 报告、只读 CLI、依赖分级和 install-plan dry-run 已有代码；完整 CI、真实网络/GPU/创意软件验收仍待完成。自动安装、统一任务引擎迁移和统一数据模型尚未完成。macOS 不属于支持平台。
 
 
 ## V2.0.0 场景真实度与环境构成验收 — planned, not implemented
