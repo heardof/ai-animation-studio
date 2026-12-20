@@ -621,3 +621,12 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added Chapter 31 and tasks V2-1852 through V2-1891 (40 tasks), covering Poly Haven, ambientCG, Sketchfab, Openverse, Freesound, Adobe Stock and later provider candidates.
 - Added restrictions for CC license variants, paid assets, credentials, login/paywall/DRM bypass and untrusted asset packages.
 - Product code changes: none. Online assets downloaded/imported: none. Automated tests/CI: not run; this is not test evidence.
+
+
+## 2026-12-20 — Environment Bootstrap / install-plan dry-run CI update
+
+- PR #64 current branch includes unified Environment Bootstrap report/CLI, runtime and hardware inventory, tool/dependency inventory, and the new `aianim install-plan` read-only planner.
+- Install-plan tests assert no install command/package ID is guessed, no installation/system mutation occurs, unsupported platforms are rejected, and optional dependency selection is deterministic.
+- Earlier PR-head run 50636221437: Ubuntu Python 3.10/3.12 passed (338 passed, 3 skipped each); Windows Python 3.12 had 338 passed, 2 skipped and 1 failed because the Linux memory-probe fixture monkeypatched `os.sysconf` without allowing the attribute to be absent on Windows. Windows Python 3.10 was canceled when a newer run superseded it.
+- The fixture has been corrected. A new CI run was triggered by subsequent commits; do not claim success until all four Python matrix jobs and package jobs complete.
+- No local pytest execution is claimed (repository container cannot resolve github.com). No real network target, GPU backend, Krita/OpenToonz/Blender install or actual user-machine install has been validated.

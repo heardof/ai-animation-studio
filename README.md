@@ -887,3 +887,11 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 ### V1.0.0 status
 
 `SKILL.md`, CLI (`aianim` / `aianim-workbench`), FFmpeg/ffprobe Shot render (with optional project-scoped `--audio` and `--crf`), release preflight, verified project archive, studio backup/restore and installable wheel/sdist build (`1.0.0`) are implemented and verified by automated tests plus clean Windows FFmpeg & backup/restore verification. Real artwork aesthetic evaluation and Krita/OpenToonz/Blender GUI round-trip acceptance remain open for environments with those tools installed; see `docs/ACCEPTANCE.md` and `docs/HANDOVER.md`.
+
+
+## Environment Bootstrap
+
+```bash
+aianim environment-check
+aianim install-plan                 # read-only dry-run; no installation
+```

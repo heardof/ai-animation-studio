@@ -1498,3 +1498,15 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Added Chapter 31 and tasks V2-1852 through V2-1891 (40 tasks).
 - Recorded candidate providers and their authentication/license constraints; revalidate terms at implementation time.
 - No product code, downloads, imports or CI tests were performed.
+
+
+## 2026-12-20 — Environment Bootstrap 与安装计划 dry-run 进展（PR #64）
+
+- PR：`https://github.com/heardof/ai-animation-studio/pull/64`；分支：`v2/environment-bootstrap-p0`。
+- Environment Bootstrap 已新增版本化统一报告、只读 CLI、OS/Shell/包管理器探测、Python/Git/磁盘/可选网络探测、硬件与创意工具清单、依赖分级；旧字段保持兼容。
+- 新增 `studio/install_plan.py` 与 `aianim install-plan`：只生成 dry-run 计划，不执行安装、不联网、不修改系统；未知包 ID/来源/许可/费用/权限均显式标记待核验，不猜测安装命令。
+- 安全约束：Windows/Linux 为支持平台；macOS 不支持；AI 视频生成模型/服务始终 PROHIBITED。
+- Windows Python 3.12 的先前 CI 暴露测试夹具问题（Windows 上没有 `os.sysconf`），已改为允许缺失属性的 monkeypatch；随后 CI 被新提交 supersede，必须以最新 HEAD 的完整矩阵为准。
+- 本次 dry-run 规划新增测试覆盖 Windows 包管理器候选、缺失依赖分级、未知元数据阻断、macOS unsupported、optional selection 和 CLI parser。
+- 尚未声明完成：V2-1719/1720/1721/1722/1723/1724/1725 仍需最新 CI 与/或真实环境验证；真实 DNS/TCP、真实 GPU/驱动、Krita/OpenToonz/Blender/FFmpeg 环境仍是 NEEDS_REAL_WORLD_TEST。
+- 下一步：确认最新 PR HEAD 的 Windows/Linux × Python 3.10/3.12 CI；修复失败；之后继续 V2-1726 Windows 安装适配（仅在包来源/许可/权限核验完成后），并同步本文件。
