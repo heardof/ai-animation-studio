@@ -3,6 +3,7 @@ import argparse, json
 from pathlib import Path
 from .core import Studio
 from .bootstrap import build_environment_report
+from .install_plan import build_install_plan
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .backup import create_backup, restore_backup
