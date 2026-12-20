@@ -221,3 +221,57 @@ def test_dependency_resolver_classifies_tiers_and_resolves_capabilities():
     assert report["capabilities"]["image_preview"]["status"] == "READY"
     assert report["installation_performed"] is False
     assert report["ai_video_generation"] == "PROHIBITED"
+
+
+
+def test_install_plan_is_dry_run_and_does_not_guess_package_metadata():
+    from studio.install_plan import build_install_plan
+
+    report = {
+        "host": {"system": "Windows", "package_managers": {
+            "available": [{"name": "winget"}, {"name": "scoop"}]}},
+        "dependencies": {"inventory": [
+            {"id": "python", "tier": "required", "kind": "runtime", "available": True},
+            {"id": "ffmpeg", "tier": "required", "kind": "external_tool", "available": False},
+            {"id": "krita", "tier": "recommended", "kind": "external_tool", "available": False},
+            {"id": "pillow", "tier": "optional", "kind": "python_package", "available": False},
+        ]},
+    }
+    plan = build_install_plan(report)
+    assert plan["dry_run"] is True
+    assert plan["installation_performed"] is False
+    assert plan["system_configuration_changed"] is False
+    assert plan["ai_video_generation"] == "PROHIBITED"
+    assert [item["dependency_id"] for item in plan["items"]] == ["ffmpeg", "krita"]
+    assert all(item["package_id"] is None for item in plan["items"])
+    assert all(item["install_command"] is None for item in plan["items"])
+    assert all(item["approval_required"] for item in plan["items"])
+    assert plan["summary"]["ready_to_install"] == 0
+    assert plan["package_manager_candidates"] == ["winget", "scoop"]
+
+
+def test_install_plan_marks_unsupported_platform_and_optional_selection():
+    from studio.install_plan import build_install_plan
+
+    report = {
+        "host": {"system": "Darwin", "package_managers": {
+            "available": [{"name": "brew"}]}},
+        "dependencies": {"inventory": [
+            {"id": "ffmpeg", "tier": "required", "kind": "external_tool", "available": False},
+            {"id": "pillow", "tier": "optional", "kind": "python_package", "available": False},
+        ]},
+    }
+    plan = build_install_plan(report, include_optional=True)
+    assert plan["platform_supported"] is False
+    assert [item["status"] for item in plan["items"]] == [
+        "UNSUPPORTED_PLATFORM", "UNSUPPORTED_PLATFORM"
+    ]
+    assert all(item["install_command"] is None for item in plan["items"])
+
+
+def test_install_plan_cli_is_registered_and_read_only():
+    args = build_parser().parse_args(["install-plan", "--include-optional"])
+    assert args.command == "install-plan"
+    assert args.include_optional is True
+    args = build_parser().parse_args(["install-plan", "--required-only"])
+    assert args.required_only is True
