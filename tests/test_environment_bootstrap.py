@@ -292,8 +292,8 @@ def test_linux_distribution_detection_reads_os_release_without_execution(tmp_pat
 
     release = tmp_path / "os-release"
     release.write_text(
-        'NAME="Ubuntu"\\nID=ubuntu\\nID_LIKE="debian"\\nVERSION_ID="24.04"\\n'
-        'PRETTY_NAME="Ubuntu 24.04 LTS"\\nEVIL=$(touch /tmp/aianim-should-not-run)\\n',
+        'NAME="Ubuntu"\nID=ubuntu\nID_LIKE="debian"\nVERSION_ID="24.04"\n'
+        'PRETTY_NAME="Ubuntu 24.04 LTS"\nEVIL=$(touch /tmp/aianim-should-not-run)\n',
         encoding="utf-8",
     )
     monkeypatch.setattr(bootstrap.platform, "system", lambda: "Linux")
