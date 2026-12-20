@@ -63,9 +63,57 @@ def test_development_runtime_reports_python_git_disk_and_unprobed_network(tmp_pa
     assert result["disk"]["free_bytes"] >= 0
     assert result["network"]["dns_resolution"] == "NOT_PROBED"
     assert result["network"]["connectivity"] == "NOT_TESTED"
+    assert result["network"]["status"] == "NOT_REQUESTED"
 
 
 def test_environment_check_cli_is_registered():
     args = build_parser().parse_args(["--root", "./workspace", "environment-check"])
     assert args.command == "environment-check"
     assert args.root == "./workspace"
+    args = build_parser().parse_args(["environment-check", "--network-target", "example.com:443"])
+    assert args.network_target == ["example.com:443"]
+
+
+
+def test_network_probe_uses_dns_and_tcp_without_sending_payload(monkeypatch):
+    calls = []
+    monkeypatch.setattr(bootstrap, "_resolve_with_timeout",
+                        lambda host, timeout: ("RESOLVED", ("127.0.0.1", 0)))
+
+    class FakeSocket:
+        def settimeout(self, timeout):
+            calls.append(("timeout", timeout))
+
+        def connect(self, address):
+            calls.append(("connect", address))
+
+        def close(self):
+            calls.append(("close",))
+
+    monkeypatch.setattr(bootstrap.socket, "socket", lambda *args: FakeSocket())
+    result = bootstrap.detect_network(["example.test:443"], timeout=20)
+    assert result["status"] == "REACHABLE"
+    assert result["targets"][0]["dns_resolution"] == "RESOLVED"
+    assert result["targets"][0]["connectivity"] == "REACHABLE"
+    assert result["timeout_seconds"] == 5.0
+    assert result["payload_sent"] is False
+    assert calls[-1] == ("close",)
+
+
+def test_network_probe_rejects_invalid_targets_and_limits_count(monkeypatch):
+    calls = []
+    monkeypatch.setattr(bootstrap, "_resolve_with_timeout",
+                        lambda host, timeout: calls.append(host) or ("FAILED", None))
+    result = bootstrap.detect_network(["bad target:443", "host:0", "a.test:443",
+                                       "b.test:443", "c.test:443", "d.test:443",
+                                       "e.test:443"], timeout=0.2)
+    assert len(result["targets"]) == 5
+    assert calls == ["a.test", "b.test", "c.test"]
+    assert result["targets"][0]["dns_resolution"] == "INVALID_TARGET"
+
+
+def test_network_probe_dns_timeout_does_not_attempt_tcp(monkeypatch):
+    monkeypatch.setattr(bootstrap, "_resolve_with_timeout", lambda host, timeout: ("TIMEOUT", None))
+    result = bootstrap.detect_network(["slow.test:443"], timeout=0.2)
+    assert result["targets"][0]["dns_resolution"] == "TIMEOUT"
+    assert result["targets"][0]["connectivity"] == "NOT_TESTED"
