@@ -337,6 +337,7 @@ def test_install_plan_uses_apt_candidates_only_for_debian_family():
     items = {item["dependency_id"]: item for item in plan["items"]}
     assert items["ffmpeg"]["package_manager"] == "apt"
     assert items["ffmpeg"]["package_id"] == "ffmpeg"
+    assert "packages.ubuntu.com" in items["ffmpeg"]["source_url"]
     assert items["ffprobe"]["package_id"] == "ffmpeg"
     assert items["krita"]["package_id"] == "krita"
     assert items["blender"]["package_id"] == "blender"
