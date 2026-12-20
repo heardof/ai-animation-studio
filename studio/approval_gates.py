@@ -28,8 +28,8 @@ GATE_DEFINITIONS = (
 )
 VALID_DECISIONS = {"APPROVED", "NOT_APPLICABLE", "REJECTED"}
 FINGERPRINT_FIELDS = (
-    "dependency_id", "package_manager", "package_id", "source_url",
-    "license", "cost", "privilege", "status", "install_command",
+    "dependency_id", "package_manager", "package_id", "version", "source_url",
+    "source_verification", "license", "cost", "privilege", "status", "install_command",
 )
 
 
