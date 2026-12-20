@@ -990,3 +990,16 @@ V2-1729 is implemented on a development branch but is not accepted until all app
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass; real signature verification is tested where the approved cryptography runtime exists.
 
 V2-1730 implementation is pending automated and runtime validation.
+
+
+## V2-1731 — Per-item approval gates (pending CI)
+
+- [ ] Every dependency install-plan item carries seven mandatory pending gates: administrator privilege, commercial license, payment, account/login, driver changes, large models and system configuration.
+- [ ] No gate is automatically approved or silently classified as not applicable; each requires an explicit APPROVED / NOT_APPLICABLE / REJECTED decision.
+- [ ] Every decision records approver identifier, reason and timezone-aware ISO-8601 timestamp; NOT_APPLICABLE requires a specific explanation.
+- [ ] Decisions bind to the exact package/version/source/license/cost/privilege/status fingerprint; changed plan items invalidate prior approval records.
+- [ ] Missing, duplicate, unknown, malformed or rejected decisions cannot complete review.
+- [ ] `approval-check` reports review completeness but always sets `installation_authorized=false` and `identity_verified=false`; a trusted external approval workflow is required before any future installation execution.
+- [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
+
+V2-1731 is implementation-pending-CI; approval records are not authentication and do not enable installation.
