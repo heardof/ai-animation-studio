@@ -159,3 +159,12 @@ def test_hardware_inventory_handles_missing_gpu_tools(monkeypatch):
     assert result["gpu"] == []
     assert result["backends"]["cuda"] is False
     assert result["backends"]["rocm"] is False
+
+
+
+def test_package_manager_detection_does_not_add_macos_support(monkeypatch):
+    monkeypatch.setattr(bootstrap.platform, "system", lambda: "Darwin")
+    monkeypatch.setattr(bootstrap.shutil, "which", lambda name: "/usr/local/bin/brew")
+    result = bootstrap.detect_package_managers()
+    assert result["platform"] == "Darwin"
+    assert result["available"] == []
