@@ -234,3 +234,16 @@ def test_cli_hash_only_verification_returns_zero(tmp_path):
         "verify-artifact", str(artifact), str(manifest),
         "--trusted-source-host", "downloads.example.org",
     ]) == 0
+
+
+def test_report_redacts_source_url_query_tokens(tmp_path):
+    artifact = tmp_path / "artifact.bin"
+    artifact.write_bytes(b"payload")
+    manifest = _manifest(
+        artifact,
+        source_url="https://downloads.example.org/file.zip?token=secret-value",
+    )
+    result = verify_artifact(artifact, manifest, ["downloads.example.org"])
+    assert result["status"] == "HASH_VERIFIED_UNSIGNED"
+    assert "secret-value" not in result["source_url"]
+    assert result["source_url"].endswith("?[REDACTED]")
