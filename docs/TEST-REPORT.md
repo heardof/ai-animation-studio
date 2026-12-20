@@ -648,3 +648,12 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - PR #66 adds Linux os-release parsing and Debian/Ubuntu apt candidate dry-run coverage. CI is pending; no result is claimed yet.
 - Safety behavior: os-release is parsed as data, never sourced; apt/winget are never executed; install_command remains null; unknown distro/package metadata stays blocked.
 - Real Windows/Linux package installation and smoke tests have not been performed.
+
+
+## 2026-12-21 — V2-1729 project-local Python environment (implementation pending CI)
+
+- Added `studio/venv_manager.py` with a read-only default plan and explicit apply gate.
+- Added `aianim --root PROJECT venv-setup [--apply] [--with-images]`; installs through the project `.venv` interpreter only.
+- Added tests for dry-run behavior, explicit apply, optional extra selection, Windows/Linux interpreter path layout, existing environment reuse, unsafe path rejection, failure reporting and CLI parsing.
+- No virtual environment was created and no pip/package installation was executed in this development environment.
+- No CI result is claimed. V2-1729 remains unchecked pending full Windows/Linux × Python 3.10/3.12 tests, package builds and real clean-directory smoke tests.
