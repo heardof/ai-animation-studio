@@ -10,7 +10,7 @@ import binascii
 import hmac
 import json
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from .util import sha256_file
 
@@ -28,6 +28,11 @@ def _source_host(source_url):
     if parsed.fragment:
         raise ValueError("Artifact source URL must not contain a fragment")
     return parsed.hostname.rstrip(".").lower()
+
+
+def _safe_source_url(source_url):
+    parsed = urlsplit(source_url)
+    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "[REDACTED]" if parsed.query else "", ""))
 
 
 def _manifest_digest(manifest):
@@ -117,7 +122,7 @@ def verify_artifact(
         report.update({
             "artifact_name": name,
             "artifact_version": version,
-            "source_url": manifest["source_url"],
+            "source_url": _safe_source_url(manifest["source_url"]),
             "source_host": host,
             "source_host_allowed": True,
         })
