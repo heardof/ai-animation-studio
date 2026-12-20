@@ -99,3 +99,19 @@ def test_install_failure_is_reported_and_environment_is_retained(tmp_path, monke
     assert result["installation_performed"] is True
     assert (tmp_path / ".venv" / "pyvenv.cfg").is_file()
     assert "index unavailable" in result["command_results"][-1]["stderr_tail"]
+
+
+def test_venv_setup_cli_defaults_to_dry_run_and_requires_apply_flag():
+    from studio.cli import build_parser
+
+    args = build_parser().parse_args(["--root", "./workspace", "venv-setup"])
+    assert args.command == "venv-setup"
+    assert args.root == "./workspace"
+    assert args.apply is False
+    assert args.with_images is False
+    args = build_parser().parse_args([
+        "--root", "./workspace", "venv-setup", "--apply", "--with-images", "--timeout", "60"
+    ])
+    assert args.apply is True
+    assert args.with_images is True
+    assert args.timeout == 60
