@@ -3,7 +3,6 @@ from __future__ import annotations
 import os
 import platform
 import shutil
-import socket
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -86,12 +85,8 @@ def detect_development_runtime(root=None, timeout=3):
                 "used_bytes": usage.used, "free_bytes": usage.free}
     except OSError as exc:
         disk = {"path": str(root_path), "status": "UNAVAILABLE", "error": type(exc).__name__}
-    try:
-        socket.getaddrinfo("pypi.org", 443, type=socket.SOCK_STREAM)
-        network = {"dns_resolution": "AVAILABLE", "target": "pypi.org:443", "connectivity": "NOT_TESTED"}
-    except OSError as exc:
-        network = {"dns_resolution": "UNAVAILABLE", "target": "pypi.org:443",
-                   "connectivity": "NOT_TESTED", "error": type(exc).__name__}
+    network = {"dns_resolution": "NOT_PROBED", "connectivity": "NOT_TESTED",
+               "reason": "No network request is made during the read-only bootstrap check."}
     return {"python": python, "git": git, "disk": disk, "network": network}
 
 
