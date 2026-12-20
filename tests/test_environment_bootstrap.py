@@ -1,6 +1,6 @@
 import json
 
-from studio import bootstrap
+from studio import bootstrap, environment
 from studio.cli import build_parser
 
 
@@ -117,3 +117,45 @@ def test_network_probe_dns_timeout_does_not_attempt_tcp(monkeypatch):
     result = bootstrap.detect_network(["slow.test:443"], timeout=0.2)
     assert result["targets"][0]["dns_resolution"] == "TIMEOUT"
     assert result["targets"][0]["connectivity"] == "NOT_TESTED"
+
+
+
+def test_hardware_inventory_reports_ram_gpu_vram_driver_and_backends(monkeypatch):
+    import io
+
+    monkeypatch.setattr(environment.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(environment.os, "sysconf", lambda key: 100 if key == "SC_PHYS_PAGES" else 4096)
+    monkeypatch.setattr("builtins.open", lambda *args, **kwargs: io.StringIO(
+        "MemTotal: 400 kB\\nMemAvailable: 200 kB\\n"))
+    monkeypatch.setattr(environment.shutil, "which",
+                        lambda name: "/usr/bin/nvidia-smi" if name == "nvidia-smi" else None)
+
+    def fake_run(command, **kwargs):
+        assert "memory.total,driver_version" in command[1]
+        class Result:
+            returncode = 0
+            stdout = "NVIDIA Test GPU, 8192, 555.42\\n"
+            stderr = ""
+        return Result()
+
+    monkeypatch.setattr(environment.subprocess, "run", fake_run)
+    monkeypatch.setattr(environment.importlib.util, "find_spec", lambda name: None)
+    result = environment.detect_environment()
+
+    assert result["cpu_count"] == environment.os.cpu_count()
+    assert result["memory"]["total_bytes"] == 409600
+    assert result["memory"]["available_bytes"] == 204800
+    assert result["gpu"][0]["name"] == "NVIDIA Test GPU"
+    assert result["gpu"][0]["vram_bytes"] == 8192 * 1024 * 1024
+    assert result["gpu"][0]["driver_version"] == "555.42"
+    assert result["backends"]["cuda"] is True
+    assert result["hardware_probe_status"]["backend_detection"] == "BINARY_OR_MODULE_PRESENCE_ONLY"
+
+
+def test_hardware_inventory_handles_missing_gpu_tools(monkeypatch):
+    monkeypatch.setattr(environment.shutil, "which", lambda name: None)
+    monkeypatch.setattr(environment.importlib.util, "find_spec", lambda name: None)
+    result = environment.detect_environment()
+    assert result["gpu"] == []
+    assert result["backends"]["cuda"] is False
+    assert result["backends"]["rocm"] is False
