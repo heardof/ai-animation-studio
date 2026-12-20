@@ -56,7 +56,6 @@ def detect_package_managers(timeout=3):
     system = platform.system()
     candidates = {
         "Windows": {"winget": ["winget", "--version"], "choco": ["choco", "--version"], "scoop": ["scoop", "--version"]},
-        "Darwin": {"brew": ["brew", "--version"]},
         "Linux": {
             "apt": ["apt-get", "--version"], "dnf": ["dnf", "--version"],
             "yum": ["yum", "--version"], "pacman": ["pacman", "--version"],
