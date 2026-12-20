@@ -1,3 +1,191 @@
+# 当前权威状态摘要（2026-12-20 网络素材主动检索与安全导入）
+
+> 本摘要优先于下方历史记录。本轮只更新 V2.0.0 Skill/规划/验收文档；不代表在线 Provider 已集成或已经下载素材。
+
+## 用户新增要求
+- AI 不仅能调用本地软件，也应主动从互联网寻找合适的角色、场景、模型、动作、道具、贴图、HDRI、字体、音效、音乐和可合法使用的影像参考。
+- 检索必须从 Brief/剧本/镜头/声音设计自动拆分需求，进行多源查询与候选比较。
+- 明确区分灵感参考、待审核生产素材、批准生产资产和受限/拒绝素材。
+- 搜索结果需核验作者、原始来源、许可证、署名、商业使用、修改/再分发和客户交付范围。
+- 付费、账号、额度、购买须用户批准；下载内容先隔离、安全扫描，再在临时工程导入和重开验证后才进入正式 Asset Library。
+
+## V2.0.0 新增规划
+- 新增第三十一章：Online Asset Intelligence（网络素材主动发现、授权核验与安全导入）。
+- 新增 V2-1852 至 V2-1891，共 40 项任务。
+- 候选 Provider：Poly Haven、ambientCG、Sketchfab、Openverse、Freesound、Adobe Stock；BlenderKit、Fab、OpenGameArt、itch.io 等作为后续候选，逐项核验 API、认证、许可和条款。
+- 搜索覆盖 2D/3D 模型、动作、场景、道具、材质/HDRI、字体/图形、音效/音乐和授权允许的影像素材。
+- 新增 AssetDiscoveryProvider、AssetLicenseRecord、AssetSourceSnapshot、AssetDownloadApproval、AssetImportReport。
+- 搜索、下载、购买、导入彼此分离；每一步都受许可、安全、费用和用户授权约束。
+
+## 当前实施状态
+- 新能力仍属 V2.0.0 规划；在线 Provider 尚未集成，未执行真实素材下载或导入。
+- 本次没有修改产品代码、安装软件、生成样片或运行测试/CI。
+- AI 视频生成仍被禁止；在线素材搜索和传统素材导入不属于 AI 视频生成。
+- 分支：`docs/v2.0.0-complete-development-plan`；尚未合并 main。
+
+---
+
+# 当前权威状态摘要（2026-12-20 专业软件生态与深度创作要求）
+
+> 本摘要优先于下方历史记录。本次只更新 Skill/规划/验收文档，不代表新增软件已安装或集成。
+
+## 用户新增要求
+- 制作软件不应局限于 Blender、Krita、OpenToonz、FFmpeg；用户明确提出 Three.js 等实时/程序化 3D 技术也应加入。
+- 每款纳入生产路线的软件都要有专属高级技能，而不是只会启动软件、调用默认模板或完成最基础操作。
+- AI 默认采用深度创作方式：深入探索故事、世界观、人物阵容、场景、视觉母题、镜头、声音和制作技术，不因“容易完成”而选择最简单方案。
+
+## V2.0.0 新增规划
+- 新增第二十九章：专业制作软件生态与高级工具技能体系。
+- 扩展候选工具：Three.js、Babylon.js、Unreal Engine、Unity、Godot、Houdini、Blender、Maya、Cinema 4D、Toon Boom Harmony、Moho、TVPaint、OpenToonz、Krita、Clip Studio Paint、DaVinci Resolve/Fusion、Nuke、Natron、After Effects、Cavalry、Kdenlive、REAPER、Ardour、Audacity、FFmpeg 等。
+- 每款启用软件必须具备版本化 ToolSkillManifest、官方文档/API、进阶制作配方、脚本/自动化能力、基准工程和 L0–L4 证据化技能等级；L3/L4 必须有真实工程与渲染/集成测试。
+- 新增跨软件交换标准与工具路由，覆盖 OpenUSD、glTF/GLB、FBX、Alembic、OpenEXR、OpenColorIO/ACES、OpenTimelineIO 等，实际兼容性必须逐版本验证。
+- 新增第三十章：Deep Creative Direction，默认 DEEP_CREATIVE，要求 3–5 个实质不同的创意方向、Story/World/Character/Scene/Visual/Cinematic/Sound Bible、独立评审和反仓促交付门禁。
+- 新增任务 V2-1782 至 V2-1851，共 70 项（工具生态 50 项、深度创作 20 项）。
+- 继续禁止 AI 视频生成模型。Three.js/Babylon.js/游戏引擎的受控逐帧渲染属于传统图形/动画生产，不是 AI 视频生成。
+
+## 当前实施状态
+- V2.0.0 仍是规划，候选软件不代表已安装、已适配、已达到高级技能。
+- V1.0.0 的现有真实边界未改变；仅现有 Krita/OpenToonz/Blender/FFmpeg 等部分能力有仓库适配，且实际自动化边界见 README/HANDOVER。
+- 本轮未安装软件、未改产品代码、未制作样片、未运行产品测试或 CI。
+- 后续应先建立 ToolCapabilityCatalog/ToolSkillManifest 和可验证的 Three.js 逐帧基准，再逐条扩展其他工具；深度创作门禁与工具选择应同步进入创作流程。
+- 分支：`docs/v2.0.0-complete-development-plan`；尚未合并 main。
+
+---
+
+# 当前权威状态摘要（2026-12-20 场景真实度与环境构成优化）
+
+> 本摘要优先于下方历史记录。此次只更新 V2.0.0 规划和 Skill 规范；不代表产品代码已实现。
+
+## 用户指出的核心质量问题
+- AI 经常选择制作成本最低的构图：人物只剩男女主，或男女主加一名路人。
+- “信息安全宣传片—早上上班”等场景缺少符合现实逻辑的员工、同事、功能角色和正常人流。
+- 环境常只有一块主体背景，左右、前后景、相邻空间缺少合理延展。
+- 修正目标不是所有场景一律增加人数，而是根据地点、时间、活动、空间容量、剧情和镜头范围决定合理人口与环境构成；空场/少人场景须有剧情或用户指定依据。
+
+## V2.0.0 新增规划
+- 新增第二十八章：Scene Composition Intelligence（场景真实度与环境构成智能）。
+- 新增任务 V2-1742 至 V2-1781，共 40 项，覆盖场景语义分析、人口密度与角色分层、背景人物差异、环境布局、画面空间覆盖、多机位连续性、质量审查、局部返工和上班场景样片验收。
+- 新增数据契约：SceneContextSpec、PopulationPlan、EnvironmentLayout、SceneCompositionReport、CompositionOverride。
+- 加入防简单化规则：不得无解释地把群体场景缩减为男女主和一个路人；不得复制男女主充当背景人物；不得以一张孤立背景图替代完整的场景空间。
+- 增加负向验收：明确要求独处的单人办公室/深夜场景不能被机械增加人群。
+- 继续遵守 AI 视频生成禁用约束；允许静态图像、逐帧、2D/2.5D/3D DCC 和传统合成路线。
+
+## 当前实施状态
+- V2.0.0 仍是规划，以上能力尚未由产品代码实现。
+- 本次只做文档/Skill 规范更新，没有生成动画样片，没有运行产品测试或 CI。
+- 下一阶段应先实现 SceneContextSpec/PopulationPlan/EnvironmentLayout 的最小数据切片和镜头级场景验收，再接入真实图像/逐帧/DCC 制作链。
+- 分支：`docs/v2.0.0-complete-development-plan`；尚未合并 main。
+
+---
+
+# 当前权威状态摘要（2026-12-19 架构优化与环境自动安装）
+
+> 本摘要优先于下方历史记录。以下优化已写入 Skill 与 V2.0.0 规划，尚未代表产品代码实现。
+
+## 用户已确认：全部十项架构优化
+1. 专家评审收敛为创意导演、编剧专家、动画导演、观众评审四个核心视角。
+2. 剧本一级评分收敛为五维，细项保留为证据/诊断标签。
+3. 所有模块统一使用 Production Task Engine。
+4. 质量检查统一为技术、视觉、艺术三层。
+5. 所有素材统一进入 Asset Library。
+6. 风格、技法、渲染配方统一进入 Visual Style System。
+7. 连续性配置保留必要参考/审批/版本能力，高级历史管理降优先级。
+8. 多镜头先交付拆镜、Storyboard、Animatic、基础编辑和连续性。
+9. 配音收敛为 Voice Design、Voice Production、Audio Editing、Voice Sync 四模块。
+10. README、DEVELOPMENT、HANDOVER、ACCEPTANCE、TEST-REPORT 明确唯一职责，减少重复状态。
+
+## 新增用户要求：Environment Bootstrap
+- Skill 每次首次启动、新机器迁移或依赖特定软件任务前，先检查用户环境。
+- 探测 OS、包管理器、Python、Git、硬件、GPU、磁盘，以及 Krita、OpenToonz、Blender、FFmpeg/ffprobe 等软件的版本、路径和真实可用性。
+- 用户已授权范围内自动安装免费、开源、可信来源、无需管理员权限且无额外许可/费用的必需依赖。
+- 管理员权限、商业许可、付费、账号、驱动、系统服务、大型模型下载和覆盖已有软件必须逐项征得用户批准。
+- 安装后重新探测并执行 smoke test；生成环境报告、安装日志和失败/回滚信息。
+- 不因单一软件缺失阻断全部生产：按能力切换 2D/3D、真人配音/已配置 TTS、CPU/GPU 路线。
+- 远程云端对话不能直接安装用户电脑软件；必须在用户本机代理/终端有执行能力且获授权时才能真正安装。否则只生成安装计划，不声称已安装。
+
+## 必须继续遵守的范围
+- 当前及 V2.0.0 禁止 AI 视频生成模型的接入、注册、配置、暴露和调用。
+- 允许静态图像、逐帧/中间帧、传统 DCC 动画渲染和 FFmpeg 音画合成。
+- 不自动下载或安装未配置的模型服务。
+
+## 实施状态
+- [x] 用户确认十项全部优化。
+- [x] 更新 SKILL.md：版本 1.1.0，新增 Environment Bootstrap，收紧 AI 视频生成禁令。
+- [x] 更新 V2.0.0-DEVELOPMENT.md：新增第二十七章，定义统一架构、实施顺序及 V2-1719 至 V2-1741 任务。
+- [ ] 尚未修改产品代码；Environment Bootstrap、统一任务引擎/资产库/质量流水线等均待实现。
+- [ ] 尚未在用户本机执行软件检测或安装；需在本机执行代理/终端环境中完成。
+- [ ] 尚未执行本次文档变更的完整回归测试或 CI；需后续验证分支和提交状态。
+- [ ] 更新 ACCEPTANCE.md 与 TEST-REPORT.md 的状态映射，防止文档状态分叉。
+
+开发分支：docs/v2.0.0-complete-development-plan
+
+
+# 当前权威状态摘要（2026-12-19 用户范围调整）
+
+> 本摘要优先于下方历史开发记录；下方旧阶段记录仅作为历史过程和证据，不代表当前范围或开发状态。
+
+## 当前项目范围约束（必须遵守）
+- **禁止 AI 视频生成能力和调用。** 用户当前没有视频生成模型，项目不得接入、注册、配置、暴露或调用文生视频、图生视频、视频续写/延长、视频到视频或 AI 视频编辑模型。
+- 不得预留可被启用的视频生成 Provider，也不得在 Agent、UI、CLI、配置或任务队列中暴露入口。
+- 允许静态图像生成/编辑、逐帧绘制、中间帧生成、2D/3D DCC 动画和传统渲染。
+- 允许用 FFmpeg 等传统工具把静态帧、DCC 渲染、专业配音、音乐、音效和字幕合成为 MP4/MOV 成片。传统视频合成不属于 AI 视频生成。
+- 未来只有用户明确要求解除限制时，才能重新讨论视频生成能力。
+
+## 专业配音要求（新增）
+- 配音必须成为动画创作流程的一等环节，不是最后随便添加一个 TTS。
+- 根据视觉风格、题材、角色性格、故事情绪和目标受众选择旁白/口播/角色声线。
+- 提供配音导演、声音选角、风格标签、语言/口音、语速/音色/情绪参数、至少三种试音方案、逐句试听和用户批准。
+- 支持多角色声线一致性、对白表演指导、真人录音导入、已配置服务的 TTS/专业配音 Provider、发音词典、多语言、口型时间码、多轨混音和声音授权追踪。
+- 不假设项目已经拥有某个配音模型；服务需用户配置并授权，未配置时仍可使用真人录音。
+
+## V2.0.0 当前状态
+- 产品代码 main 仍以 V1.0.0 为基线；本次只修改规划与交接文档，未声称已实现配音功能或视频禁用代码。
+- V2.0.0 规划分支：`docs/v2.0.0-complete-development-plan`。
+- 规划已明确 AI 视频生成不属于当前及 V2.0.0 版本范围，新增 V2-1648/V2-1649 禁用策略和负向测试任务。
+- 专业配音系统新增 V2-1689 至 V2-1718 共 30 项任务。
+- 仍需在后续代码实现阶段将禁用策略落到 Provider Registry、配置校验、Agent 工具、UI/CLI 和任务队列，并加入拒绝调用测试。
+- 配音系统目前是规划，不代表已有 TTS Provider 或专业配音服务已经连接。
+- 规划任务必须逐项通过代码、自动化测试、真实软件/服务和样片证据后才能勾选。
+
+## 本次文档提交
+- 开发计划：明确静态图像/逐帧生产路线，删除 AI 视频生成能力的接入/调用规划，并加入硬性禁用及负向测试。
+- 开发计划：新增专业配音与风格化口播系统，包括声音选角、试音、表演指导、多角色一致性、真人录音、TTS 适配、口型时间码和授权治理。
+- HANDOVER：同步用户范围约束与后续实施要求。
+
+开发计划：`docs/V2.0.0-DEVELOPMENT.md`  
+分支：`docs/v2.0.0-complete-development-plan`
+
+---
+
+# 当前权威状态摘要（2026-12-19 自审更新）
+
+> 本摘要优先于下方历史开发记录；下方 V0.x/V1.0.0 记录仅作为历史过程和证据，不代表所有旧待办仍是当前状态。
+
+## 仓库状态
+- main HEAD：`58aa04ab85ab658523dd04057ecbf082143a3f02`。
+- 产品代码基线：V1.0.0；README/SKILL 当前仍以 V1.0.0 为基线。
+- V2.0.0 开发计划分支：`docs/v2.0.0-complete-development-plan`。
+- V2.0.0 当前是规划文档，不是已实现或已发布版本；本分支尚未合并 main，也尚未建立 V2 规划 PR。
+- PR #62（真实 FFmpeg/ffprobe 跨平台渲染测试）在本次审查时仍 open、未合并且 mergeable=false。不得把 PR 分支代码记为 main 已实现。
+- 当前规划文档包含 V2-0001 至 V2-1688 的任务编号；截至本次自审，V2 任务均为未勾选，后续必须逐项以代码、自动化测试、真实工具/模型和样片证据更新。
+
+## V2.0.0 自审结论
+- 已规划：创意方向/早期评审、视觉风格库、跨媒介参考资产、2D/3D/混合动画路线、动画技法与渲染配方、多镜头导演/分镜/Animatic、连续性检查和剪辑。
+- 本次补齐：统一模型能力与视频生成、2D 原画和角色表演、配音/口型/音乐/音效、DCC 真实执行、Storyboard/Sequence/Audio 时间轴工作台、后台任务/资源调度、安全治理、真实模型与艺术质量验收。
+- 明确未实现：完整视频生成、多镜头导演执行、Storyboard/Animatic 编辑器、2D 原画全链路、Blender 三渲二自动工程、OpenToonz 原生 Level/Xsheet 自动写入、音频生产链和完整专业时间轴。
+- V2.0.0 规划任务编号范围修正：第二十三章 V2-1470 至 V2-1522；第二十四章 V2-1523 至 V2-1580；第二十五章 V2-1581 至 V2-1638；第二十六章新增 V2-1639 至 V2-1688。
+
+## 本次自审提交
+- 开发计划新增第二十六章“完整性自审与 V2.0.0 发布前补齐项”。
+- 修正第二十三至第二十五章任务编号范围标题。
+- 明确规划与实现边界，列出代码基线、当前 PR 状态和 V2 发布完整性门槛。
+- 本次只修改规划/交接文档，没有声称新增产品代码功能。
+
+开发计划：`docs/V2.0.0-DEVELOPMENT.md`  
+分支：`docs/v2.0.0-complete-development-plan`
+
+---
+
 # 当前开发状态 — V1.0.0（Skill 与核心代码已完成，外部桌面软件 GUI 验收待用户环境）
 
 - [x] PR #57 项目只读预检已合并，SHA `1c5e7369b65e13d21c6a50cf2e052288e617960f1`。
@@ -1242,3 +1430,71 @@
 - [x] GitHub Actions `Python tests`（run `50044825313`：Ubuntu/Windows × Python 3.10/3.12 四格全绿）与 `Build installable packages`（run `50044825315`：Ubuntu/Windows/macOS × Python 3.10/3.12 六格全绿）全部通过。
 - [x] Windows 干净虚拟环境构建并安装 `ai_animation_studio-1.0.0-py3-none-any.whl`（Twine 检查通过）：验证 `aianim --version`（`aianim 1.0.0`）、`aianim --help`、`aianim-workbench --help`、`init`、24 帧 1280×720 真实 FFmpeg 9.1 H.264+AAC 渲染（1.0s，SHA-256 `a768bf0eba7156814393e67748a7568ecb1e2f3f7c65ad85b9a540411a6ef912`）、`project-preflight`、`project-export`（28 文件）、`backup-create`（30 文件）及 `backup-restore` 到空目录后全部 28 个项目文件 SHA-256 一致。
 - [ ] 待用户本机/目标环境完成：安装 Krita / OpenToonz / Blender 后的真实 GUI 往返验收与真实美术素材视觉阈值校准。
+
+
+# V2.0.0 规划补充 — 跨媒介参考资产中心与 2D 动画主线（2026-12-19）
+
+- [x] 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十三章：Universal Visual Reference & 2D Animation Production。
+- [x] 明确素材库不是 Blender 专属：统一管理角色、场景、动作、镜头构图、画风、特效、色彩与声音参考；支持本地素材、用户上传和可插拔公开来源 Provider。
+- [x] 增加 AI 主动检索、视觉理解、去重/排序、来源与授权追踪、Moodboard/角色板/场景板/动作板，以及参考图转化为 StyleSpec/角色/场景约束的流程。
+- [x] 将 2D 设为与 3D 并列的一等生产路线：手绘逐帧、2D 骨骼/切片、混合 2D；覆盖关键帧、中间帧、清稿、上色、Exposure Sheet、Timing/Spacing、合成、摄影机运动和音画导出。
+- [x] 增加 2D 帧级一致性/动作连续性检查、问题帧定位、局部返工与已批准帧锁定要求。
+- [x] 新增 ReferenceAsset、ReferencePack、AnimationPlan2D、FrameReview 数据契约及 V2-1470 至 V2-1522 开发/验收任务。
+- [ ] 尚未实现上述代码功能；当前提交是 V2.0.0 技术规划文档更新，不代表参考检索或 2D 自动生产已可运行。
+- [ ] 后续开发优先从 ReferenceAsset/Provider/本地素材索引与 2D 镜头/时间轴数据模型切入，再完成最小端到端 2D 样片。
+- [ ] 端到端验收目标：10 秒、24FPS 2D 样片，包含角色连续动作、镜头运动、多层背景、声音、参考来源/授权清单和局部返工验证。
+
+文档分支：`docs/v2.0.0-complete-development-plan`  
+V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
+
+
+# V2.0.0 规划补充 — 动画技法图谱与动态风格情报库（2026-12-19）
+
+- [x] 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十四章：Animation Technique Atlas & Living Style Intelligence。
+- [x] 明确拆分 Visual Style、Animation Technique、Rendering Method 三个维度，支持跨维度组合，不再把风格名称当作完整制作方案。
+- [x] 增加 2D、3D、2.5D、Stop Motion、Motion Graphics 等制作技法目录。
+- [x] 增加 PBR/真实感渲染、NPR、Toon/Cel、Freestyle、Grease Pencil Line Art、反向外壳描边、手绘/水彩/网点等渲染配方方向。
+- [x] 增加 Blender 三渲二专项技术配方要求，包括模型轮廓、着色、描边、光影、纹理、合成和连续帧稳定性。
+- [x] 增加开放式风格分类、Style Pack、同内容多风格样片、网络风格发现、AI 策展和人工审核。
+- [x] 增加 TechniqueDefinition、RenderRecipe、StylePack、StyleDiscovery 数据契约及 V2-1523 至 V2-1580 任务。
+- [ ] 上述内容目前是开发规划，尚未实现技法执行引擎、网络发现服务或自动风格配方生产。
+- [ ] 后续实现必须验证真实软件版本和样片；教程摘要不能作为功能完成证据。
+- [ ] 外部图片/视频仅可按许可用于参考或生产，必须保存来源与授权状态；不得将网络可访问等同于可复制、可训练或可商用。
+
+开发计划：`docs/V2.0.0-DEVELOPMENT.md`（第二十四章）
+
+
+# V2.0.0 规划补充 — 电影化多镜头导演与剪辑系统（2026-12-19）
+
+- [x] 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十五章：Cinematic Multi-Shot Direction & Editing。
+- [x] 明确叙事类动画默认采用多镜头规划；仅在用户明确要求或导演论证合理时使用单镜头/长镜头。
+- [x] 增加景别、摄影机角度、构图、运镜、剪辑方式、节奏和镜头叙事目的的结构化镜头语言库。
+- [x] 增加剧本到 Shot Breakdown、Storyboard、Animatic、正式逐镜头生产、Sequence 剪辑的流程。
+- [x] 增加 Coverage 检查、180 度轴线、视线/动作/空间连续性、镜头重复和节奏问题检测。
+- [x] 增加 ShotSpec、StoryboardPanel、SequenceEdit、ContinuityFinding 数据契约及 V2-1581 至 V2-1638 开发/验收任务。
+- [ ] 当前仅完成技术规划文档，尚未实现自动拆镜头、分镜 Animatic、多镜头剪辑时间轴或跨镜头连续性检测。
+- [ ] 后续实现应优先完成剧本→Shot Breakdown→Storyboard→Animatic 的最小闭环，再接入逐镜头渲染和最终剪辑。
+- [ ] 端到端验收目标：30 秒、至少三个场景的多镜头宣传片；必须有镜头目的、不同景别/角度、剪辑节奏、声音和连续性检查，不能仅通过堆镜头数验收。
+
+开发计划：`docs/V2.0.0-DEVELOPMENT.md`（第二十五章）
+
+
+## 2026-12-20 — Scene Composition Intelligence 规划补充
+- 更新 `SKILL.md` 至 1.2.0，增加强制场景逻辑分析、人口规划、背景人物差异、环境空间完整性、多机位连续性和场景质量审查规范。
+- 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十八章与 V2-1742 至 V2-1781，共 40 项开发/验收任务。
+- 在总体能力和最终发布门槛中加入人口计划、环境空间完整性及真实样片要求。
+- 本轮未修改产品代码，未生成样片，未运行自动化测试/CI；所有新能力保持 PLANNED。
+
+
+## 2026-12-20 — Professional software ecosystem and deep creative direction
+- Updated `SKILL.md` to 1.3.0 with a V2 software ecosystem matrix, per-application advanced Skill Pack requirements, L0–L4 evidence levels, interoperability standards and default DEEP_CREATIVE policy.
+- Added Chapter 29 and tasks V2-1782 through V2-1831 for Web 3D, real-time engines, DCC, 2D animation, compositing, editing, audio and cross-app pipeline.
+- Added Chapter 30 and tasks V2-1832 through V2-1851 for deep concept exploration, design bibles, anti-shortcut controls, independent review and quality gates.
+- No additional software was installed or connected. No product code, sample animation or automated test was produced in this documentation-only update.
+
+
+## 2026-12-20 — Online Asset Intelligence documentation update
+- Updated `SKILL.md` to 1.4.0 with mandatory multi-source asset search, per-asset license verification, download approval, quarantine/security checks, software-specific import and provenance.
+- Added Chapter 31 and tasks V2-1852 through V2-1891 (40 tasks).
+- Recorded candidate providers and their authentication/license constraints; revalidate terms at implementation time.
+- No product code, downloads, imports or CI tests were performed.

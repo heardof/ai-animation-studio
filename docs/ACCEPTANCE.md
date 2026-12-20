@@ -845,3 +845,98 @@ The feature branch contains an initial repository-native implementation. It is n
 - [x] Windows clean-environment wheel install (`ai_animation_studio-1.0.0-py3-none-any.whl`), real FFmpeg 9.1 / ffprobe 9.1 1280×720 24fps H.264+AAC rendering (1.0s duration verified), `project-preflight`, `project-export`, and `backup-create` / `backup-restore` byte-for-byte SHA-256 comparison across all 28 project files passed on 2026-12-17.
 - [ ] Validate rendered video from real production artwork and review visual playback on target players.
 - [ ] Run OpenToonz/Krita/Blender GUI workflows on supported platforms and record app versions/results (not installed on the Windows verification workstation).
+
+
+## V2.0.0 architecture consolidation and Environment Bootstrap — planned, not implemented
+
+This section records the approved target architecture. It is not a claim of product implementation or release acceptance.
+
+- [ ] Four core review perspectives: Creative Director, Script Expert, Animation Director, Audience Reviewer; specialist checks remain on-demand rubric dimensions.
+- [ ] Five primary script-review dimensions with evidence-based diagnostic subcriteria and independent hard blockers.
+- [ ] One Production Task Engine owns task lifecycle, queueing, retries, cancellation, recovery, audit and resource scheduling.
+- [ ] One Asset Library owns metadata, versions, hashes, provenance, licensing, previews and locks.
+- [ ] One three-layer Quality Pipeline: technical, visual and artistic quality.
+- [ ] One Visual Style System models visual style, animation technique and rendering method as separate composable dimensions.
+- [ ] Continuity configuration retains reference binding/approval/version essentials; advanced history diff/restore/concurrency features are lower priority.
+- [ ] Multi-shot MVP covers script breakdown, storyboard, animatic, basic shot timing/order editing and basic continuity.
+- [ ] Voice Production is organized into Voice Design, Voice Production, Audio Editing and Voice Sync, reusing common assets and tasks.
+- [ ] Documentation responsibilities are separated across README, DEVELOPMENT, HANDOVER, ACCEPTANCE and TEST-REPORT.
+- [ ] Environment Bootstrap detects OS, hardware, package managers, Python and required creative tools; creates a dry-run plan; installs safe authorized dependencies; enforces privilege/license/cost approval; verifies installations with smoke tests.
+- [ ] Clean Windows/macOS/Linux environment tests prove idempotency, source validation, permission gates, failure isolation, reporting and recovery guidance.
+- [ ] End-to-end sample proves the consolidated systems support a real 2D animation workflow.
+
+**Current status:** all items above are planned. No Environment Bootstrap product code, automatic local installation, unified task engine migration or consolidated data model is claimed complete.
+
+
+## V2.0.0 场景真实度与环境构成验收 — planned, not implemented
+
+本节是新增目标验收标准，不代表当前 V1.0.0 或 V2.0.0 已具备这些能力。
+
+- [ ] SceneContextSpec 能根据地点、时段、场景活动、空间容量、剧情和镜头景别建立上下文。
+- [ ] PopulationPlan 能区分主角、配角/功能角色、背景人物、路人和群体，并给出可解释的人口密度等级及镜头级建议区间。
+- [ ] 群体场景不会无解释地退化成男女主加一个路人；男女主不会被简单复制成背景人群。
+- [ ] 背景人物具有合理的外观/服装/位置/行为差异；重复人物和克隆式排列能够被发现并进入人工审核。
+- [ ] EnvironmentLayout 能表达空间边界、入口/出口、动线、前景/中景/背景/远景及左右/相邻空间。
+- [ ] 建立镜头能清楚交代人物所在环境；画面可见区域不会只剩一张孤立背景图或不合理空白边缘。
+- [ ] 同一地点切换机位后，建筑、家具、门窗、道具和人物动线保持合理连续。
+- [ ] 质量问题能定位至 Scene/Shot/Frame，并创建人物规模、背景活动或环境布局的局部返工任务。
+- [ ] 工作日早晨上班题材样片覆盖公司入口/门禁、大堂/电梯厅与办公区，呈现与各地点和时段相符的人群活动。
+- [ ] 单人办公室/深夜无人等明确低人口密度场景作为负向对照，不被系统机械填充人群。
+- [ ] 样片包含 PopulationPlan、EnvironmentLayout、分镜、实际画面、审查证据和局部返工记录。
+- [ ] 真实图像/逐帧/DCC 样片与专家/人工评审通过后，方可将相关任务标记完成。
+
+**验收重点：** 不按“人数越多越好”评分，而按场景逻辑、人口合理性、人物差异、空间完整性、镜头目的和跨镜头连续性综合验收。
+
+
+## V2.0.0 专业软件生态与高级技能验收 — planned, not implemented
+
+- [ ] Software Capability Catalog 能按制作领域、输入输出、许可证、平台、硬件和工具适用性检索。
+- [ ] 每款实际用于项目的工具均具有版本化 ToolSkillManifest，包含官方文档/API、脚本能力、生产配方、格式交接、已知限制和基准工程。
+- [ ] L0–L4 等级由真实探测和工程测试决定；未运行/未验收的软件不能标记 ADVANCED_VERIFIED 或 PRODUCTION_READY。
+- [ ] Three.js 能完成高级场景、相机、灯光、PBR、Shader、动画时间控制和确定性图像序列输出。
+- [ ] Babylon.js 能完成 Node Material/Render Graph/WebGPU（按设备兼容性）、动画/粒子和逐帧输出验收。
+- [ ] Unreal Engine 能完成 Sequencer/多机位/Control Rig/Niagara 与 Movie Render Queue/Graph 的可复现镜头渲染。
+- [ ] Unity 能完成 Timeline/Cinemachine/Animator/Shader Graph/VFX Graph 的镜头生产和图像序列输出。
+- [ ] Godot 能完成适用的 2D/2.5D/3D 场景、动画、Shader/粒子和帧级输出。
+- [ ] Houdini 能完成程序化环境/群体/FX、Solaris/USD/Karma 或 PDG 的目标任务基准。
+- [ ] Blender、Harmony、Moho、TVPaint、OpenToonz、Krita/Clip Studio Paint 按其定位通过高级角色/场景/动画工程基准。
+- [ ] Resolve/Fusion、Nuke/Natron、After Effects/Cavalry、Kdenlive、REAPER/Ardour/Audacity 按目标职责通过高级合成/剪辑/声音基准。
+- [ ] 每款软件真实版本、许可、依赖、插件、脚本接口、导入/导出和回滚限制已记录。
+- [ ] 至少三条跨软件工作流完成源工程重开、格式交换、色彩/时间码校验、分轨/序列交付和渲染复现。
+- [ ] 未经用户授权不购买商业软件/插件、不登录或激活账号、不覆盖现有安装、不自动下载大型模型。
+- [ ] 明确验证所有新增路线均不接入/调用 AI 视频生成模型；最终视频仍由受控逐帧渲染和传统合成制作。
+
+## V2.0.0 深度创意方向验收 — planned, not implemented
+
+- [ ] 默认 DEEP_CREATIVE，不因第一个想法或最低制作成本直接定稿。
+- [ ] 同一 Brief 至少生成 3–5 个在核心故事/冲突/人物/视觉表达上真正不同的方向。
+- [ ] 每个方向包含创意钩子、中心冲突、世界设定、人物阵容、情绪路径、关键场面、视觉母题、镜头/声音设计和生产评估。
+- [ ] 方向中同时存在高创意/高辨识度与生产可行方案，用户拥有最终选择权。
+- [ ] 选定方案后形成相互关联的 Story/World/Character/Scene/Visual/Cinematic/Sound Bible。
+- [ ] 独立评审能指出俗套、逻辑漏洞、人物单薄、空间不真实、镜头单调、声音缺失和受众困惑，并关联具体证据。
+- [ ] 概念、剧本、设计、Storyboard/Animatic、动画和成片均有阶段门禁，修改后可复评。
+- [ ] 资源不足时先给保留创意意图的替代制作法，再给降级方案；不得静默降级为 PPT/单背景/两主角/单镜头方案。
+- [ ] 深度创作 Benchmark 通过盲评或用户评审，质量不以“生成文件/完成任务”替代。
+
+**重要：** 新增工具和深度创作能力均属规划，只有真实工程、测试、样片和评审证据齐全后方可标记完成。
+
+
+## V2.0.0 网络素材主动发现与安全导入验收 — planned, not implemented
+
+- [ ] 根据 Brief/剧本/角色/场景/镜头/声音设计自动生成模型、动作、场景、道具、材质/HDRI、字体、图形、音效和音乐检索需求。
+- [ ] 查询多个合适的公开目录/API，提供候选对照板、预览、来源、作者、格式、质量、许可、署名、价格和兼容性。
+- [ ] 区分 REFERENCE_ONLY、PRODUCTION_CANDIDATE、APPROVED_PRODUCTION_ASSET、RESTRICTED、REJECTED 和 EXPIRED。
+- [ ] 回到原始资产页面逐项核对许可；聚合搜索元数据不能单独作为许可证明。
+- [ ] Poly Haven API 遵守 User-Agent/来源标识要求；ambientCG 逐项记录 CC0 来源和许可。
+- [ ] Sketchfab 遵守认证和逐模型许可；Openverse 回源核验；Freesound 逐音频检查许可/署名。
+- [ ] Adobe Stock 等付费服务允许搜索/预览；License API、购买和高清源下载必须取得用户批准。
+- [ ] 未知、冲突、NC/ND/Editorial-only 或不覆盖目标用途的素材不得自动进入公司宣传片生产。
+- [ ] 下载进入隔离区，执行大小/格式/Hash/压缩包/脚本/恶意文件检查；禁止自动执行未知脚本/插件。
+- [ ] 检查目标软件版本、格式、依赖、Rig/材质/动画/色彩/时间基兼容性。
+- [ ] 至少一个许可明确素材完成真实下载、隔离、临时工程导入、预览、保存、重开和正式资产登记。
+- [ ] 搜索、许可、下载、导入、转换和派生关系可追溯，并生成最终素材授权清单。
+- [ ] 无网络/无凭证/限流/404/下载中断/恶意文件等场景安全失败且可恢复。
+- [ ] 不未经批准购买或消耗额度，不绕过登录/付费墙/DRM/下载限制。
+- [ ] 素材检索和导入全流程不接入或调用 AI 视频生成模型。
+
+**验收边界：** 公开可访问、可搜索或标注 free 均不自动代表可商用/可修改/可再分发，必须逐项核验原始来源许可。
