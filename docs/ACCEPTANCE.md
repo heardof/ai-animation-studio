@@ -962,3 +962,18 @@ PR #64 merged as `674c3191856121408130b9f7201be0cc9af3b28b`. PR-head Python test
 - [ ] Linux os-release parsing and Debian/Ubuntu apt dry-run candidates added in PR #66; awaiting complete CI and distro-specific real-world verification (V2-1728 PARTIAL).
 - [ ] Fedora, Arch, openSUSE, Alpine and other Linux distribution mappings remain blocked until package identifiers and official repository metadata are verified.
 - [ ] No installation was executed; no host configuration was changed.
+
+
+## V2-1729 — Project-local Python dependency isolation (pending CI)
+
+- [ ] Default `aianim --root PROJECT venv-setup` emits a read-only plan and does not create files or invoke pip.
+- [ ] Explicit `--apply` creates/reuses only the project-root `.venv` and installs through that environment's Python interpreter.
+- [ ] `--with-images` selects only the declared optional `images` extra.
+- [ ] No shell, system package manager, global pip, administrator elevation or system Python mutation.
+- [ ] Reject symlinked, unrelated or incomplete `.venv` paths; reuse only an existing environment with a Python interpreter.
+- [ ] If venv creation does not produce the interpreter, do not run pip; failures are reported with bounded output and retained project-local state.
+- [ ] Windows/Linux × Python 3.10/3.12 automated tests and package builds pass.
+- [ ] Real clean-directory smoke test verifies venv creation, installation, interpreter path and CLI invocation.
+- [ ] AI video-generation capability remains prohibited and is not installed/enabled by this workflow.
+
+V2-1729 is implemented on a development branch but is not accepted until all applicable automated and real-world gates pass.

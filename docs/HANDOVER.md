@@ -1529,3 +1529,16 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - PR #66: Linux distro and Debian/Ubuntu apt dry-run candidate adaptation. It safely parses os-release without shell execution; Debian-family package candidates are review-only. Fedora/other distro package IDs and OpenToonz remain blocked pending source verification.
 - PR #66 CI and real distro/package installation checks are not yet complete. No installation or host mutation has been performed.
 - Next: finish PR #66 test matrix, then implement V2-1729 project-local Python dependency isolation without running installs on the user's host; follow with V2-1730 provenance/hash checks and V2-1731 explicit approval gates.
+
+
+## 2026-12-21 — PR #66 merged; V2-1729 implementation branch
+
+- PR #66 squash-merged to `main`: `a3f4be4cd334029c31f25670cd6b28c5b5d4eefc`.
+- PR #66 head `9ce6c6ee96cb86daf39be6a7ac42ce25e4b5cace`: Python tests and package build matrices passed on Windows/Linux × Python 3.10/3.12 (all eight checks successful).
+- Linux adapter safely parses `/etc/os-release`; Debian/Ubuntu apt package IDs are review-only dry-run candidates. No package manager was executed and no software was installed.
+- V2-1728 remains PARTIAL pending real distro metadata/license review and approved installation/post-install smoke test.
+- V2-1729 implementation is being carried on `v2/python-venv-isolation-main` based on current main to avoid reintroducing already-squash-merged PR #66 commits.
+- Added `studio/venv_manager.py`, CLI `venv-setup`, and `tests/test_venv_manager.py`. Default operation is read-only; `--apply` is required to create/reuse project-local `.venv`; `--with-images` only selects the declared optional extra. Uses no shell, system package manager or global pip; rejects symlinked/unrelated/incomplete venv paths; reports failed setup without silently rolling back or deleting files.
+- Additional negative coverage ensures pip is not run if venv creation did not produce an interpreter. AI video generation remains explicitly prohibited.
+- V2-1729 remains unchecked pending Windows/Linux × Python 3.10/3.12 CI, package build, and real clean-directory venv/install/CLI smoke tests.
+- Next: open PR for V2-1729 after reviewing branch diff, wait for complete CI, fix failures, merge only on green checks; then implement V2-1730 source/hash/signature verification.

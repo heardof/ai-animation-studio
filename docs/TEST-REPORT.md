@@ -648,3 +648,19 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - PR #66 adds Linux os-release parsing and Debian/Ubuntu apt candidate dry-run coverage. CI is pending; no result is claimed yet.
 - Safety behavior: os-release is parsed as data, never sourced; apt/winget are never executed; install_command remains null; unknown distro/package metadata stays blocked.
 - Real Windows/Linux package installation and smoke tests have not been performed.
+
+
+## 2026-12-21 — PR #66 Linux package metadata adaptation
+
+- PR #66 squash merge: `a3f4be4cd334029c31f25670cd6b28c5b5d4eefc`.
+- Head SHA: `9ce6c6ee96cb86daf39be6a7ac42ce25e4b5cace`.
+- Python test matrix: Ubuntu/Windows × Python 3.10/3.12 — all passed.
+- Package build matrix: Ubuntu/Windows × Python 3.10/3.12 — all passed.
+- This proves automated behavior only. Real Debian/Ubuntu package metadata/license/scope review and approved installation smoke test remain outstanding; V2-1728 remains PARTIAL.
+
+## 2026-12-21 — V2-1729 implementation pending CI
+
+- Added project-local venv plan/apply implementation and CLI command on `v2/python-venv-isolation-main`.
+- Tests cover dry-run, explicit apply, optional extra, platform-specific interpreter path, reuse, unsafe path rejection, symlink rejection, failure reporting and pip suppression when venv creation does not produce an interpreter.
+- No actual environment was created and no packages were installed in this development session.
+- CI and real clean-directory smoke tests have not yet run; V2-1729 remains unchecked.
