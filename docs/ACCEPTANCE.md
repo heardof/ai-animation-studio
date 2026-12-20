@@ -962,3 +962,17 @@ PR #64 merged as `674c3191856121408130b9f7201be0cc9af3b28b`. PR-head Python test
 - [ ] Linux os-release parsing and Debian/Ubuntu apt dry-run candidates added in PR #66; awaiting complete CI and distro-specific real-world verification (V2-1728 PARTIAL).
 - [ ] Fedora, Arch, openSUSE, Alpine and other Linux distribution mappings remain blocked until package identifiers and official repository metadata are verified.
 - [ ] No installation was executed; no host configuration was changed.
+
+
+## V2-1729 项目 Python 虚拟环境隔离 — implementation pending CI
+
+- [ ] 默认执行 `aianim --root PROJECT venv-setup` 只生成计划，不创建目录、不执行 pip。
+- [ ] 只有显式 `--apply` 才在项目根目录创建/复用 `.venv` 并通过该环境的 Python 安装项目。
+- [ ] `--with-images` 仅安装 `pyproject.toml` 声明的可选 `images` extra。
+- [ ] 验证不调用系统包管理器、不修改系统 Python、不要求管理员权限、不通过 shell 执行命令。
+- [ ] 验证拒绝符号链接和非虚拟环境占用的 `.venv`，并复用已有有效环境。
+- [ ] 验证失败时输出命令/错误并保留项目内环境供检查/重试。
+- [ ] Windows/Linux × Python 3.10/3.12 自动化测试与包构建全部通过。
+- [ ] 在干净 Windows/Linux 项目目录执行真实 venv 创建、依赖安装、解释器路径复检与最小 CLI smoke test。
+
+当前状态：实现已提交到开发分支，CI 尚未运行；本节不得标记完成。
