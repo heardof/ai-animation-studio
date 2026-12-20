@@ -1,3 +1,30 @@
+# 当前权威状态摘要（2026-12-20 网络素材主动检索与安全导入）
+
+> 本摘要优先于下方历史记录。本轮只更新 V2.0.0 Skill/规划/验收文档；不代表在线 Provider 已集成或已经下载素材。
+
+## 用户新增要求
+- AI 不仅能调用本地软件，也应主动从互联网寻找合适的角色、场景、模型、动作、道具、贴图、HDRI、字体、音效、音乐和可合法使用的影像参考。
+- 检索必须从 Brief/剧本/镜头/声音设计自动拆分需求，进行多源查询与候选比较。
+- 明确区分灵感参考、待审核生产素材、批准生产资产和受限/拒绝素材。
+- 搜索结果需核验作者、原始来源、许可证、署名、商业使用、修改/再分发和客户交付范围。
+- 付费、账号、额度、购买须用户批准；下载内容先隔离、安全扫描，再在临时工程导入和重开验证后才进入正式 Asset Library。
+
+## V2.0.0 新增规划
+- 新增第三十一章：Online Asset Intelligence（网络素材主动发现、授权核验与安全导入）。
+- 新增 V2-1852 至 V2-1891，共 40 项任务。
+- 候选 Provider：Poly Haven、ambientCG、Sketchfab、Openverse、Freesound、Adobe Stock；BlenderKit、Fab、OpenGameArt、itch.io 等作为后续候选，逐项核验 API、认证、许可和条款。
+- 搜索覆盖 2D/3D 模型、动作、场景、道具、材质/HDRI、字体/图形、音效/音乐和授权允许的影像素材。
+- 新增 AssetDiscoveryProvider、AssetLicenseRecord、AssetSourceSnapshot、AssetDownloadApproval、AssetImportReport。
+- 搜索、下载、购买、导入彼此分离；每一步都受许可、安全、费用和用户授权约束。
+
+## 当前实施状态
+- 新能力仍属 V2.0.0 规划；在线 Provider 尚未集成，未执行真实素材下载或导入。
+- 本次没有修改产品代码、安装软件、生成样片或运行测试/CI。
+- AI 视频生成仍被禁止；在线素材搜索和传统素材导入不属于 AI 视频生成。
+- 分支：`docs/v2.0.0-complete-development-plan`；尚未合并 main。
+
+---
+
 # 当前权威状态摘要（2026-12-20 专业软件生态与深度创作要求）
 
 > 本摘要优先于下方历史记录。本次只更新 Skill/规划/验收文档，不代表新增软件已安装或集成。
@@ -1464,3 +1491,10 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Added Chapter 29 and tasks V2-1782 through V2-1831 for Web 3D, real-time engines, DCC, 2D animation, compositing, editing, audio and cross-app pipeline.
 - Added Chapter 30 and tasks V2-1832 through V2-1851 for deep concept exploration, design bibles, anti-shortcut controls, independent review and quality gates.
 - No additional software was installed or connected. No product code, sample animation or automated test was produced in this documentation-only update.
+
+
+## 2026-12-20 — Online Asset Intelligence documentation update
+- Updated `SKILL.md` to 1.4.0 with mandatory multi-source asset search, per-asset license verification, download approval, quarantine/security checks, software-specific import and provenance.
+- Added Chapter 31 and tasks V2-1852 through V2-1891 (40 tasks).
+- Recorded candidate providers and their authentication/license constraints; revalidate terms at implementation time.
+- No product code, downloads, imports or CI tests were performed.
