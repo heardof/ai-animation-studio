@@ -12,6 +12,32 @@ from datetime import datetime, timezone
 SUPPORTED_PLATFORMS = {"Windows", "Linux"}
 TIER_ORDER = {"required": 0, "recommended": 1, "optional": 2}
 
+# Debian/Ubuntu package names are candidates from their native repositories.
+# Exact version, enabled repository, license build options and architecture must
+# be rechecked on the target host before any future installation is authorized.
+DEBIAN_APT_CATALOG = {
+    "ffmpeg": {
+        "package_id": "ffmpeg",
+        "source_url": "https://packages.debian.org/search?keywords=ffmpeg",
+        "notes": "Debian repository candidate; codec/build configuration varies by repository.",
+    },
+    "ffprobe": {
+        "package_id": "ffmpeg",
+        "source_url": "https://packages.debian.org/search?keywords=ffmpeg",
+        "notes": "Provided by the FFmpeg package; do not install as a separate package.",
+    },
+    "krita": {
+        "package_id": "krita",
+        "source_url": "https://packages.debian.org/search?keywords=krita",
+        "notes": "Debian repository candidate; verify available version and dependencies.",
+    },
+    "blender": {
+        "package_id": "blender",
+        "source_url": "https://packages.debian.org/search?keywords=blender",
+        "notes": "Debian repository candidate; verify available version and dependencies.",
+    },
+}
+
 # Package identifiers are sourced from the Microsoft winget-pkgs community
 # manifest repository. These are candidates only: manifest/license/scope data
 # must be refreshed before any future install operation.
@@ -81,29 +107,36 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
             status = "MANUAL_RUNTIME_REVIEW_REQUIRED"
         else:
             status = "PACKAGE_METADATA_REQUIRED"
-        metadata = (
-            WINDOWS_WINGET_CATALOG.get(item_id)
-            if system == "Windows" and "winget" in managers else None
-        )
+        metadata = None
+        metadata_manager = None
+        if system == "Windows" and "winget" in managers:
+            metadata = WINDOWS_WINGET_CATALOG.get(item_id)
+            metadata_manager = "winget" if metadata else None
+        elif system == "Linux" and "apt" in managers:
+            distro = host.get("linux_distribution") or {}
+            distro_ids = [distro.get("id", "")] + distro.get("id_like", [])
+            if any(value in {"debian", "ubuntu"} for value in distro_ids):
+                metadata = DEBIAN_APT_CATALOG.get(item_id)
+                metadata_manager = "apt" if metadata else None
         if metadata:
-            status = "WINGET_CANDIDATE_REVIEW_REQUIRED"
+            status = "WINGET_CANDIDATE_REVIEW_REQUIRED" if metadata_manager == "winget" else "APT_CANDIDATE_REVIEW_REQUIRED"
         selected.append({
             "dependency_id": item_id,
             "tier": tier,
             "kind": kind,
             "status": status,
             "package_manager_candidates": managers,
-            "package_id": metadata.get("package_id") if metadata else None,
+            "package_manager": metadata_manager,\n            "package_id": metadata.get("package_id") if metadata else None,
             "install_command": None,
-            "source_url": metadata.get("manifest_url") if metadata else None,
-            "source_verification": "WINGET_MANIFEST_REFERENCE_FOUND" if metadata else "NOT_VERIFIED",
-            "license": metadata.get("license", "NOT_VERIFIED") if metadata else "NOT_VERIFIED",
+            "source_url": (metadata.get("manifest_url") or metadata.get("source_url")) if metadata else None,
+            "source_verification": ("WINGET_MANIFEST_REFERENCE_FOUND" if metadata_manager == "winget" else "DISTRO_REPOSITORY_SEARCH_REFERENCE") if metadata else "NOT_VERIFIED",
+            "license": metadata.get("license", "REQUIRES_TARGET_REPOSITORY_REVIEW") if metadata else "NOT_VERIFIED",
             "cost": "NO_PURCHASE_PRICE_DECLARED; RECHECK_BEFORE_INSTALL" if metadata else "NOT_VERIFIED",
-            "privilege": metadata.get("installer_scope", "NOT_VERIFIED") if metadata else "NOT_VERIFIED",
+            "privilege": metadata.get("installer_scope", "PACKAGE_MANAGER_PRIVILEGE_REQUIRED") if metadata else "NOT_VERIFIED",
             "package_notes": metadata.get("notes") if metadata else None,
             "approval_required": True,
             "blockers": [
-                "Candidate manifest and selected installer metadata must be refreshed before use.",
+                "Candidate manifest/repository metadata and selected installer details must be refreshed before use.",
                 "License, cost, privilege and system-change impact require explicit review.",
                 "No install command is emitted and no package-manager process is executed.",
             ],
