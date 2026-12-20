@@ -630,3 +630,13 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Earlier PR-head run 50636221437: Ubuntu Python 3.10/3.12 passed (338 passed, 3 skipped each); Windows Python 3.12 had 338 passed, 2 skipped and 1 failed because the Linux memory-probe fixture monkeypatched `os.sysconf` without allowing the attribute to be absent on Windows. Windows Python 3.10 was canceled when a newer run superseded it.
 - The fixture has been corrected. A new CI run was triggered by subsequent commits; do not claim success until all four Python matrix jobs and package jobs complete.
 - No local pytest execution is claimed (repository container cannot resolve github.com). No real network target, GPU backend, Krita/OpenToonz/Blender install or actual user-machine install has been validated.
+
+
+## 2026-12-21 — Environment Bootstrap PR #64
+
+- PR #64 squash-merged to main: `674c3191856121408130b9f7201be0cc9af3b28b`.
+- Python tests run `50637562145`: all four jobs succeeded (Windows/Linux × Python 3.10/3.12).
+- Package build run `50637562217`: all four jobs succeeded (Windows/Linux × Python 3.10/3.12).
+- Automated coverage includes unified report schema/legacy compatibility, safe read-only probes, bounded network probe behavior with mocks/timeouts, hardware/tool inventory, dependency tier/capability resolution, and install-plan safety/CLI behavior.
+- Environment/install-plan commands are read-only; no packages were installed and no system settings changed.
+- Not validated: real DNS/TCP reachability, real GPU/driver compute, actual DCC/editor launch and export, and local-machine installation. These remain explicit acceptance gaps.
