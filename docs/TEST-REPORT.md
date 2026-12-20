@@ -669,6 +669,6 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 ## 2026-12-21 — V2-1730 supply-chain verification implementation pending CI
 
 - Added offline source-host allowlist and SHA-256 verification with mandatory manifest digest.
-- Added optional Ed25519 verification of the raw SHA-256 digest using a separately supplied trusted public key; the manifest cannot provide its own trust anchor.
+- Added optional Ed25519 verification of the raw SHA-256 digest using a separately supplied trusted public key; the manifest cannot provide its own trust anchor. Unsigned hash match is distinguished from signed publisher provenance.
 - Added CLI and tests for source URL rejection, allowlist mismatch, hash mismatch, symlink rejection, unsigned/required-signature behavior, optional Ed25519 success and CLI exit status.
 - No network/download/install/execute operation was performed. CI and package builds have not yet run for this branch.
