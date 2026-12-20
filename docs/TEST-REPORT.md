@@ -640,3 +640,11 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Automated coverage includes unified report schema/legacy compatibility, safe read-only probes, bounded network probe behavior with mocks/timeouts, hardware/tool inventory, dependency tier/capability resolution, and install-plan safety/CLI behavior.
 - Environment/install-plan commands are read-only; no packages were installed and no system settings changed.
 - Not validated: real DNS/TCP reachability, real GPU/driver compute, actual DCC/editor launch and export, and local-machine installation. These remain explicit acceptance gaps.
+
+
+## 2026-12-21 — Package manager adapters
+
+- PR #65 Windows WinGet candidate catalog passed the complete PR CI matrix: Windows/Linux × Python 3.10/3.12 for Python tests and package builds.
+- PR #66 adds Linux os-release parsing and Debian/Ubuntu apt candidate dry-run coverage. CI is pending; no result is claimed yet.
+- Safety behavior: os-release is parsed as data, never sourced; apt/winget are never executed; install_command remains null; unknown distro/package metadata stays blocked.
+- Real Windows/Linux package installation and smoke tests have not been performed.
