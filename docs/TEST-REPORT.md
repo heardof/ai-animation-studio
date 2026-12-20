@@ -589,3 +589,15 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Local environment detection/install performed: no; this cloud repository operation cannot inspect or install software on the user's PC.
 - Automated tests/CI for this documentation-only change: not run in this update. Do not treat this record as a passing test result.
 - Remaining: implement Environment Bootstrap in code, add safe installer adapters and tests, migrate task/asset/quality/style/voice modules incrementally, then run CI and clean-machine acceptance.
+
+
+## 2026-12-20 — Scene Composition Intelligence documentation update
+
+- Scope: documentation/Skill-only update on `docs/v2.0.0-complete-development-plan`.
+- Updated `SKILL.md` to 1.2.0 with mandatory scene-context analysis, population planning, anti-shortcut constraints, environment-space completeness, multi-angle continuity and scene-composition review.
+- Added V2.0.0 Chapter 28 and tasks V2-1742 through V2-1781 (40 tasks), including data contracts, population density/role planning, environment layout, visual audits, targeted rework and workplace-scene acceptance.
+- Updated V2 release requirements, HANDOVER and ACCEPTANCE to keep the new capability explicitly planned until implementation and sample acceptance.
+- Product code changes: none.
+- Animation/sample output: none.
+- Automated tests/CI: not run; this documentation-only update is not test evidence.
+- Current product status: V1.0.0 baseline; the new Scene Composition Intelligence system is planned, not implemented.
