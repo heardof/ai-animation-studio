@@ -1,6 +1,6 @@
 import json
 
-from studio import bootstrap, environment
+from studio import bootstrap, environment, tools
 from studio.cli import build_parser
 
 
@@ -168,3 +168,31 @@ def test_package_manager_detection_does_not_add_macos_support(monkeypatch):
     result = bootstrap.detect_package_managers()
     assert result["platform"] == "Darwin"
     assert result["available"] == []
+
+
+
+def test_creative_tool_inventory_reuses_adapters_and_probes_ffmpeg_capabilities(monkeypatch):
+    monkeypatch.setattr(tools, "probe_krita", lambda timeout: {
+        "status": "TEST_PASSED", "path": "/krita", "version": "Krita 5", "tested": True})
+    monkeypatch.setattr(tools, "probe_opentoonz", lambda timeout: {
+        "status": "INSTALLED_PROBE_UNSUPPORTED", "path": "/opentoonz",
+        "version": None, "tested": False, "automation": "NOT_IMPLEMENTED"})
+    monkeypatch.setattr(tools.shutil, "which",
+                        lambda name: "/bin/" + name if name in ("blender", "ffmpeg", "ffprobe") else None)
+
+    def fake_run(command, **kwargs):
+        if command[0].endswith("ffmpeg") and "-encoders" in command:
+            output = " V..... libx264 H.264 encoder\\n V..... prores_ks Apple ProRes\\n"
+        else:
+            output = "tool version 1.0\\n"
+        return type("Result", (), {"returncode": 0, "stdout": output, "stderr": ""})()
+
+    monkeypatch.setattr(tools.subprocess, "run", fake_run)
+    result = {item["name"]: item for item in tools.detect_tools(timeout=0.5)}
+    assert result["krita"]["status"] == "TEST_PASSED"
+    assert result["opentoonz"]["automation"] == "NOT_IMPLEMENTED"
+    assert result["blender"]["version"] == "tool version 1.0"
+    assert result["ffmpeg"]["capabilities"]["status"] == "PROBED"
+    assert result["ffmpeg"]["capabilities"]["encoders"]["libx264"] is True
+    assert result["ffmpeg"]["capabilities"]["encoders"]["libx265"] is False
+    assert result["ffprobe"]["status"] == "TEST_PASSED"
