@@ -601,3 +601,14 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Animation/sample output: none.
 - Automated tests/CI: not run; this documentation-only update is not test evidence.
 - Current product status: V1.0.0 baseline; the new Scene Composition Intelligence system is planned, not implemented.
+
+
+## 2026-12-20 — Professional software ecosystem and deep creative direction documentation update
+
+- Scope: documentation/Skill-only update on `docs/v2.0.0-complete-development-plan`.
+- Updated `SKILL.md` to 1.3.0 with a broad V2 tool matrix, advanced per-application Skill Pack requirements, evidence-based L0–L4 levels, cross-app interchange and default DEEP_CREATIVE policy.
+- Added Chapter 29 with tasks V2-1782 through V2-1831 (50 tasks) for Three.js/Babylon.js, Unreal/Unity/Godot, Houdini/Blender/Maya/Cinema 4D, 2D animation, compositing, editing, audio and interoperability.
+- Added Chapter 30 with tasks V2-1832 through V2-1851 (20 tasks) for divergent creative exploration, design bibles, independent critique and anti-shortcut quality gates.
+- Updated HANDOVER, ACCEPTANCE and README to distinguish V2 targets from current V1.0.0 implementation.
+- Product code changes: none. Software installs/connections: none. Animation sample: none.
+- Automated tests/CI: not run; this documentation-only change is not test evidence.
