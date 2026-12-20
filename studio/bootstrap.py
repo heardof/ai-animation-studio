@@ -3,7 +3,10 @@ from __future__ import annotations
 import os
 import platform
 import shutil
+import socket
 import subprocess
+import threading
+import queue
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -69,7 +72,77 @@ def detect_package_managers(timeout=3):
     return {"platform": system, "available": found}
 
 
-def detect_development_runtime(root=None, timeout=3):
+def _resolve_with_timeout(host, timeout):
+    """Resolve DNS with a bounded wait; a stuck resolver thread is daemonized."""
+    result = queue.Queue(maxsize=1)
+
+    def resolve():
+        try:
+            result.put((True, socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)))
+        except OSError:
+            result.put((False, None))
+
+    worker = threading.Thread(target=resolve, name="aianim-dns-probe", daemon=True)
+    worker.start()
+    worker.join(timeout)
+    if worker.is_alive():
+        return "TIMEOUT", None
+    try:
+        ok, addresses = result.get_nowait()
+    except queue.Empty:
+        return "FAILED", None
+    if not ok or not addresses:
+        return "FAILED", None
+    return "RESOLVED", addresses[0][4]
+
+
+def detect_network(targets=None, timeout=1.5):
+    """Optionally test DNS and TCP reachability; sends no application payload."""
+    if not targets:
+        return {"status": "NOT_REQUESTED", "dns_resolution": "NOT_PROBED",
+                "connectivity": "NOT_TESTED", "targets": [],
+                "reason": "Pass explicit host:port targets to enable bounded network probes."}
+    bounded_timeout = max(0.1, min(float(timeout), 5.0))
+    results = []
+    for target in list(targets)[:5]:
+        value = str(target).strip()
+        host, separator, raw_port = value.rpartition(":")
+        try:
+            port = int(raw_port) if separator else 0
+        except ValueError:
+            port = 0
+        if not host or any(ch.isspace() for ch in host) or not 1 <= port <= 65535:
+            results.append({"target": value[:160], "dns_resolution": "INVALID_TARGET",
+                            "connectivity": "NOT_TESTED"})
+            continue
+        dns_status, sockaddr = _resolve_with_timeout(host, bounded_timeout)
+        item = {"target": value[:160], "dns_resolution": dns_status,
+                "connectivity": "NOT_TESTED"}
+        if sockaddr:
+            family = socket.AF_INET6 if len(sockaddr) >= 4 else socket.AF_INET
+            sock = socket.socket(family, socket.SOCK_STREAM)
+            try:
+                sock.settimeout(bounded_timeout)
+                address = (sockaddr[0], port, 0, 0) if family == socket.AF_INET6 else (sockaddr[0], port)
+                sock.connect(address)
+                item["connectivity"] = "REACHABLE"
+            except OSError:
+                item["connectivity"] = "UNREACHABLE"
+            finally:
+                sock.close()
+        elif dns_status == "TIMEOUT":
+            item["connectivity"] = "NOT_TESTED"
+        else:
+            item["connectivity"] = "DNS_FAILED"
+        results.append(item)
+    states = [item["connectivity"] for item in results]
+    overall = "REACHABLE" if "REACHABLE" in states else ("UNREACHABLE" if states and all(x in {"UNREACHABLE", "DNS_FAILED"} for x in states) else "PARTIAL")
+    return {"status": overall, "dns_resolution": "COMPLETED",
+            "connectivity": overall, "timeout_seconds": bounded_timeout,
+            "targets": results, "payload_sent": False}
+
+
+def detect_development_runtime(root=None, timeout=3, network_targets=None, network_timeout=1.5):
     root_path = Path(root or Path.cwd()).expanduser().resolve()
     base_prefix = getattr(sys, "base_prefix", sys.prefix)
     python = {"version": platform.python_version(), "executable": sys.executable,
@@ -85,12 +158,11 @@ def detect_development_runtime(root=None, timeout=3):
                 "used_bytes": usage.used, "free_bytes": usage.free}
     except OSError as exc:
         disk = {"path": str(root_path), "status": "UNAVAILABLE", "error": type(exc).__name__}
-    network = {"dns_resolution": "NOT_PROBED", "connectivity": "NOT_TESTED",
-               "reason": "No network request is made during the read-only bootstrap check."}
+    network = detect_network(network_targets, network_timeout)
     return {"python": python, "git": git, "disk": disk, "network": network}
 
 
-def build_environment_report(root=None, timeout=5):
+def build_environment_report(root=None, timeout=5, network_targets=None, network_timeout=1.5):
     """Compose existing detectors into the versioned, read-only bootstrap contract."""
     environment = detect_environment(timeout)
     tools = detect_tools(timeout)
@@ -106,7 +178,7 @@ def build_environment_report(root=None, timeout=5):
             "shell": detect_shell(min(timeout, 3)),
             "package_managers": detect_package_managers(min(timeout, 3)),
         },
-        "runtime": detect_development_runtime(root_path, min(timeout, 3)),
+        "runtime": detect_development_runtime(root_path, min(timeout, 3), network_targets, network_timeout),
         "hardware": {
             "cpu_count": environment.get("cpu_count"),
             "memory": environment.get("memory", {}),
