@@ -991,3 +991,8 @@ V2-1729 is implemented on a development branch but is not accepted until all app
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass; real signature verification is tested where the approved cryptography runtime exists.
 
 V2-1730 implementation is pending automated and runtime validation.
+
+
+- [ ] Optional `signatures` extra installs `cryptography` only when explicitly selected; default package install remains dependency-light.
+- [ ] `venv-setup --with-signatures` selects only the declared extra inside the project-local `.venv`, without modifying system Python.
+- [ ] CI runs real Ed25519 valid-signature and canonical-metadata-tampering tests on Windows/Linux × Python 3.10/3.12.
