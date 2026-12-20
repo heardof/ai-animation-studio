@@ -1542,3 +1542,13 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Additional negative coverage ensures pip is not run if venv creation did not produce an interpreter. AI video generation remains explicitly prohibited.
 - V2-1729 remains unchecked pending Windows/Linux × Python 3.10/3.12 CI, package build, and real clean-directory venv/install/CLI smoke tests.
 - Next: open PR for V2-1729 after reviewing branch diff, wait for complete CI, fix failures, merge only on green checks; then implement V2-1730 source/hash/signature verification.
+
+
+## 2026-12-21 — V2-1730 supply-chain verification implementation (pending CI)
+
+- PR #67 merged to main with merge commit `a9a9a7120e1dc5942199d03a8239444909d03897`; project-local Python venv isolation code and CLI are now in main.
+- Added `studio/supply_chain.py`, `tests/test_supply_chain.py` and `aianim verify-artifact`.
+- Verifier is offline-only: it never downloads, installs or executes an artifact. The manifest's HTTPS source hostname must match a caller-supplied exact allowlist; SHA-256 is mandatory and compared against the local artifact.
+- Optional Ed25519 signature covers canonical JSON provenance metadata (name, version, source URL and SHA-256), using a separately trusted public key not supplied by the manifest.
+- Unsigned hash matches are explicitly not reported as authenticated publisher provenance; source URL query tokens are redacted in output.
+- No external artifact was downloaded or installed. V2-1730 remains unchecked pending Windows/Linux × Python 3.10/3.12 CI, package builds and signature runtime validation.
