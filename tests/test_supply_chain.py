@@ -24,7 +24,9 @@ def test_hash_verification_is_offline_and_does_not_install(tmp_path):
         artifact, _manifest(artifact), ["downloads.example.org"]
     )
     assert result["status"] == "HASH_VERIFIED_UNSIGNED"
-    assert result["source_verified"] is True
+    assert result["source_host_allowed"] is True
+    assert result["source_verified"] is False
+    assert result["publisher_signature_verified"] is False
     assert result["hash_verified"] is True
     assert result["network_accessed"] is False
     assert result["installation_performed"] is False
@@ -134,6 +136,8 @@ def test_ed25519_signature_verifies_when_crypto_runtime_is_available(tmp_path):
     )
     assert result["status"] == "VERIFIED"
     assert result["signature_status"] == "VERIFIED"
+    assert result["source_verified"] is True
+    assert result["publisher_signature_verified"] is True
 
 
 def test_cli_verification_parser_requires_explicit_source_trust():
