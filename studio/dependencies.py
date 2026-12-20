@@ -39,9 +39,10 @@ def build_dependency_report(tools, python_available=True, pillow_available=None)
     """Resolve capability dependencies without installing or changing the host."""
     if pillow_available is None:
         pillow_available = find_spec("PIL") is not None
-    available = {item.get("name"): item.get("status") in {"TEST_PASSED", "INSTALLED", "LAUNCHABLE",
-                 "LAUNCHABLE_VERSION_UNREPORTED", "INSTALLED_PROBE_UNSUPPORTED"}
-                 for item in tools}
+    available = {
+        item.get("name"): item.get("status") not in {"NOT_FOUND", "ERROR", "PROBE_FAILED"}
+        for item in tools
+    }
     available["python"] = bool(python_available)
     available["pillow"] = bool(pillow_available)
     inventory = []
