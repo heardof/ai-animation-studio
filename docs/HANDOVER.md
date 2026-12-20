@@ -1552,3 +1552,8 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Optional Ed25519 signature covers canonical JSON provenance metadata (name, version, source URL and SHA-256), using a separately trusted public key not supplied by the manifest.
 - Unsigned hash matches are explicitly not reported as authenticated publisher provenance; source URL query tokens are redacted in output.
 - No external artifact was downloaded or installed. V2-1730 remains unchecked pending Windows/Linux × Python 3.10/3.12 CI, package builds and signature runtime validation.
+
+
+- Added optional `signatures` dependency extra (`cryptography>=41`) for Ed25519 verification; it is not part of the default install.
+- Extended project-local `venv-setup --with-signatures` so users can explicitly install signature verification support into the project `.venv` without modifying global Python.
+- CI test matrix now installs the optional signature extra so real Ed25519 verification and metadata-tampering tests execute instead of being skipped.
