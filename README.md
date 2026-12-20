@@ -896,4 +896,5 @@ aianim environment-check
 aianim install-plan                 # read-only dry-run; no installation
 aianim --root ./my-project venv-setup # inspect project-local .venv plan
 aianim --root ./my-project venv-setup --apply # explicit project-local setup
+aianim verify-artifact tool.zip provenance.json --trusted-source-host downloads.example.org # offline source/hash verification
 ```
