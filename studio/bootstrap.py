@@ -53,6 +53,35 @@ def detect_shell(timeout=3):
     return {"detected": bool(results), "active_shell": os.environ.get("SHELL") or os.environ.get("COMSPEC"), "available": results}
 
 
+def detect_linux_distribution(os_release_path="/etc/os-release"):
+    """Read Linux distribution metadata without executing or sourcing the file."""
+    if platform.system() != "Linux":
+        return None
+    values = {}
+    try:
+        with open(os_release_path, "r", encoding="utf-8") as stream:
+            for line in stream:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                if key not in {"ID", "ID_LIKE", "VERSION_ID", "PRETTY_NAME"}:
+                    continue
+                value = value.strip().strip('"').strip("'")
+                values[key.lower()] = value[:200]
+    except OSError:
+        return {"status": "UNAVAILABLE", "id": None, "id_like": [], "version_id": None, "pretty_name": None}
+    distro_id = values.get("id", "").lower()
+    id_like = values.get("id_like", "").lower().split()
+    return {
+        "status": "AVAILABLE" if distro_id else "PARTIAL",
+        "id": distro_id or None,
+        "id_like": id_like,
+        "version_id": values.get("version_id"),
+        "pretty_name": values.get("pretty_name"),
+    }
+
+
 def detect_package_managers(timeout=3):
     system = platform.system()
     candidates = {
@@ -177,6 +206,7 @@ def build_environment_report(root=None, timeout=5, network_targets=None, network
             "release": environment.get("release"), "architecture": environment.get("machine"),
             "shell": detect_shell(min(timeout, 3)),
             "package_managers": detect_package_managers(min(timeout, 3)),
+            "linux_distribution": detect_linux_distribution(),
         },
         "runtime": detect_development_runtime(root_path, min(timeout, 3), network_targets, network_timeout),
         "hardware": {
