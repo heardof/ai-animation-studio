@@ -57,6 +57,7 @@ def build_parser():
     vs=sub.add_parser("venv-setup",help="Plan project-local Python dependency isolation; requires --apply to make changes")
     vs.add_argument("--apply",action="store_true",help="Create/reuse .venv and install the project into it")
     vs.add_argument("--with-images",action="store_true",help="Also install the declared optional images extra")
+    vs.add_argument("--with-signatures",action="store_true",help="Also install the declared optional cryptography/signature-verification extra")
     vs.add_argument("--timeout",type=float,default=300,help="Maximum timeout per setup command (seconds, capped at 300)")
     va=sub.add_parser("verify-artifact",help="Verify a local artifact against a trusted source allowlist and SHA-256 manifest; performs no download or install")
     va.add_argument("artifact",help="Local artifact file to verify")
@@ -310,7 +311,7 @@ def main(argv=None):
         return 0
     if cmd == "venv-setup":
         result = apply_venv_setup(
-            Path(args.root), with_images=args.with_images, apply=args.apply, timeout=args.timeout
+            Path(args.root), with_images=args.with_images, with_signatures=args.with_signatures, apply=args.apply, timeout=args.timeout
         )
         dump(result)
         return 1 if result.get("status") == "FAILED" else 0
