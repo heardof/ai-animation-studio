@@ -984,7 +984,7 @@ V2-1729 is implemented on a development branch but is not accepted until all app
 - [ ] Require a manifest with artifact name/version, HTTPS source URL and 64-character SHA-256.
 - [ ] Verify source hostname against an explicit out-of-band allowlist; reject HTTP, embedded credentials, non-default ports and URL fragments.
 - [ ] Reject symlink/non-regular artifact paths and fail closed on missing/invalid/mismatched hashes.
-- [ ] Support optional Ed25519 verification over the raw SHA-256 digest using a separately trusted raw public key; never trust a public key embedded in the manifest.
+- [ ] Support optional Ed25519 verification over canonical JSON provenance metadata (name, version, source URL and SHA-256) using a separately trusted raw public key; never trust a public key embedded in the manifest.
 - [ ] When signature is absent, report explicitly unsigned hash verification without claiming source authenticity; only a valid signature under the separately trusted key may set publisher/source provenance verified. When signature is required, missing/invalid/unavailable verification must fail.
 - [ ] CLI `aianim verify-artifact` reads local manifest/key files, returns nonzero on failure, and performs no network access, download, install or artifact execution.
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass; real signature verification is tested where the approved cryptography runtime exists.
