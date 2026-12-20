@@ -866,3 +866,23 @@ This section records the approved target architecture. It is not a claim of prod
 - [ ] End-to-end sample proves the consolidated systems support a real 2D animation workflow.
 
 **Current status:** all items above are planned. No Environment Bootstrap product code, automatic local installation, unified task engine migration or consolidated data model is claimed complete.
+
+
+## V2.0.0 场景真实度与环境构成验收 — planned, not implemented
+
+本节是新增目标验收标准，不代表当前 V1.0.0 或 V2.0.0 已具备这些能力。
+
+- [ ] SceneContextSpec 能根据地点、时段、场景活动、空间容量、剧情和镜头景别建立上下文。
+- [ ] PopulationPlan 能区分主角、配角/功能角色、背景人物、路人和群体，并给出可解释的人口密度等级及镜头级建议区间。
+- [ ] 群体场景不会无解释地退化成男女主加一个路人；男女主不会被简单复制成背景人群。
+- [ ] 背景人物具有合理的外观/服装/位置/行为差异；重复人物和克隆式排列能够被发现并进入人工审核。
+- [ ] EnvironmentLayout 能表达空间边界、入口/出口、动线、前景/中景/背景/远景及左右/相邻空间。
+- [ ] 建立镜头能清楚交代人物所在环境；画面可见区域不会只剩一张孤立背景图或不合理空白边缘。
+- [ ] 同一地点切换机位后，建筑、家具、门窗、道具和人物动线保持合理连续。
+- [ ] 质量问题能定位至 Scene/Shot/Frame，并创建人物规模、背景活动或环境布局的局部返工任务。
+- [ ] 工作日早晨上班题材样片覆盖公司入口/门禁、大堂/电梯厅与办公区，呈现与各地点和时段相符的人群活动。
+- [ ] 单人办公室/深夜无人等明确低人口密度场景作为负向对照，不被系统机械填充人群。
+- [ ] 样片包含 PopulationPlan、EnvironmentLayout、分镜、实际画面、审查证据和局部返工记录。
+- [ ] 真实图像/逐帧/DCC 样片与专家/人工评审通过后，方可将相关任务标记完成。
+
+**验收重点：** 不按“人数越多越好”评分，而按场景逻辑、人口合理性、人物差异、空间完整性、镜头目的和跨镜头连续性综合验收。
