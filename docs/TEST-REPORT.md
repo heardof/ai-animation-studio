@@ -612,3 +612,12 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Updated HANDOVER, ACCEPTANCE and README to distinguish V2 targets from current V1.0.0 implementation.
 - Product code changes: none. Software installs/connections: none. Animation sample: none.
 - Automated tests/CI: not run; this documentation-only change is not test evidence.
+
+
+## 2026-12-20 — Online Asset Intelligence documentation update
+
+- Scope: documentation/Skill-only update on `docs/v2.0.0-complete-development-plan`.
+- Updated `SKILL.md` to 1.4.0 with mandatory multi-source online asset discovery, asset states, per-item licensing, download approvals, quarantine/security validation, software import and provenance.
+- Added Chapter 31 and tasks V2-1852 through V2-1891 (40 tasks), covering Poly Haven, ambientCG, Sketchfab, Openverse, Freesound, Adobe Stock and later provider candidates.
+- Added restrictions for CC license variants, paid assets, credentials, login/paywall/DRM bypass and untrusted asset packages.
+- Product code changes: none. Online assets downloaded/imported: none. Automated tests/CI: not run; this is not test evidence.
