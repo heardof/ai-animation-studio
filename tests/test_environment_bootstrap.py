@@ -127,7 +127,7 @@ def test_hardware_inventory_reports_ram_gpu_vram_driver_and_backends(monkeypatch
     monkeypatch.setattr(environment.platform, "system", lambda: "Linux")
     monkeypatch.setattr(environment.os, "sysconf", lambda key: 100 if key == "SC_PHYS_PAGES" else 4096)
     monkeypatch.setattr("builtins.open", lambda *args, **kwargs: io.StringIO(
-        "MemTotal: 400 kB\\nMemAvailable: 200 kB\\n"))
+        "MemTotal: 400 kB\nMemAvailable: 200 kB\n"))
     monkeypatch.setattr(environment.shutil, "which",
                         lambda name: "/usr/bin/nvidia-smi" if name == "nvidia-smi" else None)
 
@@ -135,7 +135,7 @@ def test_hardware_inventory_reports_ram_gpu_vram_driver_and_backends(monkeypatch
         assert "memory.total,driver_version" in command[1]
         class Result:
             returncode = 0
-            stdout = "NVIDIA Test GPU, 8192, 555.42\\n"
+            stdout = "NVIDIA Test GPU, 8192, 555.42\n"
             stderr = ""
         return Result()
 
@@ -183,9 +183,9 @@ def test_creative_tool_inventory_reuses_adapters_and_probes_ffmpeg_capabilities(
 
     def fake_run(command, **kwargs):
         if command[0].endswith("ffmpeg") and "-encoders" in command:
-            output = " V..... libx264 H.264 encoder\\n V..... prores_ks Apple ProRes\\n"
+            output = " V..... libx264 H.264 encoder\n V..... prores_ks Apple ProRes\n"
         else:
-            output = "tool version 1.0\\n"
+            output = "tool version 1.0\n"
         return type("Result", (), {"returncode": 0, "stdout": output, "stderr": ""})()
 
     monkeypatch.setattr(tools.subprocess, "run", fake_run)
