@@ -284,3 +284,84 @@ def test_install_plan_cli_is_registered_and_read_only():
     assert args.include_optional is True
     args = build_parser().parse_args(["install-plan", "--required-only"])
     assert args.required_only is True
+
+
+
+def test_linux_distribution_detection_reads_os_release_without_execution(tmp_path, monkeypatch):
+    from studio import bootstrap
+
+    release = tmp_path / "os-release"
+    release.write_text(
+        'NAME="Ubuntu"\\nID=ubuntu\\nID_LIKE="debian"\\nVERSION_ID="24.04"\\n'
+        'PRETTY_NAME="Ubuntu 24.04 LTS"\\nEVIL=$(touch /tmp/aianim-should-not-run)\\n',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(bootstrap.platform, "system", lambda: "Linux")
+    result = bootstrap.detect_linux_distribution(str(release))
+    assert result == {
+        "status": "AVAILABLE",
+        "id": "ubuntu",
+        "id_like": ["debian"],
+        "version_id": "24.04",
+        "pretty_name": "Ubuntu 24.04 LTS",
+    }
+
+
+def test_linux_distribution_detection_is_not_applicable_outside_linux(monkeypatch):
+    from studio import bootstrap
+
+    monkeypatch.setattr(bootstrap.platform, "system", lambda: "Windows")
+    assert bootstrap.detect_linux_distribution() is None
+
+
+def test_install_plan_uses_apt_candidates_only_for_debian_family():
+    from studio.install_plan import build_install_plan
+
+    report = {
+        "host": {
+            "system": "Linux",
+            "linux_distribution": {
+                "id": "ubuntu", "id_like": ["debian"],
+            },
+            "package_managers": {"available": [{"name": "apt"}]},
+        },
+        "dependencies": {"inventory": [
+            {"id": "ffmpeg", "tier": "required", "kind": "external_tool", "available": False},
+            {"id": "ffprobe", "tier": "required", "kind": "external_tool", "available": False},
+            {"id": "krita", "tier": "recommended", "kind": "external_tool", "available": False},
+            {"id": "blender", "tier": "recommended", "kind": "external_tool", "available": False},
+            {"id": "opentoonz", "tier": "recommended", "kind": "external_tool", "available": False},
+        ]},
+    }
+    plan = build_install_plan(report)
+    items = {item["dependency_id"]: item for item in plan["items"]}
+    assert items["ffmpeg"]["package_manager"] == "apt"
+    assert items["ffmpeg"]["package_id"] == "ffmpeg"
+    assert items["ffprobe"]["package_id"] == "ffmpeg"
+    assert items["krita"]["package_id"] == "krita"
+    assert items["blender"]["package_id"] == "blender"
+    assert items["opentoonz"]["package_id"] is None
+    assert items["opentoonz"]["status"] == "PACKAGE_METADATA_REQUIRED"
+    assert all(item["install_command"] is None for item in items.values())
+    assert all(item["approval_required"] for item in items.values())
+    assert plan["installation_performed"] is False
+    assert plan["summary"]["ready_to_install"] == 0
+
+
+def test_install_plan_does_not_apply_apt_catalog_to_fedora():
+    from studio.install_plan import build_install_plan
+
+    report = {
+        "host": {
+            "system": "Linux",
+            "linux_distribution": {"id": "fedora", "id_like": []},
+            "package_managers": {"available": [{"name": "dnf"}]},
+        },
+        "dependencies": {"inventory": [
+            {"id": "ffmpeg", "tier": "required", "kind": "external_tool", "available": False},
+        ]},
+    }
+    item = build_install_plan(report)["items"][0]
+    assert item["package_id"] is None
+    assert item["status"] == "PACKAGE_METADATA_REQUIRED"
+    assert item["install_command"] is None
