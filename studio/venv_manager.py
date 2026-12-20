@@ -73,7 +73,7 @@ def build_venv_plan(root=".", with_images=False, with_signatures=False):
     }
 
 
-def apply_venv_setup(root=".", with_images=False, with_signatures=False, apply=False, timeout=COMMAND_TIMEOUT_SECONDS):
+def apply_venv_setup(root=".", with_images=False, apply=False, timeout=COMMAND_TIMEOUT_SECONDS, with_signatures=False):
     """Apply a planned local setup only when the caller explicitly opts in."""
     plan = build_venv_plan(root, with_images=with_images, with_signatures=with_signatures)
     if not apply:
