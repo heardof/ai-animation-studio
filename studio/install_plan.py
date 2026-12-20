@@ -133,7 +133,7 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
         },
         "safety_notes": [
             "Dry-run only: no subprocess, installer, network or filesystem mutation is performed.",
-            "No package IDs or install commands are guessed.",
+            "Only package IDs with a reviewed manifest reference are listed; unknown IDs and all install commands remain blocked.",
             "Administrator access, commercial licenses, payment, accounts, drivers, large models and system configuration require separate explicit approval.",
             "Only Windows and Linux are supported targets; other platforms receive an unsupported result.",
             "AI video-generation software and services are prohibited and are never dependency candidates.",
