@@ -672,3 +672,11 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added optional Ed25519 verification over canonical JSON provenance metadata (name, version, source URL and SHA-256) using a separately supplied trusted public key; the manifest cannot provide its own trust anchor. Unsigned hash match is distinguished from signed publisher provenance.
 - Added CLI and tests for source URL rejection, allowlist mismatch, hash mismatch, symlink rejection, unsigned/required-signature behavior, optional Ed25519 success and CLI exit status.
 - No network/download/install/execute operation was performed. CI and package builds have not yet run for this branch.
+
+
+## 2026-12-21 — V2-1731 approval gates implementation pending CI
+
+- Added a seven-category per-item approval matrix to dependency install plans.
+- Added fingerprint-bound decision validation with required approver/reason/time, explicit N/A justification, stale-plan rejection, duplicate/unknown gate rejection and rejection handling.
+- Added `aianim approval-check`; a complete local review record remains `REVIEW_COMPLETE_NOT_AUTHORIZED` because identity is not authenticated and no install is permitted.
+- Tests and package build CI have not yet run on this branch. No installation or system changes were performed.
