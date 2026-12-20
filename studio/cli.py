@@ -47,6 +47,11 @@ def build_parser():
                     help="Optional host:port to probe using DNS and a TCP handshake only (repeatable, max 5)")
     ec.add_argument("--network-timeout",type=float,default=1.5,
                     help="Per DNS/TCP probe timeout in seconds (capped at 5)")
+    ip=sub.add_parser("install-plan",help="Build a read-only dependency installation dry-run plan")
+    ip.add_argument("--include-optional",action="store_true",
+                    help="Include optional dependencies in the dry-run plan")
+    ip.add_argument("--required-only",action="store_true",
+                    help="Exclude recommended and optional dependencies")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
     op=sub.add_parser("opentoonz-check",help="Detect OpenToonz and perform a non-destructive version probe")
     op.add_argument("--executable",default=None)
@@ -282,6 +287,14 @@ def main(argv=None):
         dump(restore_backup(args.archive_path,args.destination)); return 0
     if cmd == "environment-check":
         dump(build_environment_report(Path(args.root), network_targets=args.network_target, network_timeout=args.network_timeout))
+        return 0
+    if cmd == "install-plan":
+        report = build_environment_report(Path(args.root))
+        dump(build_install_plan(
+            report,
+            include_recommended=not args.required_only,
+            include_optional=args.include_optional and not args.required_only,
+        ))
         return 0
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
