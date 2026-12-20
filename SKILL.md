@@ -655,3 +655,8 @@ AI 总导演和素材研究 Agent 必须主动寻找网络上的可合法使用�
 
 ### 26.8 检索交付报告
 每次任务至少保存检索需求/关键词、查询过的 Provider/日期、候选对照板、来源/作者/许可/署名/费用、兼容性和质量检查、推荐/拒绝理由、下载/导入审批、Hash、转换记录、Asset Library ID 和最终授权清单。不得声称“全网搜索”或“已下载/导入”，除非实际完成相应操作。
+
+
+## Project-local Python dependency isolation (V2-1729)
+
+Use `aianim --root PROJECT venv-setup` for a read-only plan. Only use `--apply` after the user explicitly authorizes creating/reusing the project's `.venv` and installing the project into it. Add `--with-images` only when the declared optional images extra is required. Never install into the system interpreter or invoke a system package manager from this workflow. Do not bypass the separate source/hash/signature checks or approval gates. AI video generation remains prohibited.
