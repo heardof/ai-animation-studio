@@ -1,3 +1,30 @@
+# 当前权威状态摘要（2026-12-20 专业软件生态与深度创作要求）
+
+> 本摘要优先于下方历史记录。本次只更新 Skill/规划/验收文档，不代表新增软件已安装或集成。
+
+## 用户新增要求
+- 制作软件不应局限于 Blender、Krita、OpenToonz、FFmpeg；用户明确提出 Three.js 等实时/程序化 3D 技术也应加入。
+- 每款纳入生产路线的软件都要有专属高级技能，而不是只会启动软件、调用默认模板或完成最基础操作。
+- AI 默认采用深度创作方式：深入探索故事、世界观、人物阵容、场景、视觉母题、镜头、声音和制作技术，不因“容易完成”而选择最简单方案。
+
+## V2.0.0 新增规划
+- 新增第二十九章：专业制作软件生态与高级工具技能体系。
+- 扩展候选工具：Three.js、Babylon.js、Unreal Engine、Unity、Godot、Houdini、Blender、Maya、Cinema 4D、Toon Boom Harmony、Moho、TVPaint、OpenToonz、Krita、Clip Studio Paint、DaVinci Resolve/Fusion、Nuke、Natron、After Effects、Cavalry、Kdenlive、REAPER、Ardour、Audacity、FFmpeg 等。
+- 每款启用软件必须具备版本化 ToolSkillManifest、官方文档/API、进阶制作配方、脚本/自动化能力、基准工程和 L0–L4 证据化技能等级；L3/L4 必须有真实工程与渲染/集成测试。
+- 新增跨软件交换标准与工具路由，覆盖 OpenUSD、glTF/GLB、FBX、Alembic、OpenEXR、OpenColorIO/ACES、OpenTimelineIO 等，实际兼容性必须逐版本验证。
+- 新增第三十章：Deep Creative Direction，默认 DEEP_CREATIVE，要求 3–5 个实质不同的创意方向、Story/World/Character/Scene/Visual/Cinematic/Sound Bible、独立评审和反仓促交付门禁。
+- 新增任务 V2-1782 至 V2-1851，共 70 项（工具生态 50 项、深度创作 20 项）。
+- 继续禁止 AI 视频生成模型。Three.js/Babylon.js/游戏引擎的受控逐帧渲染属于传统图形/动画生产，不是 AI 视频生成。
+
+## 当前实施状态
+- V2.0.0 仍是规划，候选软件不代表已安装、已适配、已达到高级技能。
+- V1.0.0 的现有真实边界未改变；仅现有 Krita/OpenToonz/Blender/FFmpeg 等部分能力有仓库适配，且实际自动化边界见 README/HANDOVER。
+- 本轮未安装软件、未改产品代码、未制作样片、未运行产品测试或 CI。
+- 后续应先建立 ToolCapabilityCatalog/ToolSkillManifest 和可验证的 Three.js 逐帧基准，再逐条扩展其他工具；深度创作门禁与工具选择应同步进入创作流程。
+- 分支：`docs/v2.0.0-complete-development-plan`；尚未合并 main。
+
+---
+
 # 当前权威状态摘要（2026-12-20 场景真实度与环境构成优化）
 
 > 本摘要优先于下方历史记录。此次只更新 V2.0.0 规划和 Skill 规范；不代表产品代码已实现。
@@ -1430,3 +1457,10 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - 在 `docs/V2.0.0-DEVELOPMENT.md` 新增第二十八章与 V2-1742 至 V2-1781，共 40 项开发/验收任务。
 - 在总体能力和最终发布门槛中加入人口计划、环境空间完整性及真实样片要求。
 - 本轮未修改产品代码，未生成样片，未运行自动化测试/CI；所有新能力保持 PLANNED。
+
+
+## 2026-12-20 — Professional software ecosystem and deep creative direction
+- Updated `SKILL.md` to 1.3.0 with a V2 software ecosystem matrix, per-application advanced Skill Pack requirements, L0–L4 evidence levels, interoperability standards and default DEEP_CREATIVE policy.
+- Added Chapter 29 and tasks V2-1782 through V2-1831 for Web 3D, real-time engines, DCC, 2D animation, compositing, editing, audio and cross-app pipeline.
+- Added Chapter 30 and tasks V2-1832 through V2-1851 for deep concept exploration, design bibles, anti-shortcut controls, independent review and quality gates.
+- No additional software was installed or connected. No product code, sample animation or automated test was produced in this documentation-only update.
