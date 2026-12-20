@@ -1520,3 +1520,12 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - V2-1721 remains PARTIAL pending a real bounded DNS/TCP probe. V2-1722 remains PARTIAL / NEEDS_REAL_WORLD_TEST pending real GPU/driver/backend validation. V2-1723 remains PARTIAL / NEEDS_REAL_WORLD_TEST pending real Krita/OpenToonz/Blender/FFmpeg execution and export checks.
 - Install-plan is dry-run only: no software was installed and no host configuration was changed. Unknown package metadata remains blocked; AI video generation remains prohibited; Windows/Linux only.
 - Next implementation task: V2-1726, Windows official package-manager metadata/adaptation. Installation must remain opt-in and must not run against a user machine without explicit authorization.
+
+
+## 2026-12-21 — Package manager adapters in progress
+
+- PR #65 merged: `8a4f7bad0d8afc3f31c7a98684caabe117818767`. PR-head Python tests and package builds passed all four Windows/Linux × Python 3.10/3.12 jobs.
+- Windows WinGet catalog now provides review-only candidates for FFmpeg/ffprobe, Krita and Blender. No install command is emitted; V2-1726 remains PARTIAL pending target-machine metadata/license/scope verification and actual approved install + smoke test.
+- PR #66: Linux distro and Debian/Ubuntu apt dry-run candidate adaptation. It safely parses os-release without shell execution; Debian-family package candidates are review-only. Fedora/other distro package IDs and OpenToonz remain blocked pending source verification.
+- PR #66 CI and real distro/package installation checks are not yet complete. No installation or host mutation has been performed.
+- Next: finish PR #66 test matrix, then implement V2-1729 project-local Python dependency isolation without running installs on the user's host; follow with V2-1730 provenance/hash checks and V2-1731 explicit approval gates.
