@@ -40,6 +40,7 @@ def build_venv_plan(root=".", with_images=False):
         "schema_version": "1.0",
         "plan_type": "project_python_venv_setup",
         "status": "READY_TO_APPLY",
+        "ai_video_generation": "PROHIBITED",
         "project_root": str(project_root),
         "environment_path": str(target),
         "environment_exists": exists,
@@ -61,6 +62,7 @@ def build_venv_plan(root=".", with_images=False):
             "The optional images extra is installed only when --with-images is selected.",
             "An existing valid .venv is reused; an unrelated or symlinked .venv path is rejected.",
             "Package source/hash/signature verification is handled by the separate supply-chain task.",
+            "No AI video-generation model, service or dependency is installed or enabled by this workflow.",
         ],
     }
 
