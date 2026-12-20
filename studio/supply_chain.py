@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import binascii
 import hmac
+import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -40,7 +41,7 @@ def _manifest_digest(manifest):
     return digest.lower()
 
 
-def _verify_ed25519(signature_info, trusted_public_key, digest_hex):
+def _verify_ed25519(signature_info, trusted_public_key, signed_payload):
     if not isinstance(signature_info, dict):
         raise ValueError("Manifest signature must be an object")
     if signature_info.get("algorithm") != "ed25519":
@@ -62,7 +63,7 @@ def _verify_ed25519(signature_info, trusted_public_key, digest_hex):
         return "UNAVAILABLE"
     try:
         Ed25519PublicKey.from_public_bytes(trusted_public_key).verify(
-            signature, bytes.fromhex(digest_hex)
+            signature, signed_payload
         )
     except Exception:
         return "INVALID"
@@ -78,8 +79,9 @@ def verify_artifact(
 ):
     """Verify a local artifact against an externally trusted manifest.
 
-    The signature, when present, covers the raw 32-byte SHA-256 digest. The
-    Ed25519 public key is deliberately not read from the manifest.
+    The signature, when present, covers canonical JSON metadata including the
+    artifact name, version, source URL and SHA-256 digest. The Ed25519 public
+    key is deliberately not read from the manifest.
     """
     report = {
         "schema_version": "1.0",
@@ -142,7 +144,13 @@ def verify_artifact(
             report["status"] = "HASH_VERIFIED_UNSIGNED"
             report["warning"] = "Hash matches the supplied manifest; publisher/source authenticity is not established without a trusted signature."
             return report
-        signature_status = _verify_ed25519(signature_info, trusted_public_key, actual)
+        signed_payload = json.dumps({
+            "name": name,
+            "version": version,
+            "source_url": manifest["source_url"],
+            "sha256": expected,
+        }, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        signature_status = _verify_ed25519(signature_info, trusted_public_key, signed_payload)
         report["signature_status"] = signature_status
         if signature_status == "UNAVAILABLE":
             raise ValueError("Ed25519 verification is unavailable; install/use the approved cryptography runtime before trusting signatures")
