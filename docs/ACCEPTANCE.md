@@ -940,3 +940,16 @@ This section records the approved target architecture. It is not a claim of prod
 - [ ] 素材检索和导入全流程不接入或调用 AI 视频生成模型。
 
 **验收边界：** 公开可访问、可搜索或标注 free 均不自动代表可商用/可修改/可再分发，必须逐项核验原始来源许可。
+
+
+## V2.0.0 Environment Bootstrap — PR #64 CI evidence (2026-12-21)
+
+- [x] Versioned unified environment report, compatibility fields, read-only `environment-check` CLI and Skill bootstrap instructions.
+- [x] Windows/Linux OS, architecture, shell and package-manager discovery.
+- [x] Required/recommended/optional dependency inventory and capability resolution.
+- [x] Read-only cross-platform installation dry-run with approval, license, cost, privilege and source-verification blockers; no install command is executed.
+- [ ] Real DNS/TCP probe against an explicitly approved target (unit/mocked tests are not real-network acceptance).
+- [ ] Real GPU/driver/compute-backend validation on representative hardware.
+- [ ] Real Krita/OpenToonz/Blender/FFmpeg/ffprobe launch, script and export validation.
+
+PR #64 merged as `674c3191856121408130b9f7201be0cc9af3b28b`. PR-head Python test run `50637562145` passed all four Windows/Linux × Python 3.10/3.12 jobs. Package build run `50637562217` passed all four Windows/Linux × Python 3.10/3.12 jobs. These CI results validate automated contracts only, not real external software/hardware/network operation.
