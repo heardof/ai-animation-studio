@@ -894,4 +894,6 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 ```bash
 aianim environment-check
 aianim install-plan                 # read-only dry-run; no installation
+aianim --root ./my-project venv-setup # inspect project-local .venv plan
+aianim --root ./my-project venv-setup --apply # explicit project-local setup
 ```
