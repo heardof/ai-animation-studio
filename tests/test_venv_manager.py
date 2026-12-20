@@ -22,8 +22,12 @@ def test_venv_setup_defaults_to_read_only_plan(tmp_path, monkeypatch):
 def test_venv_plan_selects_only_declared_optional_extra(tmp_path):
     base = venv_manager.build_venv_plan(tmp_path)
     images = venv_manager.build_venv_plan(tmp_path, with_images=True)
+    signatures = venv_manager.build_venv_plan(tmp_path, with_signatures=True)
+    both = venv_manager.build_venv_plan(tmp_path, with_images=True, with_signatures=True)
     assert base["install_target"] == "."
     assert images["install_target"] == ".[images]"
+    assert signatures["install_target"] == ".[signatures]"
+    assert both["install_target"] == ".[images,signatures]"
     assert "Pillow" not in str(base["commands"])
 
 
@@ -134,6 +138,7 @@ def test_venv_setup_cli_defaults_to_dry_run_and_requires_apply_flag():
     ])
     assert args.apply is True
     assert args.with_images is True
+    assert args.with_signatures is True
     assert args.timeout == 60
 
 
