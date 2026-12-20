@@ -1553,3 +1553,14 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Added `aianim verify-artifact` CLI, explicit source-host allowlist, optional separately trusted key file, and nonzero exit on verification failure.
 - V2-1730 remains unchecked pending CI, package build, signature runtime validation, and tests. No external artifact was downloaded or installed.
 - Parent dependency: PR #67 V2-1729 must pass CI and merge first; use a merge commit to preserve this stacked branch ancestry, then retarget/open the V2-1730 PR against main.
+
+
+## 2026-12-21 — V2-1731 per-item installation approval gates (pending CI)
+
+- Started `v2/install-approval-gates` from the V2-1730 stacked PR head.
+- Added `studio/approval_gates.py` and `tests/test_approval_gates.py`; integrated the matrix into every selected dependency item emitted by `studio/install_plan.py`.
+- Each item requires explicit review for seven categories: administrator privilege, commercial license, payment, account/login, driver changes, large-model downloads and system configuration. No category is auto-approved or silently marked not applicable.
+- Decisions are bound to a SHA-256 fingerprint of package ID/version/source/license/cost/privilege/status. Every decision requires gate ID, decision, approver identifier, reason and timezone-aware ISO-8601 timestamp. Stale fingerprints, duplicates, unknown gates, missing fields and rejection block review completion.
+- Added `aianim approval-check ITEM.json APPROVAL.json`. A complete record is reported as `REVIEW_COMPLETE_NOT_AUTHORIZED`; local records do not authenticate identity and never grant installation permission. External trusted approval/identity integration remains required.
+- V2-1731 remains unchecked pending full Windows/Linux × Python 3.10/3.12 CI and package build validation. No installer or host configuration is executed.
+- Dependency chain: merge PR #67 and PR #68 with merge commits to preserve branch ancestry, then retarget this stacked PR to main.
