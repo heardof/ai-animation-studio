@@ -1510,3 +1510,13 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - 本次 dry-run 规划新增测试覆盖 Windows 包管理器候选、缺失依赖分级、未知元数据阻断、macOS unsupported、optional selection 和 CLI parser。
 - 尚未声明完成：V2-1719/1720/1721/1722/1723/1724/1725 仍需最新 CI 与/或真实环境验证；真实 DNS/TCP、真实 GPU/驱动、Krita/OpenToonz/Blender/FFmpeg 环境仍是 NEEDS_REAL_WORLD_TEST。
 - 下一步：确认最新 PR HEAD 的 Windows/Linux × Python 3.10/3.12 CI；修复失败；之后继续 V2-1726 Windows 安装适配（仅在包来源/许可/权限核验完成后），并同步本文件。
+
+
+## 2026-12-21 — Environment Bootstrap PR #64 merged
+
+- PR #64 merged to `main` (squash merge commit: `674c3191856121408130b9f7201be0cc9af3b28b`).
+- PR head: `76ecc75e86b9df7d95892eddae4e3b2a8dca0d5c`; Python tests run `50637562145`: Windows/Linux × Python 3.10/3.12 all succeeded; package build run `50637562217`: Windows/Linux × Python 3.10/3.12 all succeeded.
+- V2-1719, V2-1720, V2-1724 and V2-1725 are marked complete with code/test evidence in the development checklist.
+- V2-1721 remains PARTIAL pending a real bounded DNS/TCP probe. V2-1722 remains PARTIAL / NEEDS_REAL_WORLD_TEST pending real GPU/driver/backend validation. V2-1723 remains PARTIAL / NEEDS_REAL_WORLD_TEST pending real Krita/OpenToonz/Blender/FFmpeg execution and export checks.
+- Install-plan is dry-run only: no software was installed and no host configuration was changed. Unknown package metadata remains blocked; AI video generation remains prohibited; Windows/Linux only.
+- Next implementation task: V2-1726, Windows official package-manager metadata/adaptation. Installation must remain opt-in and must not run against a user machine without explicit authorization.
