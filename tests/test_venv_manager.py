@@ -54,7 +54,9 @@ def test_apply_creates_and_installs_inside_project_venv(tmp_path, monkeypatch):
     assert result["installation_performed"] is True
     assert len(calls) == 2
     assert calls[0][0][1:3] == ["-m", "venv"]
-    assert calls[1][0][0] == str(tmp_path / ".venv" / "bin" / "python")
+    scripts = "Scripts" if venv_manager.os.name == "nt" else "bin"
+    python_name = "python.exe" if venv_manager.os.name == "nt" else "python"
+    assert calls[1][0][0] == str(tmp_path / ".venv" / scripts / python_name)
     assert calls[1][0][-1] == ".[images]"
     assert all(kwargs["shell"] is False for _, kwargs in calls)
     assert all(kwargs["cwd"] == str(tmp_path) for _, kwargs in calls)
@@ -72,7 +74,9 @@ def test_existing_venv_is_reused_without_recreation(tmp_path, monkeypatch):
     result = venv_manager.apply_venv_setup(tmp_path, apply=True)
     assert result["status"] == "APPLIED"
     assert len(calls) == 1
-    assert calls[0][0] == str(target / "bin" / "python")
+    scripts = "Scripts" if venv_manager.os.name == "nt" else "bin"
+    python_name = "python.exe" if venv_manager.os.name == "nt" else "python"
+    assert calls[0][0] == str(target / scripts / python_name)
 
 
 def test_refuses_unrelated_or_symlinked_venv_path(tmp_path):
