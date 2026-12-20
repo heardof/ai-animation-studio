@@ -953,3 +953,12 @@ This section records the approved target architecture. It is not a claim of prod
 - [ ] Real Krita/OpenToonz/Blender/FFmpeg/ffprobe launch, script and export validation.
 
 PR #64 merged as `674c3191856121408130b9f7201be0cc9af3b28b`. PR-head Python test run `50637562145` passed all four Windows/Linux × Python 3.10/3.12 jobs. Package build run `50637562217` passed all four Windows/Linux × Python 3.10/3.12 jobs. These CI results validate automated contracts only, not real external software/hardware/network operation.
+
+
+## Package manager adapter status — 2026-12-21
+
+- [x] Windows WinGet candidate catalog for FFmpeg/ffprobe, Krita and Blender; no executable install commands; PR #65 full CI passed (Windows/Linux × Python 3.10/3.12).
+- [ ] Windows target-machine manifest/license/scope revalidation, approved installation and post-install smoke test remain outstanding (V2-1726 PARTIAL).
+- [ ] Linux os-release parsing and Debian/Ubuntu apt dry-run candidates added in PR #66; awaiting complete CI and distro-specific real-world verification (V2-1728 PARTIAL).
+- [ ] Fedora, Arch, openSUSE, Alpine and other Linux distribution mappings remain blocked until package identifiers and official repository metadata are verified.
+- [ ] No installation was executed; no host configuration was changed.
