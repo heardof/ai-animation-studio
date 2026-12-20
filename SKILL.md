@@ -655,3 +655,14 @@ AI 总导演和素材研究 Agent 必须主动寻找网络上的可合法使用�
 
 ### 26.8 检索交付报告
 每次任务至少保存检索需求/关键词、查询过的 Provider/日期、候选对照板、来源/作者/许可/署名/费用、兼容性和质量检查、推荐/拒绝理由、下载/导入审批、Hash、转换记录、Asset Library ID 和最终授权清单。不得声称“全网搜索”或“已下载/导入”，除非实际完成相应操作。
+
+
+## Project-local Python dependency isolation (V2-1729)
+
+The Environment Bootstrap workflow must not install Python packages into the system interpreter. Use the project-local setup command:
+
+- `aianim --root PROJECT venv-setup` — inspect the proposed project-local `.venv` setup; this is read-only.
+- `aianim --root PROJECT venv-setup --apply` — explicitly create/reuse `.venv` and install the project into it.
+- Add `--with-images` only when the optional image-processing extra is required.
+
+The apply operation is opt-in, uses no shell or system package manager, and refuses symlinked or unrelated existing `.venv` paths. Package provenance/hash/signature checks remain a separate prerequisite; this command does not claim supply-chain verification.
