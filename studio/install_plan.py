@@ -117,6 +117,12 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
             distro_ids = [distro.get("id", "")] + distro.get("id_like", [])
             if any(value in {"debian", "ubuntu"} for value in distro_ids):
                 metadata = DEBIAN_APT_CATALOG.get(item_id)
+                if metadata:
+                    metadata = dict(metadata)
+                    if "ubuntu" in distro_ids:
+                        metadata["source_url"] = metadata["source_url"].replace(
+                            "packages.debian.org", "packages.ubuntu.com"
+                        )
                 metadata_manager = "apt" if metadata else None
         if metadata:
             status = "WINGET_CANDIDATE_REVIEW_REQUIRED" if metadata_manager == "winget" else "APT_CANDIDATE_REVIEW_REQUIRED"
