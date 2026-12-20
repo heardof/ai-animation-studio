@@ -173,3 +173,21 @@ def test_does_not_run_pip_when_venv_creation_did_not_create_interpreter(tmp_path
     assert result["installation_performed"] is False
     assert len(calls) == 1
     assert calls[0][1:3] == ["-m", "venv"]
+
+
+def test_venv_setup_cli_returns_nonzero_when_apply_fails(tmp_path, monkeypatch):
+    from studio import cli
+
+    monkeypatch.setattr(cli, "apply_venv_setup", lambda *args, **kwargs: {
+        "status": "FAILED", "error": "simulated failure"
+    })
+    assert cli.main(["--root", str(tmp_path), "venv-setup", "--apply"]) == 1
+
+
+def test_venv_setup_cli_returns_zero_for_dry_run(tmp_path, monkeypatch):
+    from studio import cli
+
+    monkeypatch.setattr(cli, "apply_venv_setup", lambda *args, **kwargs: {
+        "status": "READY_TO_APPLY", "dry_run": True
+    })
+    assert cli.main(["--root", str(tmp_path), "venv-setup"]) == 0
