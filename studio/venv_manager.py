@@ -31,12 +31,16 @@ def _layout(root):
     return project_root, target, executable
 
 
-def build_venv_plan(root=".", with_images=False):
+def build_venv_plan(root=".", with_images=False, with_signatures=False):
     """Return a deterministic setup plan without creating files or running pip."""
     project_root, target, executable = _layout(root)
-    install_args = ["-m", "pip", "install", "--no-input", "--disable-pip-version-check", "-e", "."]
+    extras = []
     if with_images:
-        install_args[-1] = ".[images]"
+        extras.append("images")
+    if with_signatures:
+        extras.append("signatures")
+    install_target = ".[" + ",".join(extras) + "]" if extras else "."
+    install_args = ["-m", "pip", "install", "--no-input", "--disable-pip-version-check", "-e", install_target]
     exists = (target / "pyvenv.cfg").is_file()
     return {
         "schema_version": "1.0",
@@ -48,7 +52,7 @@ def build_venv_plan(root=".", with_images=False):
         "environment_exists": exists,
         "source_python": sys.executable,
         "environment_python": str(executable),
-        "install_target": ".[images]" if with_images else ".",
+        "install_target": install_target,
         "commands": (
             [] if exists else [[sys.executable, "-m", "venv", str(target)]]
         ) + [[str(executable)] + install_args],
@@ -61,7 +65,7 @@ def build_venv_plan(root=".", with_images=False):
         "notes": [
             "No files or packages are changed until --apply is explicitly supplied.",
             "All project packages are installed through the new project's .venv Python.",
-            "The optional images extra is installed only when --with-images is selected.",
+            "Optional extras are installed only when explicitly selected with --with-images or --with-signatures.",
             "An existing valid .venv is reused; an unrelated or symlinked .venv path is rejected.",
             "Package source/hash/signature verification is handled by the separate supply-chain task.",
             "No AI video-generation model, service or dependency is installed or enabled by this workflow.",
@@ -69,9 +73,9 @@ def build_venv_plan(root=".", with_images=False):
     }
 
 
-def apply_venv_setup(root=".", with_images=False, apply=False, timeout=COMMAND_TIMEOUT_SECONDS):
+def apply_venv_setup(root=".", with_images=False, with_signatures=False, apply=False, timeout=COMMAND_TIMEOUT_SECONDS):
     """Apply a planned local setup only when the caller explicitly opts in."""
-    plan = build_venv_plan(root, with_images=with_images)
+    plan = build_venv_plan(root, with_images=with_images, with_signatures=with_signatures)
     if not apply:
         return plan
     project_root = Path(plan["project_root"])
