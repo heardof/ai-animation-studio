@@ -35,7 +35,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install package and test dependencies
-        run: python -m pip install -e ".[images]" pytest
+        run: python -m pip install -e ".[images,signatures]" pytest
       - name: Compile source and tests
         run: python -m compileall -q studio tests
       - name: Run test suite
