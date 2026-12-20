@@ -234,6 +234,8 @@ def test_install_plan_is_dry_run_and_does_not_guess_package_metadata():
             {"id": "python", "tier": "required", "kind": "runtime", "available": True},
             {"id": "ffmpeg", "tier": "required", "kind": "external_tool", "available": False},
             {"id": "krita", "tier": "recommended", "kind": "external_tool", "available": False},
+            {"id": "blender", "tier": "recommended", "kind": "external_tool", "available": False},
+            {"id": "opentoonz", "tier": "recommended", "kind": "external_tool", "available": False},
             {"id": "pillow", "tier": "optional", "kind": "python_package", "available": False},
         ]},
     }
@@ -242,8 +244,15 @@ def test_install_plan_is_dry_run_and_does_not_guess_package_metadata():
     assert plan["installation_performed"] is False
     assert plan["system_configuration_changed"] is False
     assert plan["ai_video_generation"] == "PROHIBITED"
-    assert [item["dependency_id"] for item in plan["items"]] == ["ffmpeg", "krita"]
-    assert all(item["package_id"] is None for item in plan["items"])
+    items = {item["dependency_id"]: item for item in plan["items"]}
+    assert set(items) == {"ffmpeg", "krita", "blender", "opentoonz"}
+    assert items["ffmpeg"]["package_id"] == "Gyan.FFmpeg"
+    assert items["ffmpeg"]["license"].startswith("GPL-3.0")
+    assert items["ffmpeg"]["privilege"] == "PORTABLE_ARCHIVE"
+    assert items["krita"]["package_id"] == "KDE.Krita"
+    assert items["blender"]["package_id"] == "BlenderFoundation.Blender"
+    assert items["opentoonz"]["package_id"] is None
+    assert items["opentoonz"]["status"] == "PACKAGE_METADATA_REQUIRED"
     assert all(item["install_command"] is None for item in plan["items"])
     assert all(item["approval_required"] for item in plan["items"])
     assert plan["summary"]["ready_to_install"] == 0

@@ -12,6 +12,40 @@ from datetime import datetime, timezone
 SUPPORTED_PLATFORMS = {"Windows", "Linux"}
 TIER_ORDER = {"required": 0, "recommended": 1, "optional": 2}
 
+# Package identifiers are sourced from the Microsoft winget-pkgs community
+# manifest repository. These are candidates only: manifest/license/scope data
+# must be refreshed before any future install operation.
+WINDOWS_WINGET_CATALOG = {
+    "ffmpeg": {
+        "package_id": "Gyan.FFmpeg",
+        "manifest_url": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Gyan/FFmpeg",
+        "license": "GPL-3.0 (manifest metadata; verify selected build at install time)",
+        "installer_scope": "PORTABLE_ARCHIVE",
+        "notes": "The Gyan full build includes ffmpeg.exe and ffprobe.exe.",
+    },
+    "ffprobe": {
+        "package_id": "Gyan.FFmpeg",
+        "manifest_url": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/g/Gyan/FFmpeg",
+        "license": "GPL-3.0 (manifest metadata; verify selected build at install time)",
+        "installer_scope": "PORTABLE_ARCHIVE",
+        "notes": "Provided by the same FFmpeg package; avoid duplicate installation.",
+    },
+    "krita": {
+        "package_id": "KDE.Krita",
+        "manifest_url": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/k/KDE/Krita",
+        "license": "GPL-3.0 (upstream project; verify selected manifest/version)",
+        "installer_scope": "MACHINE_SCOPE_REVIEW_REQUIRED",
+        "notes": "Machine-scope installer metadata exists; privilege and install scope require approval.",
+    },
+    "blender": {
+        "package_id": "BlenderFoundation.Blender",
+        "manifest_url": "https://github.com/microsoft/winget-pkgs/tree/master/manifests/b/BlenderFoundation/Blender",
+        "license": "GPL-3.0-or-later (manifest metadata; verify selected version)",
+        "installer_scope": "MACHINE_SCOPE_REVIEW_REQUIRED",
+        "notes": "Machine-scope MSI manifests exist; privilege and installer availability require approval.",
+    },
+}
+
 
 def _manager_names(report):
     managers = report.get("host", {}).get("package_managers", {})
@@ -47,24 +81,31 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
             status = "MANUAL_RUNTIME_REVIEW_REQUIRED"
         else:
             status = "PACKAGE_METADATA_REQUIRED"
+        metadata = (
+            WINDOWS_WINGET_CATALOG.get(item_id)
+            if system == "Windows" and "winget" in managers else None
+        )
+        if metadata:
+            status = "WINGET_CANDIDATE_REVIEW_REQUIRED"
         selected.append({
             "dependency_id": item_id,
             "tier": tier,
             "kind": kind,
             "status": status,
             "package_manager_candidates": managers,
-            "package_id": None,
+            "package_id": metadata.get("package_id") if metadata else None,
             "install_command": None,
-            "source_url": None,
-            "source_verification": "NOT_VERIFIED",
-            "license": "NOT_VERIFIED",
-            "cost": "NOT_VERIFIED",
-            "privilege": "NOT_VERIFIED",
-            "system_changes": "NOT_ASSESSED",
+            "source_url": metadata.get("manifest_url") if metadata else None,
+            "source_verification": "WINGET_MANIFEST_REFERENCE_FOUND" if metadata else "NOT_VERIFIED",
+            "license": metadata.get("license", "NOT_VERIFIED") if metadata else "NOT_VERIFIED",
+            "cost": "NO_PURCHASE_PRICE_DECLARED; RECHECK_BEFORE_INSTALL" if metadata else "NOT_VERIFIED",
+            "privilege": metadata.get("installer_scope", "NOT_VERIFIED") if metadata else "NOT_VERIFIED",
+            "package_notes": metadata.get("notes") if metadata else None,
             "approval_required": True,
             "blockers": [
-                "Verified package identifier and official source metadata are required.",
-                "License, cost, privilege and system-change impact require review.",
+                "Candidate manifest and selected installer metadata must be refreshed before use.",
+                "License, cost, privilege and system-change impact require explicit review.",
+                "No install command is emitted and no package-manager process is executed.",
             ],
         })
     return {
@@ -92,7 +133,7 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
         },
         "safety_notes": [
             "Dry-run only: no subprocess, installer, network or filesystem mutation is performed.",
-            "No package IDs or install commands are guessed.",
+            "Only package IDs with a reviewed manifest reference are listed; unknown IDs and all install commands remain blocked.",
             "Administrator access, commercial licenses, payment, accounts, drivers, large models and system configuration require separate explicit approval.",
             "Only Windows and Linux are supported targets; other platforms receive an unsupported result.",
             "AI video-generation software and services are prohibited and are never dependency candidates.",
