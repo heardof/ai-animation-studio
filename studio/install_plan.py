@@ -159,6 +159,10 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
             "blocked_pending_metadata": sum(
                 item["status"] == "PACKAGE_METADATA_REQUIRED" for item in selected
             ),
+            "candidates_requiring_review": sum(
+                item["status"] in {"WINGET_CANDIDATE_REVIEW_REQUIRED", "APT_CANDIDATE_REVIEW_REQUIRED"}
+                for item in selected
+            ),
             "unsupported": sum(
                 item["status"] == "UNSUPPORTED_PLATFORM" for item in selected
             ),
