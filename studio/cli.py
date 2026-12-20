@@ -302,10 +302,11 @@ def main(argv=None):
         ))
         return 0
     if cmd == "venv-setup":
-        dump(apply_venv_setup(
+        result = apply_venv_setup(
             Path(args.root), with_images=args.with_images, apply=args.apply, timeout=args.timeout
-        ))
-        return 0
+        )
+        dump(result)
+        return 1 if result.get("status") == "FAILED" else 0
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)
