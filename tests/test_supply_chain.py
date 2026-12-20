@@ -157,6 +157,11 @@ def test_cli_verification_parser_requires_explicit_source_trust():
     assert args.command == "verify-artifact"
     assert args.trusted_source_host == ["downloads.example.org"]
     assert args.signature_required is False
+    strict = build_parser().parse_args([
+        "verify-artifact", "artifact.zip", "manifest.json",
+        "--trusted-source-host", "downloads.example.org", "--signature-required",
+    ])
+    assert strict.signature_required is True
 
 
 def test_cli_reports_verification_failure_with_nonzero_exit(tmp_path, monkeypatch):
@@ -215,3 +220,17 @@ def test_ed25519_signature_binds_version_and_source_metadata(tmp_path):
     assert result["status"] == "FAILED"
     assert result["signature_status"] == "INVALID"
     assert result["source_verified"] is False
+
+
+def test_cli_hash_only_verification_returns_zero(tmp_path):
+    import json
+    from studio import cli
+
+    artifact = tmp_path / "artifact.bin"
+    artifact.write_bytes(b"payload")
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps(_manifest(artifact)), encoding="utf-8")
+    assert cli.main([
+        "verify-artifact", str(artifact), str(manifest),
+        "--trusted-source-host", "downloads.example.org",
+    ]) == 0
