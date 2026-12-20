@@ -41,7 +41,11 @@ def build_parser():
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
-    sub.add_parser("environment-check",help="Run a read-only, unified environment bootstrap check")
+    ec=sub.add_parser("environment-check",help="Run a read-only, unified environment bootstrap check")
+    ec.add_argument("--network-target",action="append",default=[],
+                    help="Optional host:port to probe using DNS and a TCP handshake only (repeatable, max 5)")
+    ec.add_argument("--network-timeout",type=float,default=1.5,
+                    help="Per DNS/TCP probe timeout in seconds (capped at 5)")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
     op=sub.add_parser("opentoonz-check",help="Detect OpenToonz and perform a non-destructive version probe")
     op.add_argument("--executable",default=None)
@@ -276,7 +280,7 @@ def main(argv=None):
     if cmd == 'backup-restore':
         dump(restore_backup(args.archive_path,args.destination)); return 0
     if cmd == "environment-check":
-        dump(build_environment_report(Path(args.root)))
+        dump(build_environment_report(Path(args.root), network_targets=args.network_target, network_timeout=args.network_timeout))
         return 0
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
