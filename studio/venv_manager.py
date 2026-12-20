@@ -26,6 +26,8 @@ def _layout(root):
         raise ValueError("The project .venv path exists but is not a Python virtual environment")
     scripts = "Scripts" if os.name == "nt" else "bin"
     executable = target / scripts / ("python.exe" if os.name == "nt" else "python")
+    if target.exists() and not executable.is_file():
+        raise ValueError("The existing project .venv is missing its Python interpreter")
     return project_root, target, executable
 
 
