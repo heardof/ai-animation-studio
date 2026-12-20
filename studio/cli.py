@@ -6,6 +6,7 @@ from .bootstrap import build_environment_report
 from .install_plan import build_install_plan
 from .venv_manager import apply_venv_setup
 from .supply_chain import verify_artifact
+from .approval_gates import evaluate_approval_record
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .backup import create_backup, restore_backup
@@ -64,6 +65,9 @@ def build_parser():
     va.add_argument("--trusted-source-host",action="append",required=True,help="Explicit trusted HTTPS source hostname (repeatable)")
     va.add_argument("--trusted-ed25519-key",default=None,help="Path to a separately trusted raw 32-byte Ed25519 public key")
     va.add_argument("--signature-required",action="store_true",help="Fail unless a valid Ed25519 signature is present")
+    ap=sub.add_parser("approval-check",help="Validate a per-item approval record; never authorizes or executes installation")
+    ap.add_argument("item",help="JSON file containing one install-plan item")
+    ap.add_argument("record",help="JSON file containing explicit per-gate decisions")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
     op=sub.add_parser("opentoonz-check",help="Detect OpenToonz and perform a non-destructive version probe")
     op.add_argument("--executable",default=None)
@@ -330,6 +334,19 @@ def main(argv=None):
             }
         dump(result)
         return 0 if result.get("status") in {"VERIFIED", "HASH_VERIFIED_UNSIGNED"} else 1
+    if cmd == "approval-check":
+        try:
+            item = json.loads(Path(args.item).read_text(encoding="utf-8"))
+            record = json.loads(Path(args.record).read_text(encoding="utf-8"))
+            result = evaluate_approval_record(item, record)
+        except (OSError, ValueError) as exc:
+            result = {
+                "status": "INVALID_RECORD", "error": str(exc),
+                "installation_authorized": False, "identity_verified": False,
+                "external_authorization_required": True,
+            }
+        dump(result)
+        return 0 if result.get("status") == "REVIEW_COMPLETE_NOT_AUTHORIZED" else 1
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)
