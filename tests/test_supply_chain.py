@@ -186,3 +186,32 @@ def test_cli_returns_nonzero_for_invalid_manifest_file(tmp_path):
         "verify-artifact", str(artifact), str(manifest),
         "--trusted-source-host", "downloads.example.org",
     ]) == 1
+
+
+def test_ed25519_signature_binds_version_and_source_metadata(tmp_path):
+    crypto = pytest.importorskip("cryptography.hazmat.primitives.asymmetric.ed25519")
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+    artifact = tmp_path / "artifact.bin"
+    artifact.write_bytes(b"signed payload")
+    manifest = _manifest(artifact)
+    payload = json.dumps({
+        "name": manifest["name"],
+        "version": manifest["version"],
+        "source_url": manifest["source_url"],
+        "sha256": manifest["sha256"],
+    }, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    private = crypto.Ed25519PrivateKey.generate()
+    public = private.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+    manifest["signature"] = {
+        "algorithm": "ed25519",
+        "value_base64": base64.b64encode(private.sign(payload)).decode("ascii"),
+    }
+    manifest["version"] = "9.9.9"
+    result = verify_artifact(
+        artifact, manifest, ["downloads.example.org"],
+        trusted_public_key=public, signature_required=True,
+    )
+    assert result["status"] == "FAILED"
+    assert result["signature_status"] == "INVALID"
+    assert result["source_verified"] is False
