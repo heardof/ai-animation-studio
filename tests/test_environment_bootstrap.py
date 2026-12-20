@@ -125,7 +125,7 @@ def test_hardware_inventory_reports_ram_gpu_vram_driver_and_backends(monkeypatch
     import io
 
     monkeypatch.setattr(environment.platform, "system", lambda: "Linux")
-    monkeypatch.setattr(environment.os, "sysconf", lambda key: 100 if key == "SC_PHYS_PAGES" else 4096)
+    monkeypatch.setattr(environment.os, "sysconf", lambda key: 100 if key == "SC_PHYS_PAGES" else 4096, raising=False)
     monkeypatch.setattr("builtins.open", lambda *args, **kwargs: io.StringIO(
         "MemTotal: 400 kB\nMemAvailable: 200 kB\n"))
     monkeypatch.setattr(environment.shutil, "which",
