@@ -10,7 +10,7 @@
 
 ## 未完成 / 需真实环境验收
 - [ ] 使用真实 OpenToonz 生成的 `.tnz` 场景验证字段语义与解析准确性。
-- [ ] Windows、macOS、Linux 各版本兼容性验收。
+- [ ] Windows / Linux 各版本兼容性验收；macOS 按用户要求明确排除。
 - [ ] 创建 OpenToonz 原生 level 文件并导入曝光表。
 - [ ] 在 OpenToonz 中打开、保存、关闭、重开并逐帧播放。
 - [ ] 实现安全写入、自动备份、失败回滚及人工确认 UI。
@@ -827,13 +827,13 @@ The feature branch contains an initial repository-native implementation. It is n
 
 - [ ] 在 Ubuntu/Windows Python 3.10/3.12 CI 矩阵通过。
 - [ ] 在真实项目帧上用目标平台 FFmpeg 渲染，并验证报告哈希、视频时长、画面尺寸和播放。
-- [ ] 在 macOS 上执行同等验收；当前托管 CI 不覆盖 macOS 实机编码器兼容性。
+- [x] macOS 实机验收 N/A；用户明确要求不支持 macOS，CI 与安装路线仅覆盖 Windows/Linux。
 
 
 ## V1 备份/恢复与安装包验收
 
 - [ ] Ubuntu/Windows × Python 3.10/3.12 完整测试矩阵通过。
-- [ ] Ubuntu/Windows/macOS × Python 3.10/3.12 包构建、Twine 检查与 CLI 启动矩阵通过。
+- [ ] Ubuntu/Windows × Python 3.10/3.12 包构建、Twine 检查与 CLI 启动矩阵通过。
 - [ ] 在干净安装环境验证 `aianim`、`aianim-workbench`、真实 Studio 备份/恢复及素材哈希。
 - [ ] 多平台 FFmpeg 编码/播放与 Krita/OpenToonz/Blender 实机工作流验收。
 
