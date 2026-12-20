@@ -3,8 +3,7 @@ import json, shutil
 from pathlib import Path
 from .config import load_config
 from .db import Database
-from .environment import detect_environment
-from .tools import detect_tools
+from .bootstrap import build_environment_report
 from .experts import register_defaults
 from .util import uid, now, log_event, sha256_file
 
@@ -17,11 +16,10 @@ class Studio:
             (self.root/self.config[key]).mkdir(parents=True,exist_ok=True)
 
     def initialize(self):
-        env=detect_environment()
-        tools=detect_tools(self.config.get("tool_detection_timeout_seconds",5))
+        report=build_environment_report(self.root,self.config.get("tool_detection_timeout_seconds",5))
         added=register_defaults(self.db)
-        report={"studio":"AI Animation Studio","version":"1.0.0","root":str(self.root),
-                "environment":env,"tools":tools,"experts_registered":added,
+        report.update({"studio":"AI Animation Studio","version":"1.0.0","root":str(self.root),
+                "experts_registered":added,
                 "capabilities":{"project_database":"IMPLEMENTED","expert_registry":"IMPLEMENTED",
                 "task_queue":"IMPLEMENTED","asset_locking":"IMPLEMENTED","asset_version_records":"IMPLEMENTED","asset_version_restore":"IMPLEMENTED_HASH_VERIFIED_APPEND_ONLY",
                 "reference_asset_library":"IMPLEMENTED_VERSIONED_CHARACTER_SCENE_PROP_STYLE_WITH_APPROVAL_AND_HASHED_STORAGE",
@@ -59,7 +57,7 @@ class Studio:
                 "ffmpeg_shot_rendering":"IMPLEMENTED_PARAMETERIZED_FFMPEG_EXPORT_WITH_FFPROBE_AND_SHA256_REPORT",
                 "backup_restore":"IMPLEMENTED_SQLITE_SNAPSHOT_AND_VERIFIED_ARCHIVE_RESTORE",
                 "native_drawing_automation":"PARTIAL_KRITA_EXPORT_ONLY",
-                "multi_agent_parallel_execution":"NOT_IMPLEMENTED"}}
+                "multi_agent_parallel_execution":"NOT_IMPLEMENTED"}})
         path=self.root/"logs"/"environment-report.json"
         path.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         log_event(self.db,"SYSTEM","system","initialize",details={"report":str(path)})
