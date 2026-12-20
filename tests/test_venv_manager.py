@@ -133,8 +133,9 @@ def test_venv_setup_cli_defaults_to_dry_run_and_requires_apply_flag():
     assert args.root == "./workspace"
     assert args.apply is False
     assert args.with_images is False
+    assert args.with_signatures is False
     args = build_parser().parse_args([
-        "--root", "./workspace", "venv-setup", "--apply", "--with-images", "--timeout", "60"
+        "--root", "./workspace", "venv-setup", "--apply", "--with-images", "--with-signatures", "--timeout", "60"
     ])
     assert args.apply is True
     assert args.with_images is True
