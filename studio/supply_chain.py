@@ -86,6 +86,8 @@ def verify_artifact(
         "verification_type": "offline_artifact_provenance",
         "status": "FAILED",
         "source_verified": False,
+        "source_host_allowed": False,
+        "publisher_signature_verified": False,
         "hash_verified": False,
         "signature_status": "NOT_CHECKED",
         "installation_performed": False,
@@ -115,7 +117,7 @@ def verify_artifact(
             "artifact_version": version,
             "source_url": manifest["source_url"],
             "source_host": host,
-            "source_verified": True,
+            "source_host_allowed": True,
         })
         expected = _manifest_digest(manifest)
         path = Path(artifact_path).expanduser()
@@ -138,7 +140,7 @@ def verify_artifact(
             if signature_required:
                 raise ValueError("A signature is required but the manifest does not provide one")
             report["status"] = "HASH_VERIFIED_UNSIGNED"
-            report["warning"] = "Hash verified; publisher signature was not provided."
+            report["warning"] = "Hash matches the supplied manifest; publisher/source authenticity is not established without a trusted signature."
             return report
         signature_status = _verify_ed25519(signature_info, trusted_public_key, actual)
         report["signature_status"] = signature_status
@@ -146,6 +148,8 @@ def verify_artifact(
             raise ValueError("Ed25519 verification is unavailable; install/use the approved cryptography runtime before trusting signatures")
         if signature_status != "VERIFIED":
             raise ValueError("Artifact signature verification failed")
+        report["source_verified"] = True
+        report["publisher_signature_verified"] = True
         report["status"] = "VERIFIED"
         return report
     except (OSError, TypeError, ValueError) as exc:
