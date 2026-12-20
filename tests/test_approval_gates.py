@@ -1,4 +1,5 @@
 from copy import deepcopy
+import json
 
 import pytest
 
@@ -142,3 +143,38 @@ def test_cli_parser_accepts_approval_check_inputs():
     assert args.command == "approval-check"
     assert args.item == "item.json"
     assert args.record == "record.json"
+
+
+def test_install_plan_attaches_all_seven_pending_gates():
+    from studio.install_plan import build_install_plan
+
+    report = {
+        "host": {
+            "system": "Linux",
+            "package_managers": {"available": [{"name": "apt"}]},
+            "linux_distribution": {"id": "ubuntu", "id_like": []},
+        },
+        "dependencies": {
+            "inventory": [{
+                "id": "ffmpeg", "tier": "required",
+                "kind": "external_tool", "available": False,
+            }]
+        },
+    }
+    result = build_install_plan(report)
+    item = result["items"][0]
+    assert item["install_command"] is None
+    assert item["approval_required"] is True
+    assert len(item["approval_gates"]["required_gates"]) == 7
+    assert item["approval_gates"]["installation_authorized"] is False
+
+
+def test_cli_accepts_complete_review_but_still_does_not_authorize_install(tmp_path):
+    from studio import cli
+
+    item = _item()
+    item_path = tmp_path / "item.json"
+    record_path = tmp_path / "approval.json"
+    item_path.write_text(json.dumps(item), encoding="utf-8")
+    record_path.write_text(json.dumps(_record(item)), encoding="utf-8")
+    assert cli.main(["approval-check", str(item_path), str(record_path)]) == 0
