@@ -346,6 +346,7 @@ def test_install_plan_uses_apt_candidates_only_for_debian_family():
     assert all(item["approval_required"] for item in items.values())
     assert plan["installation_performed"] is False
     assert plan["summary"]["ready_to_install"] == 0
+    assert plan["summary"]["candidates_requiring_review"] == 4
 
 
 def test_install_plan_does_not_apply_apt_catalog_to_fedora():
