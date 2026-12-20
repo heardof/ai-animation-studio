@@ -45,6 +45,11 @@ def test_apply_creates_and_installs_inside_project_venv(tmp_path, monkeypatch):
             target = Path(command[-1])
             target.mkdir()
             (target / "pyvenv.cfg").write_text("home = test\n", encoding="utf-8")
+            scripts = "Scripts" if venv_manager.os.name == "nt" else "bin"
+            python_name = "python.exe" if venv_manager.os.name == "nt" else "python"
+            interpreter_dir = target / scripts
+            interpreter_dir.mkdir()
+            (interpreter_dir / python_name).write_text("test interpreter", encoding="utf-8")
         elif command[-1] == "-e":
             raise AssertionError("Unexpected malformed install command")
         return type("Result", (), {"returncode": 0, "stdout": "ok", "stderr": ""})()
@@ -67,6 +72,11 @@ def test_existing_venv_is_reused_without_recreation(tmp_path, monkeypatch):
     target = tmp_path / ".venv"
     target.mkdir()
     (target / "pyvenv.cfg").write_text("home = test\n", encoding="utf-8")
+    scripts = "Scripts" if venv_manager.os.name == "nt" else "bin"
+    python_name = "python.exe" if venv_manager.os.name == "nt" else "python"
+    interpreter_dir = target / scripts
+    interpreter_dir.mkdir()
+    (interpreter_dir / python_name).write_text("test interpreter", encoding="utf-8")
     calls = []
     monkeypatch.setattr(venv_manager.subprocess, "run", lambda command, **kwargs:
                         calls.append(command) or type("Result", (), {
@@ -95,6 +105,11 @@ def test_install_failure_is_reported_and_environment_is_retained(tmp_path, monke
             target = Path(command[-1])
             target.mkdir()
             (target / "pyvenv.cfg").write_text("home = test\n", encoding="utf-8")
+            scripts = "Scripts" if venv_manager.os.name == "nt" else "bin"
+            python_name = "python.exe" if venv_manager.os.name == "nt" else "python"
+            interpreter_dir = target / scripts
+            interpreter_dir.mkdir()
+            (interpreter_dir / python_name).write_text("test interpreter", encoding="utf-8")
             return type("Result", (), {"returncode": 0, "stdout": "", "stderr": ""})()
         return type("Result", (), {"returncode": 1, "stdout": "", "stderr": "index unavailable"})()
 
@@ -120,3 +135,11 @@ def test_venv_setup_cli_defaults_to_dry_run_and_requires_apply_flag():
     assert args.apply is True
     assert args.with_images is True
     assert args.timeout == 60
+
+
+def test_refuses_existing_venv_without_interpreter(tmp_path):
+    target = tmp_path / ".venv"
+    target.mkdir()
+    (target / "pyvenv.cfg").write_text("home = test\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="missing its Python interpreter"):
+        venv_manager.build_venv_plan(tmp_path)
