@@ -886,3 +886,36 @@ This section records the approved target architecture. It is not a claim of prod
 - [ ] 真实图像/逐帧/DCC 样片与专家/人工评审通过后，方可将相关任务标记完成。
 
 **验收重点：** 不按“人数越多越好”评分，而按场景逻辑、人口合理性、人物差异、空间完整性、镜头目的和跨镜头连续性综合验收。
+
+
+## V2.0.0 专业软件生态与高级技能验收 — planned, not implemented
+
+- [ ] Software Capability Catalog 能按制作领域、输入输出、许可证、平台、硬件和工具适用性检索。
+- [ ] 每款实际用于项目的工具均具有版本化 ToolSkillManifest，包含官方文档/API、脚本能力、生产配方、格式交接、已知限制和基准工程。
+- [ ] L0–L4 等级由真实探测和工程测试决定；未运行/未验收的软件不能标记 ADVANCED_VERIFIED 或 PRODUCTION_READY。
+- [ ] Three.js 能完成高级场景、相机、灯光、PBR、Shader、动画时间控制和确定性图像序列输出。
+- [ ] Babylon.js 能完成 Node Material/Render Graph/WebGPU（按设备兼容性）、动画/粒子和逐帧输出验收。
+- [ ] Unreal Engine 能完成 Sequencer/多机位/Control Rig/Niagara 与 Movie Render Queue/Graph 的可复现镜头渲染。
+- [ ] Unity 能完成 Timeline/Cinemachine/Animator/Shader Graph/VFX Graph 的镜头生产和图像序列输出。
+- [ ] Godot 能完成适用的 2D/2.5D/3D 场景、动画、Shader/粒子和帧级输出。
+- [ ] Houdini 能完成程序化环境/群体/FX、Solaris/USD/Karma 或 PDG 的目标任务基准。
+- [ ] Blender、Harmony、Moho、TVPaint、OpenToonz、Krita/Clip Studio Paint 按其定位通过高级角色/场景/动画工程基准。
+- [ ] Resolve/Fusion、Nuke/Natron、After Effects/Cavalry、Kdenlive、REAPER/Ardour/Audacity 按目标职责通过高级合成/剪辑/声音基准。
+- [ ] 每款软件真实版本、许可、依赖、插件、脚本接口、导入/导出和回滚限制已记录。
+- [ ] 至少三条跨软件工作流完成源工程重开、格式交换、色彩/时间码校验、分轨/序列交付和渲染复现。
+- [ ] 未经用户授权不购买商业软件/插件、不登录或激活账号、不覆盖现有安装、不自动下载大型模型。
+- [ ] 明确验证所有新增路线均不接入/调用 AI 视频生成模型；最终视频仍由受控逐帧渲染和传统合成制作。
+
+## V2.0.0 深度创意方向验收 — planned, not implemented
+
+- [ ] 默认 DEEP_CREATIVE，不因第一个想法或最低制作成本直接定稿。
+- [ ] 同一 Brief 至少生成 3–5 个在核心故事/冲突/人物/视觉表达上真正不同的方向。
+- [ ] 每个方向包含创意钩子、中心冲突、世界设定、人物阵容、情绪路径、关键场面、视觉母题、镜头/声音设计和生产评估。
+- [ ] 方向中同时存在高创意/高辨识度与生产可行方案，用户拥有最终选择权。
+- [ ] 选定方案后形成相互关联的 Story/World/Character/Scene/Visual/Cinematic/Sound Bible。
+- [ ] 独立评审能指出俗套、逻辑漏洞、人物单薄、空间不真实、镜头单调、声音缺失和受众困惑，并关联具体证据。
+- [ ] 概念、剧本、设计、Storyboard/Animatic、动画和成片均有阶段门禁，修改后可复评。
+- [ ] 资源不足时先给保留创意意图的替代制作法，再给降级方案；不得静默降级为 PPT/单背景/两主角/单镜头方案。
+- [ ] 深度创作 Benchmark 通过盲评或用户评审，质量不以“生成文件/完成任务”替代。
+
+**重要：** 新增工具和深度创作能力均属规划，只有真实工程、测试、样片和评审证据齐全后方可标记完成。
