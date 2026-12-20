@@ -13,6 +13,7 @@ from pathlib import Path
 
 from .environment import detect_environment
 from .tools import detect_tools
+from .dependencies import build_dependency_report
 
 
 def _probe_version(command, timeout):
@@ -185,6 +186,7 @@ def build_environment_report(root=None, timeout=5, network_targets=None, network
             "backends": environment.get("backends", {}),
         },
         "tools": tools,
+        "dependencies": build_dependency_report(tools),
         "environment": environment,
         "safety": {
             "installation_performed": False,
