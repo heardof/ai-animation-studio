@@ -2,6 +2,7 @@ from __future__ import annotations
 import argparse, json
 from pathlib import Path
 from .core import Studio
+from .bootstrap import build_environment_report
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .backup import create_backup, restore_backup
@@ -40,6 +41,7 @@ def build_parser():
     p.add_argument("--root",default=".",help="Studio workspace root")
     sub=p.add_subparsers(dest="command",required=True)
     sub.add_parser("init",help="Initialize studio and run environment/tool checks")
+    sub.add_parser("environment-check",help="Run a read-only, unified environment bootstrap check")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
     op=sub.add_parser("opentoonz-check",help="Detect OpenToonz and perform a non-destructive version probe")
     op.add_argument("--executable",default=None)
@@ -273,6 +275,9 @@ def main(argv=None):
     args=build_parser().parse_args(argv); cmd=args.command
     if cmd == 'backup-restore':
         dump(restore_backup(args.archive_path,args.destination)); return 0
+    if cmd == "environment-check":
+        dump(build_environment_report(Path(args.root)))
+        return 0
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)
