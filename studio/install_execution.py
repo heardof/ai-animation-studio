@@ -29,7 +29,7 @@ SECRET_FLAGS = {
     "--secret", "--authorization",
 }
 SECRET_PATTERN = re.compile(
-    r"(?i)(token|password|passwd|api[_-]?key|secret|authorization)(\s*[:=]\s*|\s+)([^\s,;]+)"
+    r"""(?i)(token|password|passwd|api[_-]?key|secret|authorization)(["']?\\s*[:=]\\s*["']?|\\s+)([^"'\\s,;}]+)"""
 )
 MAX_OUTPUT_CHARS = 4000
 MAX_EVENTS = 100
