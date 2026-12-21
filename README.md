@@ -909,3 +909,29 @@ aianim install-execution-plan install-item.json command.json # guarded execution
 
 
 **Alternative production routes:** `aianim alternative-routes opentoonz --quality-floor preserve` probes the local tool inventory automatically and proposes a user-approved route only when required capabilities are covered. Use repeated `--available-tool` arguments to override the detected inventory explicitly. Use `--quality-floor allow_reduced` or `allow_deferred` only when reduced capability or deferred delivery is explicitly acceptable. No tool is installed or switched automatically; AI video-generation fallback is prohibited.
+
+
+### Unified Production Task Engine (V2-1735 implementation candidate)
+
+The unified task API provides worker-owned execution leases, bounded retries, heartbeats, resumable JSON checkpoints, cancellation requests and append-only audit events. The existing `task-create/task-update` API remains available through a compatibility adapter.
+
+```bash
+# Create a typed production task
+aianim --root ./workspace production-task-create PROJECT_ID "Render shot 01" --task-type RENDER --max-attempts 3
+
+# List and inspect canonical tasks
+aianim --root ./workspace production-task-list --project-id PROJECT_ID
+aianim --root ./workspace production-task-show TASK_ID
+
+# Claim, checkpoint and heartbeat from a worker
+aianim --root ./workspace production-task-claim TASK_ID worker-01 --lease-seconds 1800
+aianim --root ./workspace production-task-checkpoint TASK_ID worker-01 45 --data '{"frame":108}'
+aianim --root ./workspace production-task-heartbeat TASK_ID worker-01 --lease-seconds 1800
+
+# Request cancellation, bounded retry, or recover an expired worker lease
+aianim --root ./workspace production-task-cancel TASK_ID
+aianim --root ./workspace production-task-retry TASK_ID
+aianim --root ./workspace production-task-resume-expired TASK_ID
+```
+
+This is the initial migration layer. FrameOps and Inbetween retain their specialized frame-level checkpoints and still require full lifecycle wiring to the canonical task records.
