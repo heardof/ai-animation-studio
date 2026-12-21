@@ -132,7 +132,9 @@ def _normalize_available_tools(available_tools):
             name = item.get("id") or item.get("name")
             status = item.get("available")
             if status is None:
-                status = item.get("status") not in {"NOT_FOUND", "MISSING", "ERROR", "PROBE_FAILED"}
+                status = item.get("status") in {
+                    "AVAILABLE", "TEST_PASSED", "INSTALLED", "LAUNCHABLE", "READY", "VERIFIED"
+                }
             if isinstance(name, str) and status is True:
                 available.add(name.lower())
         else:
@@ -147,7 +149,7 @@ def recommend_alternative_routes(
     if not isinstance(missing_dependency, str) or missing_dependency.lower() not in ROUTE_CATALOG:
         raise ValueError("Unsupported dependency id")
     missing_dependency = missing_dependency.lower()
-    if quality_floor not in QUALITY_FLOORS:
+    if not isinstance(quality_floor, str) or quality_floor not in QUALITY_FLOORS:
         raise ValueError("quality_floor must be one of: " + ", ".join(sorted(QUALITY_FLOORS)))
     available = _normalize_available_tools(available_tools)
     required = DEFAULT_REQUIREMENTS.get(missing_dependency, []) if required_capabilities is None else required_capabilities
