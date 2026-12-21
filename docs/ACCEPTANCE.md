@@ -1057,3 +1057,15 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [ ] No route installs, downloads or automatically switches software; automatic inventory detection may run bounded read-only version probes but never opens a production GUI/project or writes output.
 - [ ] CLI returns nonzero when no safe route exists and never silently drops required capabilities.
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
+
+
+## V2-1735 Unified Production Task Engine — implementation candidate
+
+- [ ] A single task record supports task type, project, parent task, priority, lifecycle status, retry budget, worker lease, progress, checkpoint and audit history.
+- [ ] Generic tasks must be claimed by a worker before RUNNING; only the lease owner may complete or transition a running task.
+- [ ] Worker heartbeats extend bounded leases; expired leases recover from persisted checkpoints; pending cancellation wins over lease recovery.
+- [ ] Retry is bounded by max_attempts; terminal states and invalid transitions are rejected.
+- [ ] Task events are append-only; malformed checkpoint payloads and non-finite progress are rejected.
+- [ ] Existing `tasks` rows and `Studio.create_task/update_task` remain compatible through an additive adapter; IDs and deliverables are preserved.
+- [ ] Specialized FrameOps and Inbetween checkpoint stores are linked to the canonical task lifecycle; full create/run/retry/cancel synchronization and legacy-job migration still need implementation.
+- [ ] Windows/Linux × Python 3.10/3.12 CI and package builds pass; real multi-process lease/concurrency acceptance remains separate.
