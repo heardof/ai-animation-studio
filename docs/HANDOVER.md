@@ -197,7 +197,7 @@
 - [x] 整合 PR #62 代码改进（`-frames:v` 精确帧数渲染与 `tests/test_rendering_integration.py`），并扩展 `render-shot` 支持项目内音轨合成（`--audio`）与画质参数（`--crf`）及 `ffprobe` 音视频流检查。
 - [x] 完善 `SKILL.md` 至 `1.0.0`、`pyproject.toml` 至 `1.0.0`、`studio/cli.py`（`--version`）与 `studio/core.py` 能力报告。
 - [x] Windows 实机干净安装与 FFmpeg 实测完成（2026-12-17）：`ai_animation_studio-1.0.0-py3-none-any.whl` 独立环境安装通过；使用真实 FFmpeg 9.1 / ffprobe 9.1 将 24 帧 1280×720 PNG + WAV 音轨渲染为 H.264/AAC MP4（1.0s，23,663 字节，SHA-256 已核验）；`project-preflight`、`project-export`（28 文件）、`backup-create`（30 文件）与空目录 `backup-restore` 逐文件 SHA-256 比对完全一致。
-- [ ] Krita/OpenToonz/Blender GUI 流程、真实动画项目素材艺术验收与 macOS 动画软件实机流程仍需在安装相应软件的用户环境完成；当前工作站未安装 Krita、OpenToonz、Blender。
+- [ ] Krita/OpenToonz/Blender GUI 流程与真实动画项目素材艺术验收仍需在 Windows/Linux 用户环境完成；当前工作站未安装 Krita、OpenToonz、Blender。macOS 不属于支持平台。
 
 # 当前开发状态 — V0.7.0 图像质量与可靠性审查（开发中）
 
@@ -283,7 +283,7 @@
 
 - 当前仓库 main 基线：**V0.3.0**（V0.2.8 参考资产库、V0.2.9 图像规格检查和 V0.3.0 Shot 级参考资产绑定均已合并）。
 - 当前开发目标：**V0.3.1 Shot 参考图注入 Provider**。作业创建时保存已审批参考资产版本快照；每次请求前校验审批状态、版本、项目内路径、文件大小与 SHA-256；参考图随端点关键帧一并进入多图 multipart 请求。真实 Provider 多图兼容性和模型视觉一致性仍需实机验收。
-- 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / 目标平台为 Windows / Linux；macOS 不在支持范围。
+- 技术基础：Python 3.10+、SQLite、CLI；目标平台为 Windows / Linux；macOS 不在支持范围。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
 - 用户最高控制权：随时暂停、接管、锁定素材；任何 AI 或自动化流程不得绕过。
@@ -578,7 +578,7 @@
 - [x] 按用户明确要求，GitHub Actions 不再测试 macOS。
 - [x] `.github/workflows/tests.yml` 的操作系统矩阵调整为 Ubuntu 与 Windows，Python 版本保持 3.10/3.12（共 4 个 CI 单元）。
 - [x] 已有 run #9 的 Ubuntu/Windows 四个单元全部通过，均为全量测试 43 passed；但该 run 使用旧矩阵配置。
-- [ ] 本次移除 macOS 的新 workflow 提交需要触发并完成新一轮 CI，确认四个目标单元均成功。
+- [x] 本次移除 macOS 的新 workflow 已由 PR #70 最终 CI run `50697683124` 验证；Ubuntu/Windows × Python 3.10/3.12 四格测试全部成功。
 - [ ] 后续每完成一个开发/修复/测试事项，必须在同一轮提交中更新本文件：勾选已完成项、记录验证结果、明确剩余任务和下一步；不得只更新 README 或 PR 描述而遗漏 HANDOVER。
 - [ ] 剩余工程验收：物理磁盘耗尽、生产分辨率/大批次性能、网络文件系统锁、多进程暂停/接管边界、Windows/Linux 实机验证及真实 OpenToonz 场景读写。FPS 执行器和帧资产生命周期关联已完成代码实现，当前版本 CI 待验证。
 
@@ -1394,8 +1394,8 @@
 - [x] 增加安全项目 ZIP 导出：只打包项目目录、拒绝符号链接/越界路径、限制文件数和总大小、生成 SHA-256 清单并写出后逐项校验，再原子替换目标文件。
 - [x] 新增 `project-export` CLI、测试和使用说明。
 - [ ] 继续完成可恢复的队列/崩溃恢复、渲染交付、备份/升级路径。
-- [ ] Windows/macOS/Linux 安装和完整样例项目仍需真实机器验收。
-- [ ] Windows/macOS/Linux 安装和完整样例项目仍需真实机器验收。
+- [ ] Windows/Linux 安装和完整样例项目仍需真实机器验收。
+- [x] macOS 安装和完整样例项目验收 N/A（用户明确排除 macOS 支持）。
 
 ## V0.5.0 — 连续性配置乐观并发控制（实现中）
 
