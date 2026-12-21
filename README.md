@@ -1,6 +1,6 @@
 # AI Animation Studio — V1.0.0
 
-一个跨 Windows / Linux / macOS 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
+一个面向 Windows / Linux 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
 
 > 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 支持程序探测、`.tnz` 只读检查/映射计划，以及向现有项目 +extras 暂存带哈希的栅格序列包；场景曝光表仍需在 OpenToonz GUI 中人工加载、保存和验收。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
 
@@ -12,7 +12,7 @@
 ## 1. 环境要求
 
 - Python 3.10+
-- Windows 10/11、Linux 或 macOS
+- Windows 10/11 或 Linux
 - 不需要先安装数据库；使用 SQLite
 - 可选：Pillow（帧预览及 JPEG/TIFF/WebP/BMP 支持）；pytest（运行测试）
 
@@ -23,7 +23,6 @@
 ```bash
 python -m venv .venv
 # Windows PowerShell: .venv\Scripts\Activate.ps1
-# macOS/Linux: source .venv/bin/activate
 python -m pip install -e .
 aianim init
 ```
@@ -696,7 +695,7 @@ aianim --root ./workspace quality-review-create SHOT_ID \
 # 可选：把 API Key 放在环境变量中，不写入命令、配置文件或仓库
 # Windows PowerShell
 $env:AIANIM_VISUAL_EMBEDDING_API_KEY = "your-key"
-# Linux / macOS
+# Linux
 export AIANIM_VISUAL_EMBEDDING_API_KEY="your-key"
 # 显式启用网络上传；端点可填写服务根路径，程序自动补 /embeddings
 aianim --root ./workspace quality-review-visual-create SHOT_ID \
@@ -881,7 +880,7 @@ Export a project directory as a verified ZIP with a SHA-256 file manifest using 
 
 ## 安装
 
-安装 Python 包：`python -m pip install ai-animation-studio`；隔离安装可用 `pipx install ai-animation-studio`。从源码构建 wheel 与 sdist：`python -m pip install build && python -m build`。Packages workflow 验证 Ubuntu、Windows、macOS 上的构建、元数据与 CLI 启动。
+安装 Python 包：`python -m pip install ai-animation-studio`；隔离安装可用 `pipx install ai-animation-studio`。从源码构建 wheel 与 sdist：`python -m pip install build && python -m build`。Packages workflow 验证 Ubuntu 与 Windows 上的构建、元数据与 CLI 启动；macOS 不属于支持平台。
 
 
 ### V1.0.0 status
@@ -896,4 +895,6 @@ aianim environment-check
 aianim install-plan                 # read-only dry-run; no installation
 aianim --root ./my-project venv-setup # inspect project-local .venv plan
 aianim --root ./my-project venv-setup --apply # explicit project-local setup
+aianim --root ./my-project venv-setup --apply --with-signatures # install optional signature verification support
+aianim verify-artifact tool.zip provenance.json --trusted-source-host downloads.example.org # offline source/hash verification
 ```

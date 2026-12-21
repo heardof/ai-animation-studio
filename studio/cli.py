@@ -5,6 +5,7 @@ from .core import Studio
 from .bootstrap import build_environment_report
 from .install_plan import build_install_plan
 from .venv_manager import apply_venv_setup
+from .supply_chain import verify_artifact
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .backup import create_backup, restore_backup
@@ -56,7 +57,14 @@ def build_parser():
     vs=sub.add_parser("venv-setup",help="Plan project-local Python dependency isolation; requires --apply to make changes")
     vs.add_argument("--apply",action="store_true",help="Create/reuse .venv and install the project into it")
     vs.add_argument("--with-images",action="store_true",help="Also install the declared optional images extra")
+    vs.add_argument("--with-signatures",action="store_true",help="Also install the declared optional cryptography/signature-verification extra")
     vs.add_argument("--timeout",type=float,default=300,help="Maximum timeout per setup command (seconds, capped at 300)")
+    va=sub.add_parser("verify-artifact",help="Verify a local artifact against a trusted source allowlist and SHA-256 manifest; performs no download or install")
+    va.add_argument("artifact",help="Local artifact file to verify")
+    va.add_argument("manifest",help="JSON provenance manifest containing name, version, source_url and sha256")
+    va.add_argument("--trusted-source-host",action="append",required=True,help="Explicit trusted HTTPS source hostname (repeatable)")
+    va.add_argument("--trusted-ed25519-key",default=None,help="Path to a separately trusted raw 32-byte Ed25519 public key")
+    va.add_argument("--signature-required",action="store_true",help="Fail unless a valid Ed25519 signature is present")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
     op=sub.add_parser("opentoonz-check",help="Detect OpenToonz and perform a non-destructive version probe")
     op.add_argument("--executable",default=None)
@@ -303,10 +311,26 @@ def main(argv=None):
         return 0
     if cmd == "venv-setup":
         result = apply_venv_setup(
-            Path(args.root), with_images=args.with_images, apply=args.apply, timeout=args.timeout
+            Path(args.root), with_images=args.with_images, with_signatures=args.with_signatures, apply=args.apply, timeout=args.timeout
         )
         dump(result)
         return 1 if result.get("status") == "FAILED" else 0
+    if cmd == "verify-artifact":
+        try:
+            manifest = json.loads(Path(args.manifest).read_text(encoding="utf-8"))
+            public_key = Path(args.trusted_ed25519_key).read_bytes() if args.trusted_ed25519_key else None
+            result = verify_artifact(
+                args.artifact, manifest, args.trusted_source_host,
+                trusted_public_key=public_key, signature_required=args.signature_required,
+            )
+        except (OSError, ValueError) as exc:
+            result = {
+                "status": "FAILED", "error": str(exc),
+                "installation_performed": False, "network_accessed": False,
+                "artifact_executed": False, "ai_video_generation": "PROHIBITED",
+            }
+        dump(result)
+        return 0 if result.get("status") in {"VERIFIED", "HASH_VERIFIED_UNSIGNED"} else 1
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)

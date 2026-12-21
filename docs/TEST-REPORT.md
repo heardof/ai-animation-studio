@@ -664,3 +664,16 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Tests cover dry-run, explicit apply, optional extra, platform-specific interpreter path, reuse, unsafe path rejection, symlink rejection, failure reporting and pip suppression when venv creation does not produce an interpreter.
 - No actual environment was created and no packages were installed in this development session.
 - CI and real clean-directory smoke tests have not yet run; V2-1729 remains unchecked.
+
+
+## 2026-12-21 — V2-1730 supply-chain verification implementation pending CI
+
+- Added offline source-host allowlist and SHA-256 verification with mandatory manifest digest.
+- Added optional Ed25519 verification over canonical JSON provenance metadata (name, version, source URL and SHA-256) using a separately supplied trusted public key; the manifest cannot provide its own trust anchor.
+- Added CLI and tests for source URL rejection, allowlist mismatch, hash mismatch, symlink rejection, unsigned/required-signature behavior, canonical signature tampering, query redaction and CLI exit status.
+- No network/download/install/execute operation was performed. CI and package builds have not yet run on this clean branch.
+
+
+- Added optional `signatures` extra (`cryptography>=41`) and `venv-setup --with-signatures`; default dependency installation remains unchanged.
+- Updated test workflow to install the explicit signature extra so Ed25519 success and metadata-tampering tests execute in CI.
+- Latest CI after this change is pending; no test result is claimed yet.
