@@ -477,6 +477,7 @@ def test_inbetween_job_status_is_mirrored_into_canonical_task(tmp_path):
     from studio.inbetween import _snapshot
 
     studio, project = _studio(tmp_path)
+    shot = studio.create_shot(project["id"], "In-between adapter test", 1, frame_start=1, frame_end=3)
     timestamp = datetime.now(timezone.utc).isoformat()
     with studio.db.connect() as con:
         con.execute(
@@ -484,7 +485,7 @@ def test_inbetween_job_status_is_mirrored_into_canonical_task(tmp_path):
             (id,project_id,shot_id,start_frame,end_frame,source_start_path,source_start_sha256,
              source_end_path,source_end_sha256,output_dir,prompt,status,total_frames,created_at,updated_at)
             VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            ("ibj-test", project["id"], "shot-test", 1, 3, "start.png", "a"*64,
+            ("ibj-test", project["id"], shot["id"], 1, 3, "start.png", "a"*64,
              "end.png", "b"*64, "out", "move", "READY", 1, timestamp, timestamp),
         )
         con.execute(
