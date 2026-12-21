@@ -934,4 +934,4 @@ aianim --root ./workspace production-task-retry TASK_ID
 aianim --root ./workspace production-task-resume-expired TASK_ID
 ```
 
-This is the initial migration layer. FrameOps and Inbetween retain their specialized frame-level checkpoints and still require full lifecycle wiring to the canonical task records.
+FrameOps job reads and Inbetween job snapshots lazily register/synchronize their status with canonical task records. Their specialized frame-level checkpoints remain authoritative; do not create another generic queue.
