@@ -913,7 +913,7 @@ aianim install-execution-plan install-item.json command.json # guarded execution
 
 ### Unified Production Task Engine (V2-1735 implementation candidate)
 
-The unified task API provides worker-owned execution leases, bounded retries, heartbeats, resumable JSON checkpoints, cancellation requests and append-only audit events. The existing `task-create/task-update` API remains available through a compatibility adapter.
+The default worker lease is 1,800 seconds (30 minutes), and heartbeats can extend a live lease. The unified task API provides worker-owned execution leases, bounded retries, heartbeats, resumable JSON checkpoints, cancellation requests and append-only audit events. The existing `task-create/task-update` API remains available through a compatibility adapter.
 
 ```bash
 # Create a typed production task
@@ -924,9 +924,13 @@ aianim --root ./workspace production-task-list --project-id PROJECT_ID
 aianim --root ./workspace production-task-show TASK_ID
 
 # Claim, checkpoint and heartbeat from a worker
-aianim --root ./workspace production-task-claim TASK_ID worker-01 --lease-seconds 1800
+aianim --root ./workspace production-task-claim-next PROJECT_ID worker-01 --lease-seconds 1800
+# Or claim a known task ID
+# aianim --root ./workspace production-task-claim TASK_ID worker-01 --lease-seconds 1800
 aianim --root ./workspace production-task-checkpoint TASK_ID worker-01 45 --data '{"frame":108}'
 aianim --root ./workspace production-task-heartbeat TASK_ID worker-01 --lease-seconds 1800
+aianim --root ./workspace production-task-finish TASK_ID worker-01 COMPLETED --deliverable renders/shot-01.mp4
+aianim --root ./workspace production-task-ack-cancel TASK_ID worker-01
 
 # Request cancellation, bounded retry, or recover an expired worker lease
 aianim --root ./workspace production-task-cancel TASK_ID
