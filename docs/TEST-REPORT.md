@@ -688,3 +688,18 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - The test workflow installed optional `signatures` extra and exercised real Ed25519 valid-signature and canonical-metadata-tampering tests.
 - All four runners created and installed the project-local `.venv` with `--with-signatures`, ran the installed `aianim --help` and imported cryptography 51.0.1. These installs occurred only in disposable GitHub runners.
 - V2-1729 and V2-1730 accepted at code/CI level. V2-1731 remains pending independent PR validation and external identity/policy integration.
+
+
+## 2026-12-21 — V2-1732 implementation pending CI
+
+- Added `studio/install_execution.py`: guarded execution plan, separate execution fingerprint binding the exact command/rollback/retry policy, project-local atomic ledger, exclusive lock, idempotent success skip, interrupted RUNNING protection, bounded retries, timeout behavior, batch failure isolation, redacted JSONL logs and explicit rollback authorization.
+- Apply requires an injected application-owned trusted verifier to confirm both identity and installation policy authorization; local approval records alone cannot pass.
+- Added dry-run-only CLI `install-execution-plan`; no CLI path executes an installer.
+- Added tests for dry-run/no-side-effects, missing/stale/tampered authorization, shell rejection, idempotency, retries, timeout, rollback, failure isolation, locks, corrupt ledger, symlink state paths and CLI behavior.
+- No package manager, installer, host configuration or rollback command was executed. CI has not run on this branch yet.
+
+
+## 2026-12-21 — V2-1732 30-minute execution timeout
+
+- Install and rollback subprocess timeout range is now 1–1,800 seconds (30 minutes); default is 1,800 seconds (30 minutes).
+- Boundary tests accept 1,800 seconds and reject 1,801 seconds. CI rerun pending.

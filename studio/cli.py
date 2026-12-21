@@ -7,6 +7,7 @@ from .install_plan import build_install_plan
 from .venv_manager import apply_venv_setup
 from .supply_chain import verify_artifact
 from .approval_gates import evaluate_approval_record
+from .install_execution import build_install_execution_plan
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .backup import create_backup, restore_backup
@@ -69,6 +70,15 @@ def build_parser():
     ap=sub.add_parser("approval-check",help="Validate a per-item approval record; never authorizes or executes installation")
     ap.add_argument("item",help="JSON file containing one install-plan item")
     ap.add_argument("record",help="JSON file containing explicit per-gate decisions")
+    iep=sub.add_parser("install-execution-plan",help="Build a guarded install execution plan only; never executes commands")
+    iep.add_argument("item",help="JSON file containing one install-plan item")
+    iep.add_argument("command_file",help="JSON file containing the exact installer argument array")
+    iep.add_argument("--rollback-command",default=None,help="Optional JSON file containing an explicit rollback argument array")
+    iep.add_argument("--timeout",type=float,default=1800)
+    iep.add_argument("--max-attempts",type=int,default=2)
+    iep.add_argument("--retryable-exit-code",action="append",type=int,default=None)
+    iep.add_argument("--retry-timeouts",action="store_true")
+    iep.add_argument("--partial-changes-possible",action="store_true")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
     op=sub.add_parser("opentoonz-check",help="Detect OpenToonz and perform a non-destructive version probe")
     op.add_argument("--executable",default=None)
@@ -348,6 +358,29 @@ def main(argv=None):
             }
         dump(result)
         return 0 if result.get("status") == "REVIEW_COMPLETE_NOT_AUTHORIZED" else 1
+    if cmd == "install-execution-plan":
+        try:
+            item = json.loads(Path(args.item).read_text(encoding="utf-8"))
+            command = json.loads(Path(args.command_file).read_text(encoding="utf-8"))
+            rollback = json.loads(Path(args.rollback_command).read_text(encoding="utf-8")) if args.rollback_command else None
+            plan = build_install_execution_plan(
+                item, command, rollback_command=rollback,
+                timeout_seconds=args.timeout, max_attempts=args.max_attempts,
+                retryable_exit_codes=tuple(args.retryable_exit_code or (75, 111, 120)),
+                retry_timeouts=args.retry_timeouts,
+                partial_changes_possible=args.partial_changes_possible,
+            )
+            result = plan.to_dict()
+        except (OSError, ValueError) as exc:
+            result = {
+                "status": "INVALID_EXECUTION_PLAN", "error": str(exc),
+                "dry_run": True, "installation_performed": False,
+                "ai_video_generation": "PROHIBITED",
+            }
+            dump(result)
+            return 1
+        dump(result)
+        return 0
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)

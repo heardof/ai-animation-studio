@@ -995,3 +995,29 @@ Evidence: PR #70 merged; final test run `50697683124` (Ubuntu 375 passed/3 skipp
 - [ ] Approver, reason and timezone-aware timestamp required; N/A needs specific explanation.
 - [ ] Missing, rejected, duplicate, unknown, malformed and stale decisions block review completion.
 - [ ] Local review records never authenticate identity or authorize installation; external trusted approval integration remains required.
+
+
+## V2-1731 — Per-item approval review gates — merged, partial
+
+- [x] Seven mandatory gates are attached to every selected install-plan item; all start pending.
+- [x] Decisions bind to the package/version/source/license/cost/privilege/status fingerprint; missing, rejected, duplicate, unknown, malformed and stale decisions block review completion.
+- [x] CLI reports review completeness without authorizing installation.
+- [ ] Trusted approver identity and policy authorization provider is not yet integrated. Local records cannot authorize installation.
+
+Evidence: PR #71 merged; test workflow run `50700701960` and package workflow run `50700701994` passed all Windows/Linux × Python 3.10/3.12 jobs.
+
+## V2-1732 — Idempotent install execution, failure isolation, retries, logs and rollback — pending CI
+
+- [ ] Exact execution fingerprint binds command, rollback command and execution policy to trusted approval.
+- [ ] Dry-run and missing/invalid trusted authorization block before filesystem writes or subprocess execution.
+- [ ] Execute argument arrays only with `shell=False`; reject command shells and inline scripting.
+- [ ] Project-local atomic ledger and exclusive lock provide idempotency; successful items are not executed twice.
+- [ ] Bounded retry policy only retries explicitly retryable exit codes; timeouts are not retried by default.
+- [ ] Each install/rollback subprocess timeout is configurable from 1 to 1,800 seconds (30 minutes); 1,800 seconds is accepted and larger values are rejected.
+- [ ] A stale RUNNING ledger entry blocks and requires manual reconciliation.
+- [ ] Batch items fail independently; later items continue unless stop-on-failure is selected.
+- [ ] Logs redact tokens/passwords and retain bounded output tails.
+- [ ] Rollback runs only for explicitly declared rollback commands with separate trusted rollback authorization.
+- [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
+
+The CLI `install-execution-plan` only creates a dry-run plan. Actual execution remains unavailable until trusted external approval is configured.

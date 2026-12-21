@@ -898,4 +898,8 @@ aianim --root ./my-project venv-setup --apply # explicit project-local setup
 aianim --root ./my-project venv-setup --apply --with-signatures # install optional signature verification support
 aianim verify-artifact tool.zip provenance.json --trusted-source-host downloads.example.org # offline source/hash verification
 aianim approval-check install-item.json approval-record.json # review completeness only; never authorizes installation
+aianim install-execution-plan install-item.json command.json # guarded execution plan only; never executes
 ```
+
+
+**Guarded installation execution planning:** `aianim install-execution-plan <item.json> <command.json> --timeout 1800` builds a dry-run plan with a 30-minute per-command timeout ceiling. It never runs the installer. Actual execution remains behind the application-owned trusted approval verifier.
