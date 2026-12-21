@@ -108,8 +108,8 @@ class InstallExecutionPlan:
             object.__setattr__(self, "rollback_command", _validate_command(self.rollback_command, "Rollback command"))
         if isinstance(self.timeout_seconds, bool) or not isinstance(self.timeout_seconds, (int, float)):
             raise ValueError("timeout_seconds must be numeric")
-        if not math.isfinite(float(self.timeout_seconds)) or not 1 <= float(self.timeout_seconds) <= 600:
-            raise ValueError("timeout_seconds must be between 1 and 600")
+        if not math.isfinite(float(self.timeout_seconds)) or not 1 <= float(self.timeout_seconds) <= 1800:
+            raise ValueError("timeout_seconds must be between 1 and 1800")
         if isinstance(self.max_attempts, bool) or not isinstance(self.max_attempts, int) or not 1 <= self.max_attempts <= 3:
             raise ValueError("max_attempts must be between 1 and 3")
         if not isinstance(self.retry_timeouts, bool) or not isinstance(self.partial_changes_possible, bool):
@@ -194,8 +194,8 @@ def build_install_execution_plan(
     rollback_args = _validate_command(rollback_command, "Rollback command") if rollback_command is not None else None
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)):
         raise ValueError("timeout_seconds must be numeric")
-    if not math.isfinite(float(timeout_seconds)) or not 1 <= float(timeout_seconds) <= 600:
-        raise ValueError("timeout_seconds must be between 1 and 600")
+    if not math.isfinite(float(timeout_seconds)) or not 1 <= float(timeout_seconds) <= 1800:
+        raise ValueError("timeout_seconds must be between 1 and 1800")
     if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 3:
         raise ValueError("max_attempts must be between 1 and 3")
     if not isinstance(retryable_exit_codes, (list, tuple, set)):
