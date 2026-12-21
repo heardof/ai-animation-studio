@@ -169,3 +169,17 @@ def test_inventory_status_must_be_a_string():
         "opentoonz", [{"id": "blender", "status": ["TEST_PASSED"]}]
     )
     assert report["status"] == "NO_SAFE_ALTERNATIVE"
+
+
+def test_cli_auto_detects_local_tools_when_inventory_not_supplied(monkeypatch, capsys):
+    from studio import cli
+
+    detected = [{"name": "blender", "status": "TEST_PASSED"}]
+    calls = []
+    monkeypatch.setattr(cli, "detect_tools", lambda timeout=5: detected)
+    monkeypatch.setattr(cli, "recommend_alternative_routes", lambda *a, **k: (
+        calls.append((a, k)) or {"status": "ALTERNATIVE_AVAILABLE"}
+    ))
+    assert cli.main(["alternative-routes", "opentoonz"]) == 0
+    assert calls[0][0] == ("opentoonz", detected)
+    assert "ALTERNATIVE_AVAILABLE" in capsys.readouterr().out
