@@ -706,10 +706,21 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - PR #72 merged as `a086953756dba69415eadfdcd58b92da177d185a`. Test run `50710371874`: Ubuntu Python 3.10/3.12 each 430 passed, 3 skipped; Windows Python 3.10/3.12 each 431 passed, 2 skipped. Package run `50710371860`: all four platform/Python builds passed.
 - V2-1732 remains PARTIAL until trusted external identity/policy integration; no real installer was run.
 
-## 2026-12-21 — V2-1733 post-install verification implementation pending CI
+## 2026-12-21 — V2-1733 post-install verification merged and CI passed
 
 - Added `studio/install_verification.py` with version checks and safest available smoke probes for FFmpeg, ffprobe, Blender, Krita and OpenToonz.
 - FFmpeg uses a deterministic null render; ffprobe inspects a temporary WAV fixture; Blender performs fixed headless factory startup. Krita/OpenToonz remain version-only because no stable documented headless smoke contract is available.
 - Added read-only `verify-installation` CLI and a post-install result gate requiring a successful installation result with a matching dependency ID.
 - No installation or network access is performed. Version and smoke probes redirect common user profiles, XDG directories, temporary paths and Blender-specific user directories into disposable per-probe directories, then clean them up.
+- PR #73 merged as `0da8997851a64d17a886105f5955091f84595f3b`. Python run `50712588137`: Ubuntu Python 3.10/3.12 each 453 passed, 3 skipped; Windows Python 3.10/3.12 each 454 passed, 2 skipped. Package run `50712588200`: all four Windows/Linux × Python 3.10/3.12 jobs passed.
+- V2-1733 remains PARTIAL/NEEDS_REAL_WORLD_TEST for actual installed binaries; Krita/OpenToonz are version-only pending documented smoke contracts. No installer or network access was used.
+
+
+## 2026-12-21 — V2-1734 alternative production routes implementation pending CI
+
+- Added `studio/alternative_routes.py` with explicit tool fallback catalog and capability/quality-floor matching.
+- Default `preserve` policy accepts only full capability coverage and workflow changes that preserve output quality. Reduced-quality/deferred routes require explicit policy.
+- Missing FFmpeg can only defer encoded delivery while preserving frame sequence/audio assets; AI video-generation fallback is prohibited.
+- Added `alternative-routes` CLI; it auto-detects the local tool inventory through existing read-only probes unless explicitly overridden. No installer, package manager, network call or automatic switch occurs.
+- Added tests for capability mismatch, availability fail-closed behavior, quality floors, deterministic output, deferred delivery, no-AI-video policy and CLI exit codes.
 - CI has not run on this branch yet.
