@@ -1598,3 +1598,14 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Started `v2/post-install-verification` for V2-1733: version checks and deterministic smoke tests for FFmpeg, ffprobe and Blender; Krita/OpenToonz are honestly reported as version-only until documented headless smoke contracts are available.
 
 - V2-1733 probes isolate HOME/USERPROFILE/APPDATA/XDG and Blender user config/scripts/data/extensions into per-probe temporary directories; these directories are removed after each check.
+
+
+## 2026-12-21 — PR #73 merged; V2-1733 code/CI accepted, workstation smoke acceptance remains
+
+- PR #73 `feat(v2): add post-install version and smoke verification` merged to main as `0da8997851a64d17a886105f5955091f84595f3b`.
+- Python test run `50712588137`: Ubuntu Python 3.10/3.12 each 453 passed, 3 skipped; Windows Python 3.10/3.12 each 454 passed, 2 skipped.
+- Package build run `50712588200`: Windows/Linux × Python 3.10/3.12 all four jobs passed.
+- FFmpeg deterministic null-render, ffprobe temporary-WAV probe, Blender headless factory startup, executable/version matching, timeout/error handling, credential redaction, dependency-bound install-result gate and temporary user-profile isolation are covered by tests.
+- Krita/OpenToonz intentionally remain version-only; no undocumented GUI automation is claimed. Real workstation smoke tests for actual installed binaries remain a PARTIAL/NEEDS_REAL_WORLD_TEST acceptance item.
+- No installer or package manager was run. No network or AI video-generation service was invoked.
+- Started `v2/alternative-production-routes` for V2-1734: deterministic alternatives and production-route decision support when required tools are unavailable.
