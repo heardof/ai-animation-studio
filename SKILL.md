@@ -698,8 +698,8 @@ When a required tool is missing, run `aianim alternative-routes <dependency_id>`
 Use the canonical task lifecycle for new production work rather than creating another module-specific generic queue:
 
 - Create typed tasks with `production-task-create`; inspect with `production-task-list/show`.
-- Workers must claim a task before running. A task lease has an owner and bounded expiry; only that owner may heartbeat, checkpoint or complete it.
-- Persist resumable progress with `production-task-checkpoint`; use cancellation requests and acknowledge them at safe worker boundaries.
+- Workers must claim a task before running; use priority-based `production-task-claim-next` when scheduling a project queue. The default lease is 1,800 seconds (30 minutes). Only the active owner may heartbeat, checkpoint or finish; expired workers are fenced out.
+- Persist resumable progress with `production-task-checkpoint`; finish with `production-task-finish`; use cancellation requests and `production-task-ack-cancel` at safe worker boundaries.
 - Retries are bounded by each task's max-attempt budget. Expired worker leases recover from the last committed checkpoint; a pending cancellation recovers as CANCELLED.
 - The original `task-create/task-update` commands remain supported through a legacy adapter.
 - FrameOps `get_job` and Inbetween `_snapshot` automatically link/synchronize their domain job status to canonical task records. Keep their specialized frame checkpoints; do not create a second generic queue or delete legacy stores during the compatibility period.
