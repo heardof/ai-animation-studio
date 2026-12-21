@@ -372,3 +372,14 @@ def test_expired_lease_with_pending_cancel_recovers_as_cancelled(tmp_path):
     recovered = engine.resume_expired(task["id"])
     assert recovered["status"] == "CANCELLED"
     assert recovered["cancel_requested"] == 1
+
+
+
+def test_legacy_task_api_preserves_status_and_same_status_deliverable_updates(tmp_path):
+    studio, project = _studio(tmp_path)
+    legacy = studio.create_task(project["id"], "Write script", "writer", "Draft scene")
+    reviewing = studio.update_task(legacy["id"], "REVIEWING", "first draft")
+    assert reviewing["status"] == "REVIEWING"
+    same = studio.update_task(legacy["id"], "REVIEWING", "revised draft")
+    assert same["deliverable"] == "revised draft"
+    assert ProductionTaskEngine(studio).get(legacy["id"])["deliverable"] == "revised draft"
