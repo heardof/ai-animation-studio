@@ -283,7 +283,7 @@
 
 - 当前仓库 main 基线：**V0.3.0**（V0.2.8 参考资产库、V0.2.9 图像规格检查和 V0.3.0 Shot 级参考资产绑定均已合并）。
 - 当前开发目标：**V0.3.1 Shot 参考图注入 Provider**。作业创建时保存已审批参考资产版本快照；每次请求前校验审批状态、版本、项目内路径、文件大小与 SHA-256；参考图随端点关键帧一并进入多图 multipart 请求。真实 Provider 多图兼容性和模型视觉一致性仍需实机验收。
-- 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / macOS 目标兼容。
+- 技术基础：Python 3.10+、SQLite、CLI；Windows / Linux / 目标平台为 Windows / Linux；macOS 不在支持范围。
 - 已有基础：项目/任务/专家/镜头/帧/资产/版本/缺陷/审计数据；暂停与用户接管；OpenAI-compatible 文本 Provider 和串行 AI Director；Krita ORA 模板与安全副本导出；V0.1.3 PNG 帧批次导入和 OpenToonz 可执行文件探测；V0.1.4 常见栅格图像、预览、批次清单、幂等导入和归档回滚。
 - 已完成项只作为基线，不是本清单的主要内容。真实 Krita / OpenToonz 运行仍需用户机器验收。
 - 用户最高控制权：随时暂停、接管、锁定素材；任何 AI 或自动化流程不得绕过。
@@ -291,7 +291,7 @@
 ## 2. 未完成任务总清单
 
 ### A. OpenToonz 深度适配
-- [ ] 在 Windows / Linux / macOS 分别验证 OpenToonz 可执行文件发现与版本识别。
+- [ ] 在 Windows / Linux 分别验证 OpenToonz 可执行文件发现与版本识别；macOS N/A。
 - [ ] 调研并确认各平台、各版本可用的场景文件格式与 CLI 能力；禁止假设存在未验证命令。
 - [x] `.tnz` XML 通用只读解析：提取可识别的尺寸、帧率及 level/column/exposure-like 节点（真实版本语义仍待实机确认）。
 - [ ] 在用户确认后创建可被 OpenToonz 实际打开的场景模板。
@@ -384,7 +384,7 @@
 
 ### K. 跨平台、安装与发布
 - [ ] Windows 10/11 安装与运行验收。
-- [ ] macOS Intel / Apple Silicon 安装与运行验收。
+- [x] macOS Intel / Apple Silicon 安装与运行验收 N/A（用户明确排除 macOS 支持）。
 - [ ] Linux 主流发行版安装与运行验收。
 - [ ] 外部软件路径配置、中文/空格路径、权限和非管理员运行测试。
 - [ ] 制作安装包、首次启动向导、依赖检查和卸载程序。
@@ -454,7 +454,7 @@
 - [x] `frame-batch-list` 列表命令。
 - [x] `frame-batch-rollback` 将批次归档、撤销帧登记，保留归档文件。
 - [x] 26 项自动化测试通过；编译与 CLI 检查通过。
-- [ ] Windows/macOS/Linux 实机验收和大批次性能测试。
+- [ ] Windows/Linux 实机验收和大批次性能测试。
 - [ ] PSD 图层保真、缩略图缓存、断点续传与帧率转换。
 
 ## 7. 当前下一优先级
@@ -477,7 +477,7 @@
 - [ ] 建立真实 OpenToonz level 文件生成/导入机制，优先研究官方支持的文件格式或脚本 API。
 - [ ] 将映射计划转为可导入曝光表，并在真实软件中打开、保存、重开、播放验收。
 - [ ] 实现目标场景备份、写入前 diff 预览、用户确认、失败恢复。
-- [ ] 完成 Windows/macOS/Linux 的真实软件兼容矩阵。
+- [ ] 完成 Windows/Linux 的真实软件兼容矩阵；macOS 不属于目标平台。
 
 ### 已知限制
 - `.tnz` XML 的字段结构与语义可能随 OpenToonz 版本变化；当前为通用只读解析器，不承诺完整语义覆盖。
@@ -1557,3 +1557,14 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Added optional `signatures` dependency extra (`cryptography>=41`) for Ed25519 verification; it is not part of the default install.
 - Extended project-local `venv-setup --with-signatures` so users can explicitly install signature verification support into the project `.venv` without modifying global Python.
 - CI test matrix now installs the optional signature extra so real Ed25519 verification and metadata-tampering tests execute instead of being skipped.
+
+
+## 2026-12-21 — V2-1729 / V2-1730 merged; V2-1731 implementation in review
+
+- PR #67 merged: `a9a9a7120e1dc5942199d03a8239444909d03897`.
+- PR #70 merged: `7e991c9a00e1e47753d042acb51106cf0f38379b`.
+- PR #70 final CI: workflow run `50697683124` passed Ubuntu/Windows × Python 3.10/3.12; package workflow run `50697683118` passed all four build jobs.
+- Test summaries: Ubuntu Python 3.10/3.12 each 375 passed, 3 skipped; Windows Python 3.10/3.12 each 376 passed, 2 skipped.
+- All four runners performed a real project-local `.venv` creation/install with `--with-signatures`, invoked the installed `aianim --help` entry point and imported cryptography 51.0.1. This was performed only on disposable GitHub runners.
+- V2-1729 and V2-1730 are complete at the code/CI acceptance level. V2-1726/V2-1728 still require target-machine metadata/license and real-world checks.
+- V2-1731 is now on clean main-based branch `v2/install-approval-gates-main`; its local review records deliberately do not authenticate approvers or authorize installation. CI and trusted external identity/policy integration remain open.
