@@ -134,7 +134,7 @@ def _normalize_available_tools(available_tools):
             if status is None:
                 status_value = item.get("status")
                 status = isinstance(status_value, str) and status_value in {
-                    "AVAILABLE", "TEST_PASSED", "INSTALLED", "LAUNCHABLE", "READY", "VERIFIED"
+                    "AVAILABLE", "TEST_PASSED", "READY", "VERIFIED"
                 }
             if isinstance(name, str) and status is True:
                 available.add(name.lower())
