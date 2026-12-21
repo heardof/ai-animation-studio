@@ -686,3 +686,8 @@ The install executor is a library API behind an application-owned trusted approv
 ## Post-install verification (V2-1733)
 
 After an approved installation succeeds, run `aianim verify-installation <ffmpeg|ffprobe|blender|krita|opentoonz>` to check the executable and version. FFmpeg, ffprobe and Blender have deterministic headless smoke tests. Krita and OpenToonz currently report version-only verification; do not treat this as full application smoke acceptance. Verification never installs software, accesses the network, or invokes AI video generation. Version/smoke subprocesses use disposable HOME/USERPROFILE/APPDATA/XDG and Blender-specific profile directories, removed after probing, to avoid changing the user's normal application configuration.
+
+
+## Alternative production routes (V2-1734)
+
+When a required tool is missing, run `aianim alternative-routes <dependency_id> --available-tool <tool_id>`. The decision engine compares required capabilities against an explicit route catalog and reports limitations/quality impact. Default policy preserves capabilities; reduced or deferred routes require an explicit policy. The tool never installs or switches software automatically. Missing FFmpeg can only defer encoded delivery while retaining frame sequences/audio assets; never route to AI video generation.
