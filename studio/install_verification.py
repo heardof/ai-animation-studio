@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -53,9 +54,31 @@ def _resolve_executable(tool_id, executable=None):
     return str(Path(found).resolve()) if found else None
 
 
-def _run(runner, command, timeout, cwd=None):
+def _isolated_environment(directory):
+    """Redirect common user config/cache/temp locations into a disposable directory."""
+    root = Path(directory)
+    paths = {
+        "HOME": root / "home",
+        "USERPROFILE": root / "profile",
+        "APPDATA": root / "appdata" / "roaming",
+        "LOCALAPPDATA": root / "appdata" / "local",
+        "XDG_CONFIG_HOME": root / "xdg" / "config",
+        "XDG_CACHE_HOME": root / "xdg" / "cache",
+        "XDG_DATA_HOME": root / "xdg" / "data",
+        "TMP": root / "tmp",
+        "TEMP": root / "tmp",
+        "TMPDIR": root / "tmp",
+    }
+    for path in paths.values():
+        path.mkdir(parents=True, exist_ok=True)
+    environment = os.environ.copy()
+    environment.update({key: str(path) for key, path in paths.items()})
+    return environment
+
+
+def _run(runner, command, timeout, cwd=None, env=None):
     return runner(
-        command, cwd=cwd, shell=False, check=False,
+        command, cwd=cwd, env=env, shell=False, check=False,
         capture_output=True, text=True, timeout=timeout,
     )
 
@@ -75,7 +98,9 @@ def _smoke_probe(tool_id, executable, timeout, runner):
             "-f", "lavfi", "-i", "color=c=black:s=16x16:d=0.04",
             "-frames:v", "1", "-f", "null", "-",
         ]
-        result = _run(runner, command, timeout)
+        with tempfile.TemporaryDirectory(prefix="aianim-ffmpeg-") as directory:
+            result = _run(runner, command, timeout, cwd=directory,
+                          env=_isolated_environment(directory))
         return {
             "status": "PASSED" if result.returncode == 0 else "FAILED",
             "kind": "DETERMINISTIC_NULL_RENDER",
@@ -92,7 +117,8 @@ def _smoke_probe(tool_id, executable, timeout, runner):
                 executable, "-v", "error", "-show_entries", "format=format_name",
                 "-of", "json", str(sample),
             ]
-            result = _run(runner, command, timeout, cwd=directory)
+            result = _run(runner, command, timeout, cwd=directory,
+                          env=_isolated_environment(directory))
             parsed = None
             if result.returncode == 0:
                 try:
@@ -116,7 +142,9 @@ def _smoke_probe(tool_id, executable, timeout, runner):
             executable, "--background", "--factory-startup",
             "--python-expr", expression,
         ]
-        result = _run(runner, command, timeout)
+        with tempfile.TemporaryDirectory(prefix="aianim-blender-") as directory:
+            result = _run(runner, command, timeout, cwd=directory,
+                          env=_isolated_environment(directory))
         passed = result.returncode == 0 and "AIANIM_SMOKE_OK" in (result.stdout or "")
         return {
             "status": "PASSED" if passed else "FAILED",
@@ -181,7 +209,11 @@ def verify_installed_tool(
     result["executable"] = path
     version_command = [path] + TOOL_COMMANDS[tool_id][1]
     try:
-        version_result = _run(runner, version_command, float(timeout_seconds))
+        with tempfile.TemporaryDirectory(prefix="aianim-version-") as directory:
+            version_result = _run(
+                runner, version_command, float(timeout_seconds), cwd=directory,
+                env=_isolated_environment(directory),
+            )
     except subprocess.TimeoutExpired:
         result["status"] = "VERSION_PROBE_TIMEOUT"
         result["version_probe"] = {"status": "TIMEOUT"}
