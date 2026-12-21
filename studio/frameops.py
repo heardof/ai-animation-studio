@@ -203,6 +203,25 @@ def create_verify_job(studio, batch_id: str, batch_size: int = 25) -> dict:
     return get_job(studio, job_id)
 
 
+def _sync_production_task(studio, job: dict) -> None:
+    from .task_engine import ProductionTaskEngine
+
+    status_map = {"PAUSED": "RETRY_WAIT"}
+    task_status = status_map.get(job["status"], job["status"])
+    engine = ProductionTaskEngine(studio)
+    engine.register_external(
+        job["project_id"], "FRAMEOPS", job["id"],
+        "Frame verification: " + job["id"], status=task_status,
+        task_type="FRAMEOPS",
+        metadata={"batch_id": job["batch_id"], "shot_id": job["shot_id"],
+                  "total_frames": job["total_frames"]},
+    )
+    engine.sync_external_status("FRAMEOPS", job["id"], task_status, metadata={
+        "domain_status": job["status"], "verified_frames": job.get("verified_frames", 0),
+        "failed_frames": job.get("failed_frames", 0),
+    })
+
+
 def get_job(studio, job_id: str) -> dict:
     _ensure_schema(studio)
     job = studio.db.one("SELECT * FROM frame_ops_jobs WHERE id=?", (job_id,))
@@ -210,6 +229,7 @@ def get_job(studio, job_id: str) -> dict:
         raise FrameOpsError(f"FrameOps job not found: {job_id}")
     job["checkpoints"] = studio.db.rows(
         "SELECT * FROM frame_ops_checkpoints WHERE job_id=? ORDER BY frame_no", (job_id,))
+    _sync_production_task(studio, job)
     return job
 
 
