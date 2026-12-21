@@ -126,7 +126,7 @@ def test_success_is_idempotent_and_redacts_secrets_from_ledger_and_logs(tmp_path
         assert kwargs["shell"] is False
         return _result(0, stdout="token=secret-value installed", stderr="password=hunter2")
 
-    verifier = lambda *_: _authorization(item)
+    verifier = _verifier(item)
     first = execute_install_item(item, plan, authorization_verifier=verifier,
                                   root=tmp_path, apply=True, runner=runner)
     second = execute_install_item(item, plan, authorization_verifier=verifier,
@@ -153,7 +153,7 @@ def test_retryable_exit_code_retries_and_persists_attempt_count(tmp_path):
         calls.append(command)
         return _result(75, stderr="temporary repository lock") if len(calls) == 1 else _result(0)
 
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True, runner=runner)
     assert result["status"] == "SUCCEEDED"
     assert result["attempts"] == 2
@@ -164,7 +164,7 @@ def test_non_retryable_failure_does_not_retry(tmp_path):
     item = _item()
     plan = _plan(item, retryable_exit_codes=(75,))
     calls = []
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True,
                                   runner=lambda *a, **k: calls.append(a) or _result(1, stderr="bad package"))
     assert result["status"] == "FAILED"
@@ -179,7 +179,7 @@ def test_timeout_is_not_retried_by_default(tmp_path):
     def runner(command, **kwargs):
         raise subprocess.TimeoutExpired(command, kwargs["timeout"], output="token=abc")
 
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True, runner=runner)
     assert result["status"] == "TIMED_OUT"
     assert result["attempts"] == 1
@@ -220,7 +220,7 @@ def test_rollback_is_not_run_without_explicit_rollback_authorization(tmp_path):
 def test_partial_failure_without_rollback_is_reported_not_hidden(tmp_path):
     item = _item()
     plan = _plan(item, partial_changes_possible=True)
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True, runner=lambda *a, **k: _result(1))
     assert result["status"] == "FAILED_ROLLBACK_UNAVAILABLE"
 
@@ -272,7 +272,7 @@ def test_existing_ledger_lock_blocks_concurrent_execution(tmp_path):
     lock.parent.mkdir(parents=True)
     lock.write_text("held", encoding="utf-8")
     calls = []
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
     assert result["status"] == "LOCKED"
     assert calls == []
@@ -285,7 +285,7 @@ def test_corrupt_ledger_fails_closed_without_running_command(tmp_path):
     ledger.parent.mkdir(parents=True)
     ledger.write_text("{not-json", encoding="utf-8")
     calls = []
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
     assert result["status"] == "LEDGER_OR_EXECUTION_ERROR"
     assert calls == []
@@ -302,7 +302,7 @@ def test_symlinked_state_directory_is_rejected(tmp_path):
         studio.symlink_to(outside, target_is_directory=True)
     except (OSError, NotImplementedError):
         pytest.skip("Symlink creation is unavailable")
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True, runner=lambda *a, **k: _result(0))
     assert result["status"] == "BLOCKED_UNSAFE_STATE_PATH"
     assert not list(outside.iterdir())
@@ -319,7 +319,7 @@ def test_running_ledger_entry_requires_manual_reconciliation(tmp_path):
         "items": {key: {"status": "RUNNING", "attempts": 1, "idempotency_key": key}},
     }), encoding="utf-8")
     calls = []
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
                                   root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
     assert result["status"] == "INTERRUPTED_REQUIRES_REVIEW"
     assert calls == []
