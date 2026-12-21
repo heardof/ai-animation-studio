@@ -162,7 +162,7 @@ def recommend_alternative_routes(
     allowed_impacts = {
         "preserve": {"NONE", "WORKFLOW_CHANGE"},
         "allow_reduced": {"NONE", "WORKFLOW_CHANGE", "REDUCED"},
-        "allow_deferred": {"NONE", "WORKFLOW_CHANGE", "REDUCED", "DEFERRED"},
+        "allow_deferred": {"NONE", "WORKFLOW_CHANGE", "DEFERRED"},
     }[quality_floor]
     candidates = []
     for route in sorted(ROUTE_CATALOG[missing_dependency], key=lambda item: (item["priority"], item["route_id"])):
