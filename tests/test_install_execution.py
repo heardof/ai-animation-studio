@@ -386,6 +386,16 @@ def test_json_quoted_secret_values_are_redacted():
 
 
 @pytest.mark.parametrize("command", [
+    ["python3.12", "-c", "print(1)"],
+    ["py.exe", "-c", "print(1)"],
+    ["pythonw.exe", "-c", "print(1)"],
+])
+def test_python_launcher_variants_reject_inline_code(command):
+    with pytest.raises(ValueError, match="cannot execute inline Python code"):
+        _validate_command(command, "Install command")
+
+
+@pytest.mark.parametrize("command", [
     ["setup.bat", "install"],
     [r"C:\\Windows\\Temp\\setup.cmd", "install"],
 ])
