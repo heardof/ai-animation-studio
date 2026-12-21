@@ -1582,5 +1582,7 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 
 - 2026-12-21 — V2-1732 timeout requirement update
   - User requirement: installation task execution must support a 30-minute runtime.
-  - Raised the bounded per-command install/rollback timeout ceiling from 600 to 1,800 seconds (30 minutes); default remains 300 seconds, and callers may explicitly select up to 1,800 seconds.
+  - Raised the bounded per-command install/rollback timeout ceiling from 600 to 1,800 seconds (30 minutes); default is 1,800 seconds (30 minutes). Callers may explicitly select a shorter timeout.
   - Added boundary tests accepting 1,800 seconds and rejecting 1,801 seconds. No timeout is silently extended; the configured value is passed to subprocess.run.
+
+  - The default timeout is also 1,800 seconds, not merely the configurable ceiling, so callers get the requested 30-minute execution window unless they explicitly choose a shorter limit.
