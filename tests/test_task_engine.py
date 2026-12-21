@@ -441,3 +441,72 @@ def test_expired_worker_cannot_renew_or_checkpoint_lease(tmp_path):
         engine.heartbeat(task["id"], "worker-a")
     with pytest.raises(TaskEngineError, match="active task lease"):
         engine.checkpoint(task["id"], "worker-a", 20, {"frame": 20})
+
+
+
+def test_frameops_job_status_is_mirrored_into_canonical_task(tmp_path):
+    from studio.frameops import _ensure_schema, get_job
+
+    studio, project = _studio(tmp_path)
+    _ensure_schema(studio)
+    timestamp = datetime.now(timezone.utc).isoformat()
+    with studio.db.connect() as con:
+        con.execute(
+            """INSERT INTO frame_ops_jobs
+            (id,batch_id,project_id,shot_id,status,total_frames,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?)""",
+            ("fop-test", "batch-test", project["id"], "shot-test", "READY", 3, timestamp, timestamp),
+        )
+    assert get_job(studio, "fop-test")["status"] == "READY"
+    engine = ProductionTaskEngine(studio)
+    linked = engine.get(engine.studio.db.one(
+        "SELECT id FROM production_tasks WHERE source_type='FRAMEOPS' AND source_id='fop-test'"
+    )["id"])
+    assert linked["task_type"] == "FRAMEOPS"
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_ops_jobs SET status='RUNNING' WHERE id='fop-test'")
+    get_job(studio, "fop-test")
+    assert engine.get(linked["id"])["status"] == "RUNNING"
+    with studio.db.connect() as con:
+        con.execute("UPDATE frame_ops_jobs SET status='PAUSED' WHERE id='fop-test'")
+    get_job(studio, "fop-test")
+    assert engine.get(linked["id"])["status"] == "RETRY_WAIT"
+
+
+def test_inbetween_job_status_is_mirrored_into_canonical_task(tmp_path):
+    from studio.inbetween import _snapshot
+
+    studio, project = _studio(tmp_path)
+    timestamp = datetime.now(timezone.utc).isoformat()
+    with studio.db.connect() as con:
+        con.execute(
+            """INSERT INTO inbetween_jobs
+            (id,project_id,shot_id,start_frame,end_frame,source_start_path,source_start_sha256,
+             source_end_path,source_end_sha256,output_dir,prompt,status,total_frames,created_at,updated_at)
+            VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            ("ibj-test", project["id"], "shot-test", 1, 3, "start.png", "a"*64,
+             "end.png", "b"*64, "out", "move", "READY", 1, timestamp, timestamp),
+        )
+        con.execute(
+            """INSERT INTO inbetween_job_frames
+            (job_id,frame_no,status,created_at,updated_at) VALUES(?,?,?,?,?)""",
+            ("ibj-test", 2, "PENDING", timestamp, timestamp),
+        )
+    _snapshot(studio, "ibj-test")
+    engine = ProductionTaskEngine(studio)
+    task_id = studio.db.one(
+        "SELECT id FROM production_tasks WHERE source_type='INBETWEEN' AND source_id='ibj-test'"
+    )["id"]
+    assert engine.get(task_id)["task_type"] == "INBETWEEN"
+    with studio.db.connect() as con:
+        con.execute("UPDATE inbetween_jobs SET status='PARTIAL' WHERE id='ibj-test'")
+    _snapshot(studio, "ibj-test")
+    assert engine.get(task_id)["status"] == "RETRY_WAIT"
+    with studio.db.connect() as con:
+        con.execute("UPDATE inbetween_jobs SET status='REVIEW_REQUIRED' WHERE id='ibj-test'")
+    _snapshot(studio, "ibj-test")
+    assert engine.get(task_id)["status"] == "REVIEWING"
+    with studio.db.connect() as con:
+        con.execute("UPDATE inbetween_jobs SET status='APPROVED' WHERE id='ibj-test'")
+    _snapshot(studio, "ibj-test")
+    assert engine.get(task_id)["status"] == "COMPLETED"
