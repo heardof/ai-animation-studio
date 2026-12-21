@@ -996,3 +996,29 @@ V2-1730 implementation is pending automated and runtime validation.
 - [ ] Optional `signatures` extra installs `cryptography` only when explicitly selected; default package install remains dependency-light.
 - [ ] `venv-setup --with-signatures` selects only the declared extra inside the project-local `.venv`, without modifying system Python.
 - [ ] CI runs real Ed25519 valid-signature and canonical-metadata-tampering tests on Windows/Linux × Python 3.10/3.12.
+
+
+## V2-1729 — Project-local Python environment isolation — passed in CI
+
+- [x] Default command is read-only; no directory or package changes without explicit `--apply`.
+- [x] Apply creates/reuses only project-local `.venv`, installs through that interpreter, and does not use shell/system package manager or modify global Python.
+- [x] Existing valid environments are reused; unsafe/incomplete paths are rejected; failures are reported.
+- [x] Windows/Linux × Python 3.10/3.12 test and package matrices passed.
+- [x] Each CI runner performed a clean project-local `.venv` install with `--with-signatures`, then launched the installed CLI and imported cryptography.
+
+## V2-1730 — Artifact provenance and supply-chain verification — passed in CI
+
+- [x] Require manifest name/version, HTTPS source URL and SHA-256; enforce explicit source-host allowlist.
+- [x] Reject insecure URL forms and symlink/non-regular artifact paths; fail closed on digest mismatch.
+- [x] Verify optional Ed25519 signature over canonical name/version/source URL/SHA-256 metadata with a separately trusted public key.
+- [x] Distinguish unsigned hash match from authenticated publisher provenance; required missing/invalid signatures fail.
+- [x] Redact source URL query tokens.
+- [x] CLI performs no network/download/install/execute; Windows/Linux × Python 3.10/3.12 CI and package build matrices pass, including actual Ed25519 tests.
+
+## V2-1731 — Per-item approval gates — implementation pending CI
+
+- [ ] Seven required gates per item; all begin pending.
+- [ ] Decisions bind to package/version/source/license/cost/privilege/status fingerprint.
+- [ ] Approver, reason and timezone-aware timestamp required; N/A needs specific explanation.
+- [ ] Missing, rejected, duplicate, unknown, malformed and stale decisions block review completion.
+- [ ] Local review records never authenticate identity or authorize installation; external trusted approval integration remains required.
