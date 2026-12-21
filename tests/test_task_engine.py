@@ -557,3 +557,17 @@ def test_cli_claim_next_finish_and_ack_cancel(tmp_path, capsys):
     engine.cancel(second["id"])
     assert main(["--root", str(tmp_path), "production-task-ack-cancel", second["id"], "worker-b"]) == 0
     assert json.loads(capsys.readouterr().out)["status"] == "CANCELLED"
+
+
+
+def test_external_domain_jobs_cannot_be_claimed_or_mutated_by_generic_scheduler(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    external = engine.register_external(project["id"], "FRAMEOPS", "fop-owned", "FrameOps")
+    with pytest.raises(TaskEngineError, match="domain runner"):
+        engine.claim(external["id"], "generic-worker")
+    assert engine.claim_next(project["id"], "generic-worker") is None
+    with pytest.raises(TaskEngineError, match="domain adapter"):
+        engine.transition(external["id"], "RUNNING")
+    with pytest.raises(TaskEngineError, match="cancelled by their domain runner"):
+        engine.cancel(external["id"])
