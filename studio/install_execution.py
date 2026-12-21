@@ -76,7 +76,8 @@ def _validate_command(command, label):
     if executable.endswith((".bat", ".cmd")):
         raise ValueError(label + " cannot invoke Windows command scripts")
     lower_args = [arg.lower() for arg in command[1:]]
-    if executable in {"python", "python.exe", "python3", "python3.exe"} and "-c" in lower_args:
+    python_launcher = bool(re.fullmatch(r"(?:pythonw?|py|pypy\d*(?:\.\d+)?)(?:\d+(?:\.\d+)*)?(?:\.exe)?", executable))
+    if python_launcher and "-c" in lower_args:
         raise ValueError(label + " cannot execute inline Python code")
     if executable in {"node", "node.exe", "ruby", "ruby.exe", "perl", "perl.exe"} and any(
         flag in lower_args for flag in ("-e", "--eval")
