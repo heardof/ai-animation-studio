@@ -473,8 +473,10 @@ def execute_install_item(
                         timeout=execution_plan.timeout_seconds,
                     )
                     rollback_performed = True
+                    rollback_returncode = rollback_result.returncode
                     rollback_status = "SUCCEEDED" if rollback_result.returncode == 0 else "FAILED"
                     final_status = "ROLLED_BACK" if rollback_result.returncode == 0 else "ROLLBACK_FAILED"
+                    last_stdout = (last_stdout + "\n" + (rollback_result.stdout or ""))[-MAX_OUTPUT_CHARS:]
                     last_stderr = (last_stderr + "\n" + (rollback_result.stderr or ""))[-MAX_OUTPUT_CHARS:]
                 except (OSError, subprocess.TimeoutExpired) as exc:
                     rollback_performed = True
