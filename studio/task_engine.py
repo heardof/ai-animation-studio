@@ -256,6 +256,8 @@ class ProductionTaskEngine:
         if status not in TASK_STATUSES:
             raise TaskEngineError("Invalid task status")
         current = self.get(task_id)
+        if current["source_type"]:
+            raise TaskEngineError("Specialized external job state is owned by its domain adapter")
         old_status = current["status"]
         if status == old_status:
             project = self.studio.db.one("SELECT status FROM projects WHERE id=?", (current["project_id"],))
@@ -335,6 +337,8 @@ class ProductionTaskEngine:
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 10 <= lease_seconds <= 86400:
             raise TaskEngineError("lease_seconds must be between 10 and 86400")
         current = self.get(task_id)
+        if current["source_type"]:
+            raise TaskEngineError("Specialized external jobs are claimed by their domain runner")
         project = self.studio.db.one("SELECT status FROM projects WHERE id=?", (current["project_id"],))
         if project and project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"}:
             raise PermissionError("Project is paused/under user control")
@@ -382,7 +386,7 @@ class ProductionTaskEngine:
             con.execute("BEGIN IMMEDIATE")
             row = con.execute(
                 """SELECT * FROM production_tasks
-                WHERE project_id=? AND status IN ('READY','QUEUED')
+                WHERE project_id=? AND source_type='' AND status IN ('READY','QUEUED')
                   AND attempt_count < max_attempts
                 ORDER BY CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1
                          WHEN 'NORMAL' THEN 2 ELSE 3 END,created_at,id
@@ -451,6 +455,8 @@ class ProductionTaskEngine:
 
     def retry(self, task_id, actor="user"):
         current = self.get(task_id)
+        if current["source_type"]:
+            raise TaskEngineError("Specialized external jobs are retried by their domain runner")
         if current["status"] not in {"FAILED", "RETRY_WAIT", "BLOCKED"}:
             raise TaskEngineError("Only failed, retry-waiting or unblocked tasks can be retried")
         if current["attempt_count"] >= current["max_attempts"]:
@@ -471,6 +477,8 @@ class ProductionTaskEngine:
 
     def cancel(self, task_id, actor="user"):
         current = self.get(task_id)
+        if current["source_type"]:
+            raise TaskEngineError("Specialized external jobs are cancelled by their domain runner")
         if current["status"] in TERMINAL_STATUSES:
             return current
         with self.studio.db.connect() as con:
