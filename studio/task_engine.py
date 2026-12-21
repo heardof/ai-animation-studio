@@ -519,9 +519,12 @@ class ProductionTaskEngine:
             with self.studio.db.connect() as con:
                 con.execute(
                     """UPDATE production_tasks SET status='CANCELLED',lease_owner='',
-                    lease_expires_at='',updated_at=? WHERE id=? AND status='RUNNING'""",
-                    (_timestamp(), current["id"]),
+                    lease_expires_at='',updated_at=? WHERE id=? AND status='RUNNING'
+                    AND lease_expires_at=?""",
+                    (_timestamp(), current["id"], current["lease_expires_at"]),
                 )
+                if con.execute("SELECT changes()").fetchone()[0] != 1:
+                    raise TaskEngineError("Task lease changed concurrently; reload and retry")
                 _event(con, current["id"], "EXPIRED_LEASE_CANCELLED", "RUNNING", "CANCELLED",
                        actor, {"cancel_requested": True})
             return self.get(current["id"])
@@ -534,6 +537,8 @@ class ProductionTaskEngine:
                     ("Worker lease expired after retry limit", _timestamp(),
                      current["id"], current["lease_expires_at"]),
                 )
+                if con.execute("SELECT changes()").fetchone()[0] != 1:
+                    raise TaskEngineError("Task lease changed concurrently; reload and retry")
                 _event(con, current["id"], "EXPIRED_LEASE_FAILED", "RUNNING", "FAILED",
                        actor, {"attempt_count": current["attempt_count"]})
             return self.get(current["id"])
