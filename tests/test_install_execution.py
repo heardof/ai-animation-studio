@@ -384,6 +384,15 @@ def test_json_quoted_secret_values_are_redacted():
     assert "[REDACTED]" in redacted
 
 
+@pytest.mark.parametrize("command", [
+    ["setup.bat", "install"],
+    [r"C:\\Windows\\Temp\\setup.cmd", "install"],
+])
+def test_windows_command_scripts_are_rejected_even_with_shell_false(command):
+    with pytest.raises(ValueError, match="cannot invoke Windows command scripts"):
+        _validate_command(command, "Install command")
+
+
 def test_execution_plan_dataclass_cannot_bypass_command_validation():
     item = _item()
     valid = _plan(item)
