@@ -118,6 +118,9 @@ def test_execution_plan_rejects_unbounded_retries_and_timeouts():
         _plan(item, max_attempts=4)
     with pytest.raises(ValueError):
         _plan(item, timeout_seconds=0)
+    with pytest.raises(ValueError, match="between 1 and 1800"):
+        _plan(item, timeout_seconds=1801)
+    assert _plan(item, timeout_seconds=1800).timeout_seconds == 1800
 
 
 def test_success_is_idempotent_and_redacts_secrets_from_ledger_and_logs(tmp_path):
