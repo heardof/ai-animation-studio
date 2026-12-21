@@ -701,5 +701,5 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 
 ## 2026-12-21 — V2-1732 30-minute execution timeout
 
-- Install and rollback subprocess timeout range is now 1–1,800 seconds (30 minutes); default remains 300 seconds.
+- Install and rollback subprocess timeout range is now 1–1,800 seconds (30 minutes); default is 1,800 seconds (30 minutes).
 - Boundary tests accept 1,800 seconds and reject 1,801 seconds. CI rerun pending.
