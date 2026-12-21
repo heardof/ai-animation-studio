@@ -1034,7 +1034,7 @@ The CLI `install-execution-plan` only creates a dry-run plan. No package manager
 - [ ] Blender smoke test performs a headless factory startup using a fixed internal expression.
 - [ ] Krita/OpenToonz report version-only status unless a stable documented headless smoke contract exists; do not claim full verification.
 - [ ] Timeout, nonzero exit, missing executable, version mismatch and secret-redaction cases fail safely.
-- [ ] A post-install result gate refuses to run verification unless the install result is SUCCEEDED and installation_performed is true.
+- [ ] A post-install result gate requires SUCCEEDED, installation_performed=true and an exact dependency_id match before probing.
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
 
 No installer, network request, project file or host configuration is changed by verification.
