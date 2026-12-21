@@ -711,4 +711,5 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added `studio/install_verification.py` with version checks and safest available smoke probes for FFmpeg, ffprobe, Blender, Krita and OpenToonz.
 - FFmpeg uses a deterministic null render; ffprobe inspects a temporary WAV fixture; Blender performs fixed headless factory startup. Krita/OpenToonz remain version-only because no stable documented headless smoke contract is available.
 - Added read-only `verify-installation` CLI and a post-install result gate requiring a successful installation result with a matching dependency ID.
-- No installation, network access or host configuration change is performed. CI has not run on this branch yet.
+- No installation or network access is performed. Version and smoke probes redirect common user profiles, XDG directories, temporary paths and Blender-specific user directories into disposable per-probe directories, then clean them up.
+- CI has not run on this branch yet.
