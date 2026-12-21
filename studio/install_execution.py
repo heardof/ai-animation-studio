@@ -101,6 +101,19 @@ class InstallExecutionPlan:
         canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
+    @property
+    def execution_fingerprint(self):
+        payload = {
+            "idempotency_key": self.idempotency_key,
+            "timeout_seconds": self.timeout_seconds,
+            "max_attempts": self.max_attempts,
+            "retryable_exit_codes": list(self.retryable_exit_codes),
+            "retry_timeouts": self.retry_timeouts,
+            "partial_changes_possible": self.partial_changes_possible,
+        }
+        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
     def to_dict(self):
         return {
             "schema_version": "1.0",
@@ -108,6 +121,7 @@ class InstallExecutionPlan:
             "dependency_id": self.dependency_id,
             "plan_fingerprint": self.plan_fingerprint,
             "idempotency_key": self.idempotency_key,
+            "execution_fingerprint": self.execution_fingerprint,
             "command": _redact_command(self.command),
             "rollback_command": _redact_command(self.rollback_command) if self.rollback_command else None,
             "timeout_seconds": self.timeout_seconds,
@@ -273,6 +287,7 @@ def _blocked(plan, status, error):
         "status": status,
         "dependency_id": plan.dependency_id,
         "idempotency_key": plan.idempotency_key,
+        "execution_fingerprint": plan.execution_fingerprint,
         "error": _redact_text(error),
         "installation_performed": False,
         "rollback_performed": False,
@@ -286,13 +301,15 @@ def _verify_authorization(plan_item, plan, approval_record, verifier):
     if verifier is None:
         return None, "No trusted external approval verifier is configured."
     try:
-        authorization = verifier(plan_item, approval_record)
+        authorization = verifier(plan_item, approval_record, plan)
     except Exception as exc:
         return None, "Trusted approval verification failed: " + _redact_text(exc)
     if not isinstance(authorization, dict):
         return None, "Trusted verifier did not return an authorization object."
     if authorization.get("plan_fingerprint") != plan.plan_fingerprint:
         return None, "Trusted authorization does not match the current plan fingerprint."
+    if authorization.get("execution_fingerprint") != plan.execution_fingerprint:
+        return None, "Trusted authorization does not match the exact execution command and policy."
     if authorization.get("identity_verified") is not True:
         return None, "Approver identity is not verified."
     if authorization.get("installation_authorized") is not True:
@@ -348,8 +365,10 @@ def execute_install_item(
         return _blocked(execution_plan, "BLOCKED_LOCK_ERROR", exc)
 
     try:
-        os.write(lock_fd, json.dumps({"pid": os.getpid(), "created_at": _utc_now()}).encode("utf-8"))
-        os.close(lock_fd)
+        try:
+            os.write(lock_fd, json.dumps({"pid": os.getpid(), "created_at": _utc_now()}).encode("utf-8"))
+        finally:
+            os.close(lock_fd)
         ledger = _load_ledger(ledger_path)
         key = execution_plan.idempotency_key
         previous = ledger["items"].get(key, {})
@@ -359,6 +378,7 @@ def execute_install_item(
                 "schema_version": "1.0", "status": "SKIPPED_ALREADY_SUCCEEDED",
                 "dependency_id": execution_plan.dependency_id, "idempotency_key": key,
                 "attempts": previous.get("attempts", 0), "installation_performed": False,
+                "installation_attempted": False, "execution_fingerprint": execution_plan.execution_fingerprint,
                 "rollback_performed": False, "installation_authorized": True,
                 "identity_verified": True, "ai_video_generation": "PROHIBITED",
             }
@@ -432,12 +452,16 @@ def execute_install_item(
 
         rollback_performed = False
         rollback_status = None
+        rollback_returncode = None
         if final_status != "SUCCEEDED" and execution_plan.partial_changes_possible:
             if execution_plan.rollback_command is None:
                 final_status = "FAILED_ROLLBACK_UNAVAILABLE"
             elif authorization.get("rollback_authorized") is not True:
                 final_status = "FAILED_ROLLBACK_NOT_AUTHORIZED"
             else:
+                rollback_event = _event(execution_plan, "ROLLBACK_STARTED", attempts,
+                                        execution_plan.rollback_command)
+                _persist_event(ledger, entry, ledger_path, log_path, rollback_event)
                 try:
                     rollback_result = runner(
                         list(execution_plan.rollback_command),
@@ -467,6 +491,7 @@ def execute_install_item(
             "stderr_tail": _redact_text(last_stderr)[-MAX_OUTPUT_CHARS:],
             "error": _redact_text(last_error) if last_error else None,
             "rollback_status": rollback_status,
+            "rollback_returncode": rollback_returncode,
         })
         final_event = _event(execution_plan, final_status, attempts,
                              execution_plan.rollback_command if rollback_performed else execution_plan.command,
@@ -483,7 +508,16 @@ def execute_install_item(
             "stderr_tail": _redact_text(last_stderr)[-MAX_OUTPUT_CHARS:],
             "error": _redact_text(last_error) if last_error else None,
             "rollback_status": rollback_status,
-            "installation_performed": final_status == "SUCCEEDED" or attempts > 0,
+            "rollback_returncode": rollback_returncode,
+            "execution_fingerprint": execution_plan.execution_fingerprint,
+            "installation_attempted": attempts > 0,
+            "installation_performed": final_status == "SUCCEEDED",
+            "host_state_after_failure": (
+                "INSTALLED" if final_status == "SUCCEEDED" else
+                "ROLLED_BACK" if final_status == "ROLLED_BACK" else
+                "UNKNOWN_OR_PARTIAL" if execution_plan.partial_changes_possible and attempts > 0 else
+                "UNCHANGED_ASSUMED"
+            ),
             "rollback_performed": rollback_performed,
             "installation_authorized": True,
             "identity_verified": True,
