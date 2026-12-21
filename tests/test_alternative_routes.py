@@ -183,3 +183,14 @@ def test_cli_auto_detects_local_tools_when_inventory_not_supplied(monkeypatch, c
     assert cli.main(["alternative-routes", "opentoonz"]) == 0
     assert calls[0][0] == ("opentoonz", detected)
     assert "ALTERNATIVE_AVAILABLE" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("status", [
+    "INSTALLED", "LAUNCHABLE", "INSTALLED_PROBE_UNSUPPORTED",
+    "INSTALLED_PROBE_TIMEOUT", "LAUNCHABLE_VERSION_UNREPORTED",
+])
+def test_unverified_tool_probe_status_is_not_available(status):
+    report = recommend_alternative_routes(
+        "opentoonz", [{"id": "blender", "status": status}]
+    )
+    assert report["status"] == "NO_SAFE_ALTERNATIVE"
