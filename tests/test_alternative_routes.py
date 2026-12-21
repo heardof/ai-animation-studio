@@ -194,3 +194,11 @@ def test_unverified_tool_probe_status_is_not_available(status):
         "opentoonz", [{"id": "blender", "status": status}]
     )
     assert report["status"] == "NO_SAFE_ALTERNATIVE"
+
+
+def test_deferred_policy_does_not_implicitly_allow_reduced_quality():
+    report = recommend_alternative_routes(
+        "opentoonz", ["krita"], quality_floor="allow_deferred"
+    )
+    assert report["status"] == "NO_SAFE_ALTERNATIVE"
+    assert "QUALITY_FLOOR_NOT_MET" in report["blocked_candidates"][0]["blockers"]
