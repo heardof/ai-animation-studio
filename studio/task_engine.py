@@ -539,8 +539,8 @@ class ProductionTaskEngine:
             raise TaskEngineError("External task link not found")
         if row["status"] == status:
             return self.get(row["id"])
-        if status not in TRANSITIONS.get(row["status"], set()):
-            raise TaskEngineError("Invalid external task transition")
+        if row["status"] in TERMINAL_STATUSES:
+            raise TaskEngineError("Terminal external task cannot be reopened")
         with self.studio.db.connect() as con:
             con.execute(
                 "UPDATE production_tasks SET status=?,updated_at=? WHERE id=?",
