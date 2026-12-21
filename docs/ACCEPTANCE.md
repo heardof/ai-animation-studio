@@ -964,47 +964,17 @@ PR #64 merged as `674c3191856121408130b9f7201be0cc9af3b28b`. PR-head Python test
 - [ ] No installation was executed; no host configuration was changed.
 
 
-## V2-1729 — Project-local Python dependency isolation (pending CI)
-
-- [ ] Default `aianim --root PROJECT venv-setup` emits a read-only plan and does not create files or invoke pip.
-- [ ] Explicit `--apply` creates/reuses only the project-root `.venv` and installs through that environment's Python interpreter.
-- [ ] `--with-images` selects only the declared optional `images` extra.
-- [ ] No shell, system package manager, global pip, administrator elevation or system Python mutation.
-- [ ] Reject symlinked, unrelated or incomplete `.venv` paths; reuse only an existing environment with a Python interpreter.
-- [ ] If venv creation does not produce the interpreter, do not run pip; failures are reported with bounded output and retained project-local state.
-- [ ] Windows/Linux × Python 3.10/3.12 automated tests and package builds pass.
-- [ ] Real clean-directory smoke test verifies venv creation, installation, interpreter path and CLI invocation.
-- [ ] AI video-generation capability remains prohibited and is not installed/enabled by this workflow.
-
-V2-1729 is implemented on a development branch but is not accepted until all applicable automated and real-world gates pass.
-
-
-## V2-1730 — Artifact provenance and supply-chain verification (pending CI)
-
-- [ ] Require a manifest with artifact name/version, HTTPS source URL and 64-character SHA-256.
-- [ ] Verify source hostname against an explicit out-of-band allowlist; reject HTTP, embedded credentials, non-default ports and URL fragments.
-- [ ] Reject symlink/non-regular artifact paths and fail closed on missing/invalid/mismatched hashes.
-- [ ] Support optional Ed25519 verification over canonical JSON provenance metadata (name, version, source URL and SHA-256) using a separately trusted raw public key; never trust a public key embedded in the manifest.
-- [ ] When signature is absent, report explicitly unsigned hash verification without claiming source authenticity; only a valid signature under the separately trusted key may set publisher/source provenance verified. When signature is required, missing/invalid/unavailable verification must fail.
-- [ ] CLI `aianim verify-artifact` reads local manifest/key files, returns nonzero on failure, and performs no network access, download, install or artifact execution.
-- [ ] Redact query tokens from source URLs in verification output.
-- [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass; real signature verification is tested where the approved cryptography runtime exists.
-
-V2-1730 implementation is pending automated and runtime validation.
-
-
-- [ ] Optional `signatures` extra installs `cryptography` only when explicitly selected; default package install remains dependency-light.
-- [ ] `venv-setup --with-signatures` selects only the declared extra inside the project-local `.venv`, without modifying system Python.
-- [ ] CI runs real Ed25519 valid-signature and canonical-metadata-tampering tests on Windows/Linux × Python 3.10/3.12.
-
-
 ## V2-1729 — Project-local Python environment isolation — passed in CI
 
 - [x] Default command is read-only; no directory or package changes without explicit `--apply`.
 - [x] Apply creates/reuses only project-local `.venv`, installs through that interpreter, and does not use shell/system package manager or modify global Python.
 - [x] Existing valid environments are reused; unsafe/incomplete paths are rejected; failures are reported.
+- [x] `--with-images` and `--with-signatures` select only declared optional extras; default package dependencies remain unchanged.
 - [x] Windows/Linux × Python 3.10/3.12 test and package matrices passed.
-- [x] Each CI runner performed a clean project-local `.venv` install with `--with-signatures`, then launched the installed CLI and imported cryptography.
+- [x] Each CI runner performed a clean project-local `.venv` install with `--with-signatures`, then launched the installed CLI and imported cryptography 51.0.1.
+- [x] AI video-generation capability remains prohibited and is not installed/enabled by this workflow.
+
+Evidence: PR #67 merged; final PR #70 CI run `50697683124`, package run `50697683118`. These smoke tests ran only in disposable GitHub runners, not on the user's workstation.
 
 ## V2-1730 — Artifact provenance and supply-chain verification — passed in CI
 
@@ -1014,6 +984,9 @@ V2-1730 implementation is pending automated and runtime validation.
 - [x] Distinguish unsigned hash match from authenticated publisher provenance; required missing/invalid signatures fail.
 - [x] Redact source URL query tokens.
 - [x] CLI performs no network/download/install/execute; Windows/Linux × Python 3.10/3.12 CI and package build matrices pass, including actual Ed25519 tests.
+- [x] Optional `signatures` extra installs `cryptography` only when explicitly selected; default package install remains dependency-light.
+
+Evidence: PR #70 merged; final test run `50697683124` (Ubuntu 375 passed/3 skipped; Windows 376 passed/2 skipped), package run `50697683118` (all four builds passed).
 
 ## V2-1731 — Per-item approval gates — implementation pending CI
 
