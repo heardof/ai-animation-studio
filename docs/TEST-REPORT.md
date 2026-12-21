@@ -724,3 +724,13 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added `alternative-routes` CLI; it auto-detects the local tool inventory through existing read-only probes unless explicitly overridden. No installer, package manager, network call or automatic switch occurs.
 - Added tests for capability mismatch, availability fail-closed behavior, quality floors, deterministic output, deferred delivery, no-AI-video policy and CLI exit codes.
 - CI has not run on this branch yet.
+
+
+## V2-1735 Unified Production Task Engine — CI pending
+
+- Added `studio/task_engine.py` with canonical task records, explicit state transitions, priority ordering, bounded retries, worker leases, heartbeats, JSON checkpoints, cancellation, expired-lease recovery, parent tasks and append-only event history.
+- Added legacy adapter for the original `tasks` table and routed `Studio.create_task/update_task` through the unified lifecycle while preserving the old table/API.
+- Added external specialized-job link/sync primitives; FrameOps and Inbetween execution entry points are not yet fully wired to the canonical records.
+- Added CLI commands for create/list/show/claim/checkpoint/heartbeat/retry/cancel/recover.
+- Tests cover status transitions, lease ownership, project pause, checkpoint validation, retry limits, cancel-vs-recovery, legacy compatibility, external status mapping, immutable event log and CLI.
+- GitHub Actions has not yet run against the final branch HEAD. No test result is claimed here.
