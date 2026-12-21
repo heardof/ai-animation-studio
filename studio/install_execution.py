@@ -72,6 +72,9 @@ def _validate_command(command, label):
     executable = re.split(r"[\\/]", command[0])[-1].lower()
     if executable in SHELL_EXECUTABLES:
         raise ValueError(label + " cannot invoke a command shell")
+    # Windows may route .bat/.cmd launch through cmd.exe even with shell=False.
+    if executable.endswith((".bat", ".cmd")):
+        raise ValueError(label + " cannot invoke Windows command scripts")
     lower_args = [arg.lower() for arg in command[1:]]
     if executable in {"python", "python.exe", "python3", "python3.exe"} and "-c" in lower_args:
         raise ValueError(label + " cannot execute inline Python code")
