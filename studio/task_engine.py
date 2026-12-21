@@ -94,6 +94,10 @@ def _ensure_schema(studio):
           ON production_tasks(project_id,status,priority,created_at);
         CREATE INDEX IF NOT EXISTS idx_production_tasks_lease
           ON production_tasks(status,lease_expires_at);
+        CREATE TABLE IF NOT EXISTS production_task_meta (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        );
         CREATE TABLE IF NOT EXISTS production_task_events (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           task_id TEXT NOT NULL REFERENCES production_tasks(id),
@@ -129,8 +133,18 @@ class ProductionTaskEngine:
     def __init__(self, studio):
         self.studio = studio
         _ensure_schema(studio)
-        # One-time, idempotent import of tasks created before the unified engine.
-        self.sync_all_legacy_tasks()
+        # One-time, idempotent import; the legacy Studio API syncs new/updated
+        # rows explicitly, avoiding a full-table scan on every job snapshot.
+        migrated = self.studio.db.one(
+            "SELECT value FROM production_task_meta WHERE key='legacy_tasks_migrated'"
+        )
+        if not migrated:
+            self.sync_all_legacy_tasks()
+            with self.studio.db.connect() as con:
+                con.execute(
+                    "INSERT OR IGNORE INTO production_task_meta(key,value) VALUES('legacy_tasks_migrated',?)",
+                    (_timestamp(),),
+                )
 
     def sync_legacy_task(self, legacy_task_id):
         """Import or refresh one row from the original Studio.tasks API."""
