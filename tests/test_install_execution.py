@@ -120,6 +120,7 @@ def test_execution_plan_rejects_unbounded_retries_and_timeouts():
         _plan(item, timeout_seconds=0)
     with pytest.raises(ValueError, match="between 1 and 1800"):
         _plan(item, timeout_seconds=1801)
+    assert _plan(item).timeout_seconds == 1800
     assert _plan(item, timeout_seconds=1800).timeout_seconds == 1800
 
 
@@ -404,6 +405,7 @@ def test_cli_builds_dry_run_execution_plan_without_running_installer(tmp_path, c
     assert '"dry_run": true' in output
     assert '"installation_authorized": false' in output
     assert '"shell": false' in output
+    assert '"timeout_seconds": 1800.0' in output
 
 
 def test_cli_execution_plan_rejects_shell_command(tmp_path, capsys):
