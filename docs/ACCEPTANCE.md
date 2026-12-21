@@ -1025,17 +1025,20 @@ Evidence: PR #72 merged as `a086953756dba69415eadfdcd58b92da177d185a`; Python te
 
 The CLI `install-execution-plan` only creates a dry-run plan. No package manager or installer was executed.
 
-## V2-1733 — Post-install version verification and minimum smoke tests — pending CI
+## V2-1733 — Post-install version verification and minimum smoke tests — merged, partial
 
-- [ ] Verify supported tool executable discovery and explicit executable overrides without installing or changing system configuration.
-- [ ] Check version output and optionally enforce a literal expected-version substring.
-- [ ] FFmpeg smoke test performs a deterministic 16×16 null render and writes no output file.
-- [ ] FFprobe smoke test inspects a generated temporary WAV fixture and removes it afterward.
-- [ ] Blender smoke test performs a headless factory startup using a fixed internal expression.
-- [ ] Krita/OpenToonz report version-only status unless a stable documented headless smoke contract exists; do not claim full verification.
-- [ ] Timeout, nonzero exit, missing executable, version mismatch and secret-redaction cases fail safely.
-- [ ] All version/smoke subprocesses redirect HOME/USERPROFILE/APPDATA/XDG config/cache/temp paths into a temporary directory that is removed after probing.
-- [ ] A post-install result gate requires SUCCEEDED, installation_performed=true and an exact dependency_id match before probing.
-- [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
+- [x] Verify supported tool executable discovery and explicit executable overrides without installing or changing system configuration.
+- [x] Check version output and optionally enforce a literal expected-version substring.
+- [x] FFmpeg smoke test performs a deterministic 16×16 null render and writes no output file.
+- [x] FFprobe smoke test inspects a generated temporary WAV fixture and removes it afterward.
+- [x] Blender smoke test performs a headless factory startup using a fixed internal expression.
+- [x] Krita/OpenToonz report version-only status unless a stable documented headless smoke contract exists; do not claim full verification.
+- [x] Timeout, nonzero exit, missing executable, version mismatch and secret-redaction cases fail safely.
+- [x] All version/smoke subprocesses redirect HOME/USERPROFILE/APPDATA/XDG config/cache/temp paths and Blender-specific user directories into temporary directories removed after probing.
+- [x] A post-install result gate requires SUCCEEDED, installation_performed=true and an exact dependency_id match before probing.
+- [x] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
+- [ ] Run real smoke tests against approved target-machine FFmpeg, ffprobe, Blender, Krita and OpenToonz installations; CI uses mocked binaries and cannot replace workstation acceptance.
 
-No installer, network request, project file or host configuration is changed by verification.
+Evidence: PR #73 merged as `0da8997851a64d17a886105f5955091f84595f3b`; Python test run `50712588137` (Ubuntu Python 3.10/3.12 each 453 passed, 3 skipped; Windows Python 3.10/3.12 each 454 passed, 2 skipped); package build run `50712588200` passed all four Windows/Linux × Python 3.10/3.12 jobs.
+
+Verification never installs software or accesses the network. Temporary fixtures and user-profile directories are removed after each probe.
