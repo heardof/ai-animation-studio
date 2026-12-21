@@ -31,6 +31,8 @@ def test_ffmpeg_version_and_deterministic_null_render_smoke(tmp_path, monkeypatc
     def runner(command, **kwargs):
         calls.append((command, kwargs))
         assert kwargs["shell"] is False
+        assert Path(kwargs["env"]["HOME"]).is_relative_to(Path(kwargs["cwd"]))
+        assert Path(kwargs["env"]["APPDATA"]).is_dir()
         if len(calls) == 1:
             assert command == [str(executable), "-version"]
             return _result(stdout="ffmpeg version 7.1")
@@ -56,6 +58,7 @@ def test_ffprobe_smoke_uses_and_removes_temporary_wav(tmp_path, monkeypatch):
     def runner(command, **kwargs):
         calls.append(command)
         assert kwargs["shell"] is False
+        assert Path(kwargs["env"]["HOME"]).is_relative_to(Path(kwargs["cwd"]))
         if len(calls) == 1:
             return _result(stdout="ffprobe version 7.1")
         sample = Path(command[-1])
@@ -79,6 +82,7 @@ def test_blender_runs_fixed_headless_factory_startup_smoke(tmp_path, monkeypatch
 
     def runner(command, **kwargs):
         calls.append(command)
+        assert Path(kwargs["env"]["HOME"]).is_relative_to(Path(kwargs["cwd"]))
         if len(calls) == 1:
             return _result(stdout="Blender 4.3.0")
         assert command[1:4] == ["--background", "--factory-startup", "--python-expr"]
@@ -266,3 +270,21 @@ def test_post_install_verification_rejects_different_dependency_result():
         runner=lambda *a, **k: pytest.fail("must not run verification"),
     )
     assert report["status"] == "NOT_RUN_DEPENDENCY_MISMATCH"
+
+
+def test_version_only_probe_uses_and_cleans_temporary_user_profile(tmp_path, monkeypatch):
+    _executable(tmp_path, monkeypatch, "krita")
+    captured = {}
+
+    def runner(command, **kwargs):
+        captured["cwd"] = Path(kwargs["cwd"])
+        captured["home"] = Path(kwargs["env"]["HOME"])
+        captured["appdata"] = Path(kwargs["env"]["APPDATA"])
+        assert captured["home"].is_relative_to(captured["cwd"])
+        assert captured["appdata"].is_relative_to(captured["cwd"])
+        return _result(stdout="Krita version 5.2")
+
+    report = verify_installed_tool("krita", runner=runner)
+    assert report["status"] == "PARTIAL_VERSION_ONLY"
+    assert not captured["cwd"].exists()
+    assert not captured["home"].exists()
