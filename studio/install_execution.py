@@ -343,6 +343,21 @@ def _verify_authorization(plan_item, plan, approval_record, verifier):
         return None, "Approver identity is not verified."
     if authorization.get("installation_authorized") is not True:
         return None, "Installation policy authorization is not granted."
+    approver = authorization.get("approver")
+    policy_id = authorization.get("policy_id")
+    approved_at = authorization.get("approved_at")
+    if not isinstance(approver, str) or not approver.strip():
+        return None, "Trusted authorization is missing the verified approver identifier."
+    if not isinstance(policy_id, str) or not policy_id.strip():
+        return None, "Trusted authorization is missing the policy identifier."
+    if not isinstance(approved_at, str):
+        return None, "Trusted authorization is missing a timezone-aware approval timestamp."
+    try:
+        parsed_at = datetime.fromisoformat(approved_at.replace("Z", "+00:00"))
+    except ValueError:
+        return None, "Trusted authorization approval timestamp is invalid."
+    if parsed_at.tzinfo is None or parsed_at.utcoffset() is None:
+        return None, "Trusted authorization approval timestamp must include a timezone."
     return authorization, None
 
 
