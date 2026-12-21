@@ -131,3 +131,41 @@ def test_invalid_inventory_shape_is_rejected():
 def test_invalid_capability_shape_is_rejected():
     with pytest.raises(ValueError, match="required_capabilities"):
         recommend_alternative_routes("opentoonz", ["blender"], required_capabilities="2d_animation")
+
+
+def test_cli_exposes_explicit_quality_aware_alternative_routes(monkeypatch, capsys):
+    from studio import cli
+
+    calls = []
+    monkeypatch.setattr(cli, "recommend_alternative_routes", lambda *a, **k: (
+        calls.append((a, k)) or {
+            "status": "ALTERNATIVE_AVAILABLE",
+            "automatic_switch_allowed": False,
+            "installation_performed": False,
+        }
+    ))
+    assert cli.main([
+        "alternative-routes", "opentoonz", "--available-tool", "blender",
+        "--quality-floor", "preserve",
+    ]) == 0
+    assert calls[0][0] == ("opentoonz", ["blender"])
+    assert calls[0][1]["quality_floor"] == "preserve"
+    assert '"automatic_switch_allowed": false' in capsys.readouterr().out
+
+
+def test_cli_returns_nonzero_when_no_safe_alternative_exists(monkeypatch, capsys):
+    from studio import cli
+
+    monkeypatch.setattr(cli, "recommend_alternative_routes", lambda *a, **k: {
+        "status": "NO_SAFE_ALTERNATIVE",
+        "automatic_switch_allowed": False,
+    })
+    assert cli.main(["alternative-routes", "blender"]) == 1
+    assert "NO_SAFE_ALTERNATIVE" in capsys.readouterr().out
+
+
+def test_inventory_status_must_be_a_string():
+    report = recommend_alternative_routes(
+        "opentoonz", [{"id": "blender", "status": ["TEST_PASSED"]}]
+    )
+    assert report["status"] == "NO_SAFE_ALTERNATIVE"
