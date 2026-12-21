@@ -665,3 +665,8 @@ Use `aianim --root PROJECT venv-setup` for a read-only plan. Only use `--apply` 
 ## Artifact provenance and supply-chain checks (V2-1730)
 
 Before trusting a locally obtained installer/archive, prepare a provenance manifest with artifact name/version, HTTPS source URL and expected SHA-256. Run `aianim verify-artifact ARTIFACT MANIFEST --trusted-source-host HOST` with an explicit caller-controlled host allowlist. If a publisher signature is available, supply a separately trusted raw Ed25519 public key with `--trusted-ed25519-key KEYFILE`; use `--signature-required` when policy requires signatures. To install the optional verifier runtime inside the project `.venv`, run `aianim --root PROJECT venv-setup --apply --with-signatures`; this selects the declared `signatures` extra and does not change the default dependency set. The verifier does not download, install or execute artifacts. A public key embedded in the manifest is never trusted. The signature binds canonical name/version/source URL/SHA-256 metadata. Hash-only success must be reported as unsigned, not as publisher-authenticated.
+
+
+## Per-item installation approval gates (V2-1731)
+
+Every missing dependency item must be reviewed separately for administrator privilege, license/commercial use, payment, account/login, driver changes, large-model downloads and system configuration. All gates begin pending. Approval records must bind to the current package/source/risk fingerprint and include an approver identifier, reason and timezone-aware timestamp. A local `approval-check` result only validates record completeness; it does not authenticate the approver and never authorizes installation. Do not bypass external approval or identity verification.
