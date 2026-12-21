@@ -174,7 +174,7 @@ def build_install_execution_plan(
     plan_item,
     command,
     rollback_command=None,
-    timeout_seconds=300,
+    timeout_seconds=1800,
     max_attempts=2,
     retryable_exit_codes=(75, 111, 120),
     retry_timeouts=False,
