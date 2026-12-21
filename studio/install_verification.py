@@ -97,7 +97,7 @@ def _smoke_probe(tool_id, executable, timeout, runner):
                     parsed = json.loads(result.stdout or "{}")
                 except ValueError:
                     parsed = None
-            names = (parsed or {}).get("format", {}).get("format_name", "")
+            names = (parsed or {}).get("format", {}).get("format_name", "") or ""
             passed = result.returncode == 0 and "wav" in names.split(",")
             return {
                 "status": "PASSED" if passed else "FAILED",
