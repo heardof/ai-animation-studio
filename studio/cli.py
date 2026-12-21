@@ -72,7 +72,7 @@ def build_parser():
     ap.add_argument("record",help="JSON file containing explicit per-gate decisions")
     iep=sub.add_parser("install-execution-plan",help="Build a guarded install execution plan only; never executes commands")
     iep.add_argument("item",help="JSON file containing one install-plan item")
-    iep.add_argument("command",help="JSON file containing the exact installer argument array")
+    iep.add_argument("command_file",help="JSON file containing the exact installer argument array")
     iep.add_argument("--rollback-command",default=None,help="Optional JSON file containing an explicit rollback argument array")
     iep.add_argument("--timeout",type=float,default=300)
     iep.add_argument("--max-attempts",type=int,default=2)
@@ -361,7 +361,7 @@ def main(argv=None):
     if cmd == "install-execution-plan":
         try:
             item = json.loads(Path(args.item).read_text(encoding="utf-8"))
-            command = json.loads(Path(args.command).read_text(encoding="utf-8"))
+            command = json.loads(Path(args.command_file).read_text(encoding="utf-8"))
             rollback = json.loads(Path(args.rollback_command).read_text(encoding="utf-8")) if args.rollback_command else None
             plan = build_install_execution_plan(
                 item, command, rollback_command=rollback,
