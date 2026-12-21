@@ -527,8 +527,8 @@ def execute_install_item(
             "rollback_returncode": rollback_returncode,
         })
         final_event = _event(execution_plan, final_status, attempts,
-                             execution_plan.rollback_command if rollback_performed else execution_plan.command,
-                             rollback_returncode if rollback_performed else returncode,
+                             execution_plan.rollback_command if rollback_attempted else execution_plan.command,
+                             rollback_returncode if rollback_attempted else returncode,
                              last_stdout, last_stderr, last_error)
         _persist_event(ledger, entry, ledger_path, log_path, final_event)
         return {
