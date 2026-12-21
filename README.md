@@ -906,3 +906,6 @@ aianim install-execution-plan install-item.json command.json # guarded execution
 
 
 **Post-install verification:** `aianim verify-installation ffmpeg --expected-version 7.1` performs a read-only version check and deterministic null-render smoke test. Supported tools: FFmpeg, ffprobe, Blender, Krita and OpenToonz. GUI tools without a documented headless smoke contract are reported as version-only, not fully verified.
+
+
+**Alternative production routes:** `aianim alternative-routes opentoonz --available-tool blender --quality-floor preserve` proposes a user-approved route only when required capabilities are covered. Use `--quality-floor allow_reduced` or `allow_deferred` only when reduced capability or deferred delivery is explicitly acceptable. No tool is installed or switched automatically; AI video-generation fallback is prohibited.
