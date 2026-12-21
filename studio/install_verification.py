@@ -31,7 +31,7 @@ TOOL_COMMANDS = {
 def _redact(value):
     text = str(value or "")
     text = re.sub(
-        r"(?i)(token|password|passwd|api[_-]?key|secret|authorization)([\"']?\\s*[:=]\\s*[\"']?|\\s+)([^\"'\\s,;}]+)",
+        r"(?i)(token|password|passwd|api[_-]?key|secret|authorization)([\"']?\s*[:=]\s*[\"']?|\s+)([^\"'\s,;}]+)",
         lambda match: match.group(1) + match.group(2) + "[REDACTED]",
         text,
     )
@@ -63,7 +63,7 @@ def _write_probe_wav(path):
         output.setnchannels(1)
         output.setsampwidth(2)
         output.setframerate(8000)
-        output.writeframes(b"\\x00\\x00" * 800)
+        output.writeframes(b"\x00\x00" * 800)
 
 
 def _smoke_probe(tool_id, executable, timeout, runner):
