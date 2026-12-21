@@ -383,3 +383,35 @@ def test_legacy_task_api_preserves_status_and_same_status_deliverable_updates(tm
     same = studio.update_task(legacy["id"], "REVIEWING", "revised draft")
     assert same["deliverable"] == "revised draft"
     assert ProductionTaskEngine(studio).get(legacy["id"])["deliverable"] == "revised draft"
+
+
+
+def test_preexisting_legacy_rows_are_imported_on_engine_startup(tmp_path):
+    studio, project = _studio(tmp_path)
+    legacy = studio.create_task(project["id"], "Legacy render", "artist", "Existing task")
+    with studio.db.connect() as con:
+        con.execute("DELETE FROM production_tasks WHERE legacy_task_id=?", (legacy["id"],))
+    engine = ProductionTaskEngine(studio)
+    assert engine.get(legacy["id"])["legacy_task_id"] == legacy["id"]
+
+
+def test_waiting_approval_task_must_return_to_ready_before_worker_claim(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    task = engine.create(project["id"], "Render")
+    engine.transition(task["id"], "BLOCKED")
+    engine.transition(task["id"], "READY")
+    engine.claim(task["id"], "worker-a")
+    engine.transition(task["id"], "WAITING_APPROVAL", actor="worker-a")
+    with pytest.raises(TaskEngineError, match="must be claimed"):
+        engine.transition(task["id"], "RUNNING", actor="worker-a")
+
+
+def test_running_task_cannot_ignore_a_pending_cancel_request(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    task = engine.create(project["id"], "Render")
+    engine.claim(task["id"], "worker-a")
+    engine.cancel(task["id"])
+    with pytest.raises(TaskEngineError, match="must acknowledge CANCELLED"):
+        engine.transition(task["id"], "COMPLETED", actor="worker-a")
