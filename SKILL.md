@@ -702,4 +702,4 @@ Use the canonical task lifecycle for new production work rather than creating an
 - Persist resumable progress with `production-task-checkpoint`; use cancellation requests and acknowledge them at safe worker boundaries.
 - Retries are bounded by each task's max-attempt budget. Expired worker leases recover from the last committed checkpoint; a pending cancellation recovers as CANCELLED.
 - The original `task-create/task-update` commands remain supported through a legacy adapter.
-- FrameOps and Inbetween retain domain-specific frame checkpoints. Do not add a second generic queue; migrate their lifecycle through the external-task adapter before removing legacy stores.
+- FrameOps `get_job` and Inbetween `_snapshot` automatically link/synchronize their domain job status to canonical task records. Keep their specialized frame checkpoints; do not create a second generic queue or delete legacy stores during the compatibility period.
