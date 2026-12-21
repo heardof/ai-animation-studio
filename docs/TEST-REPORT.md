@@ -730,7 +730,7 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 
 - Added `studio/task_engine.py` with canonical task records, explicit state transitions, priority ordering, bounded retries, worker leases, heartbeats, JSON checkpoints, cancellation, expired-lease recovery, parent tasks and append-only event history.
 - Added legacy adapter for the original `tasks` table and routed `Studio.create_task/update_task` through the unified lifecycle while preserving the old table/API.
-- Added external specialized-job link/sync primitives; FrameOps and Inbetween execution entry points are not yet fully wired to the canonical records.
+- Added external specialized-job link/sync primitives; FrameOps `get_job` and Inbetween `_snapshot` now lazily register and synchronize domain-job status with canonical task records while preserving frame-level checkpoint stores.
 - Added CLI commands for create/list/show/claim/checkpoint/heartbeat/retry/cancel/recover.
 - Tests cover status transitions, lease ownership, project pause, checkpoint validation, retry limits, cancel-vs-recovery, legacy compatibility, external status mapping, immutable event log and CLI.
 - GitHub Actions has not yet run against the final branch HEAD. No test result is claimed here.
