@@ -1047,7 +1047,7 @@ Verification never installs software or accesses the network. Temporary fixtures
 ## V2-1734 — Alternative tools and production-route decisions when dependencies are missing — pending CI
 
 - [ ] Route catalog covers Python, FFmpeg, ffprobe, Krita, OpenToonz, Blender and Pillow with explicit supported/excluded capabilities.
-- [ ] Default quality floor preserves required capabilities; reduced-quality and deferred-delivery routes require explicit caller policy.
+- [ ] Default quality floor preserves required capabilities; reduced-quality and deferred-delivery policies are separate and must be selected explicitly.
 - [ ] A 3D requirement cannot silently fall back to a 2D-only application.
 - [ ] A missing OpenToonz route may propose Blender 2D workflow change only when the required capabilities are covered and Blender is confirmed available.
 - [ ] Missing FFprobe may propose FFmpeg metadata fallback only when FFmpeg is confirmed available and caller accepts reduced metadata fidelity.
