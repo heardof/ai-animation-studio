@@ -11,6 +11,7 @@ from studio.install_execution import (
     build_install_execution_plan,
     execute_install_batch,
     execute_install_item,
+    _validate_command,
 )
 
 
