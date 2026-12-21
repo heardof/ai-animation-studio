@@ -397,3 +397,23 @@ def test_execution_plan_dataclass_cannot_bypass_command_validation():
             retry_timeouts=False,
             partial_changes_possible=False,
         )
+
+
+def test_rollback_launch_failure_is_reported_as_attempted_not_performed(tmp_path):
+    item = _item()
+    plan = _plan(item, rollback_command=["fake-installer", "remove", "ffmpeg"],
+                 partial_changes_possible=True)
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        if len(calls) == 1:
+            return _result(1, stderr="install failed")
+        raise OSError("rollback executable unavailable")
+
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item),
+                                  root=tmp_path, apply=True, runner=runner)
+    assert result["status"] == "ROLLBACK_FAILED"
+    assert result["rollback_attempted"] is True
+    assert result["rollback_performed"] is False
+    assert len(calls) == 2
