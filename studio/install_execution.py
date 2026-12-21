@@ -479,6 +479,7 @@ def execute_install_item(
                 final_status = "FAILED"
                 break
 
+        rollback_attempted = False
         rollback_performed = False
         rollback_status = None
         rollback_returncode = None
@@ -491,6 +492,7 @@ def execute_install_item(
                 rollback_event = _event(execution_plan, "ROLLBACK_STARTED", attempts,
                                         execution_plan.rollback_command)
                 _persist_event(ledger, entry, ledger_path, log_path, rollback_event)
+                rollback_attempted = True
                 try:
                     rollback_result = runner(
                         list(execution_plan.rollback_command),
@@ -508,7 +510,6 @@ def execute_install_item(
                     last_stdout = (last_stdout + "\n" + (rollback_result.stdout or ""))[-MAX_OUTPUT_CHARS:]
                     last_stderr = (last_stderr + "\n" + (rollback_result.stderr or ""))[-MAX_OUTPUT_CHARS:]
                 except (OSError, subprocess.TimeoutExpired) as exc:
-                    rollback_performed = True
                     rollback_status = "FAILED"
                     final_status = "ROLLBACK_FAILED"
                     last_error = _redact_text(exc)
@@ -522,6 +523,7 @@ def execute_install_item(
             "stderr_tail": _redact_text(last_stderr)[-MAX_OUTPUT_CHARS:],
             "error": _redact_text(last_error) if last_error else None,
             "rollback_status": rollback_status,
+            "rollback_attempted": rollback_attempted,
             "rollback_returncode": rollback_returncode,
         })
         final_event = _event(execution_plan, final_status, attempts,
@@ -550,6 +552,7 @@ def execute_install_item(
                 "UNKNOWN_OR_PARTIAL" if execution_plan.partial_changes_possible and attempts > 0 else
                 "UNCHANGED_ASSUMED"
             ),
+            "rollback_attempted": rollback_attempted,
             "rollback_performed": rollback_performed,
             "installation_authorized": True,
             "identity_verified": True,
