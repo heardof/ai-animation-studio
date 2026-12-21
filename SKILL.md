@@ -670,3 +670,14 @@ Before trusting a locally obtained installer/archive, prepare a provenance manif
 ## Per-item installation approval gates (V2-1731)
 
 Every missing dependency item must be reviewed separately for administrator privilege, license/commercial use, payment, account/login, driver changes, large-model downloads and system configuration. All gates begin pending. Approval records must bind to the current package/source/risk fingerprint and include an approver identifier, reason and timezone-aware timestamp. A local `approval-check` result only validates record completeness; it does not authenticate the approver and never authorizes installation. Do not bypass external approval or identity verification.
+
+
+## Guarded installation execution lifecycle (V2-1732)
+
+The install executor is a library API behind an application-owned trusted approval verifier. It must receive both a current package-plan fingerprint and an execution fingerprint that binds the exact command, rollback command and retry/timeout policy. The local `approval-check` command never satisfies this trust boundary. Without an external verifier proving approver identity and policy authorization, `apply=True` is blocked before state files or subprocesses are created.
+
+- Use `build_install_execution_plan` to validate exact argument arrays and produce a dry-run plan.
+- Use `execute_install_item` only from a trusted integration that injects an approval verifier; commands always use `shell=False`.
+- The project-local ledger provides idempotency, bounded retries, interrupted-run detection, redacted JSONL logs and per-item isolation.
+- Rollback is attempted only when partial changes are possible, a rollback command was explicitly supplied, and the trusted authorization explicitly permits rollback.
+- The CLI `install-execution-plan` only prints a dry-run plan; it never executes installers. No shell-based command strings or AI video-generation dependencies are allowed.
