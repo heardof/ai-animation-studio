@@ -511,3 +511,49 @@ def test_inbetween_job_status_is_mirrored_into_canonical_task(tmp_path):
         con.execute("UPDATE inbetween_jobs SET status='APPROVED' WHERE id='ibj-test'")
     _snapshot(studio, "ibj-test")
     assert engine.get(task_id)["status"] == "COMPLETED"
+
+
+
+def test_claim_next_uses_priority_order_and_skips_exhausted_tasks(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    low = engine.create(project["id"], "Low", priority="LOW")
+    high = engine.create(project["id"], "High", priority="HIGH")
+    critical = engine.create(project["id"], "Critical", priority="CRITICAL", max_attempts=1)
+    engine.claim(critical["id"], "first-worker")
+    engine.transition(critical["id"], "FAILED", actor="first-worker")
+    claimed = engine.claim_next(project["id"], "scheduler")
+    assert claimed["id"] == high["id"]
+    assert engine.claim_next(project["id"], "scheduler-2")["id"] == low["id"]
+    assert engine.claim_next(project["id"], "scheduler-3") is None
+
+
+def test_claim_next_respects_project_pause(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    engine.create(project["id"], "Queued")
+    studio.set_project_status(project["id"], "PAUSED")
+    with pytest.raises(PermissionError):
+        engine.claim_next(project["id"], "worker")
+
+
+def test_cli_claim_next_finish_and_ack_cancel(tmp_path, capsys):
+    from studio.cli import main
+
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    task = engine.create(project["id"], "Render")
+    assert main(["--root", str(tmp_path), "production-task-claim-next", project["id"], "worker-a"]) == 0
+    claimed = json.loads(capsys.readouterr().out)
+    assert claimed["id"] == task["id"]
+    assert main([
+        "--root", str(tmp_path), "production-task-finish", task["id"], "worker-a", "COMPLETED",
+        "--deliverable", "renders/shot-01.mp4",
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "COMPLETED"
+
+    second = engine.create(project["id"], "Cancelable")
+    engine.claim(second["id"], "worker-b")
+    engine.cancel(second["id"])
+    assert main(["--root", str(tmp_path), "production-task-ack-cancel", second["id"], "worker-b"]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "CANCELLED"
