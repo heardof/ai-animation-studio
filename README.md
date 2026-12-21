@@ -903,3 +903,6 @@ aianim install-execution-plan install-item.json command.json # guarded execution
 
 
 **Guarded installation execution planning:** `aianim install-execution-plan <item.json> <command.json> --timeout 1800` builds a dry-run plan with a 30-minute per-command timeout ceiling. It never runs the installer. Actual execution remains behind the application-owned trusted approval verifier.
+
+
+**Post-install verification:** `aianim verify-installation ffmpeg --expected-version 7.1` performs a read-only version check and deterministic null-render smoke test. Supported tools: FFmpeg, ffprobe, Blender, Krita and OpenToonz. GUI tools without a documented headless smoke contract are reported as version-only, not fully verified.
