@@ -1617,5 +1617,5 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Added a deterministic route catalog for missing Python, FFmpeg, ffprobe, Krita, OpenToonz, Blender and Pillow dependencies.
 - Routes report supported/excluded capabilities, quality impact, limitations, missing capabilities and approval requirements. Default quality floor does not permit silent capability reduction.
 - Added FFmpeg deferred-delivery route that preserves frame sequences/audio assets and explicitly prohibits AI video-generation substitution.
-- Added `alternative-routes` CLI. It uses existing read-only tool probes when no explicit inventory override is supplied. It does not install, download, launch or switch tools; no safe route returns a nonzero status.
+- Added `alternative-routes` CLI. It uses existing read-only tool probes when no explicit inventory override is supplied. It does not install, download or switch tools; automatic inventory detection runs bounded read-only version probes only and never opens a production GUI/project or writes output. No safe route returns a nonzero status.
 - CI pending; next step is full Windows/Linux × Python 3.10/3.12 validation and code review.
