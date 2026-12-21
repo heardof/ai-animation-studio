@@ -201,4 +201,4 @@ def test_deferred_policy_does_not_implicitly_allow_reduced_quality():
         "opentoonz", ["krita"], quality_floor="allow_deferred"
     )
     assert report["status"] == "NO_SAFE_ALTERNATIVE"
-    assert "QUALITY_FLOOR_NOT_MET" in report["blocked_candidates"][0]["blockers"]
+    assert any("QUALITY_FLOOR_NOT_MET" in item["blockers"] for item in report["blocked_candidates"])
