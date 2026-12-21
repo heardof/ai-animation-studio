@@ -40,14 +40,19 @@ def _plan(item, **kwargs):
     return build_install_execution_plan(item, **options)
 
 
-def _authorization(item, rollback=True):
+def _authorization(item, plan, rollback=True):
     return {
         "plan_fingerprint": approval_plan_fingerprint(item),
+        "execution_fingerprint": plan.execution_fingerprint,
         "identity_verified": True,
         "installation_authorized": True,
         "rollback_authorized": rollback,
         "approver": "trusted-ci-test",
     }
+
+
+def _verifier(item, rollback=True):
+    return lambda _item, _record, plan: _authorization(item, plan, rollback=rollback)
 
 
 def _result(code=0, stdout="", stderr=""):
@@ -84,7 +89,7 @@ def test_stale_execution_plan_is_blocked(tmp_path):
     item["version"] = "2.0"
     calls = []
     result = execute_install_item(
-        item, plan, authorization_verifier=lambda *_: _authorization(item),
+        item, plan, authorization_verifier=_verifier(item),
         root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a),
     )
     assert result["status"] == "BLOCKED_STALE_PLAN"
@@ -191,7 +196,7 @@ def test_partial_failure_rolls_back_only_when_trusted_authorization_allows(tmp_p
         calls.append(command)
         return _result(1, stderr="install failed") if len(calls) == 1 else _result(0, stdout="removed")
 
-    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item, rollback=True),
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item, rollback=True),
                                   root=tmp_path, apply=True, runner=runner)
     assert result["status"] == "ROLLED_BACK"
     assert result["rollback_performed"] is True
@@ -204,7 +209,7 @@ def test_rollback_is_not_run_without_explicit_rollback_authorization(tmp_path):
                  partial_changes_possible=True)
     calls = []
     result = execute_install_item(item, plan,
-                                  authorization_verifier=lambda *_: _authorization(item, rollback=False),
+                                  authorization_verifier=_verifier(item, rollback=False),
                                   root=tmp_path, apply=True,
                                   runner=lambda command, **kwargs: calls.append(command) or _result(1))
     assert result["status"] == "FAILED_ROLLBACK_NOT_AUTHORIZED"
@@ -229,8 +234,8 @@ def test_batch_failure_isolated_and_later_items_continue(tmp_path):
     ]
     calls = []
 
-    def verifier(item, record):
-        return _authorization(item)
+    def verifier(item, record, plan):
+        return _authorization(item, plan)
 
     def runner(command, **kwargs):
         calls.append(command)
@@ -252,7 +257,7 @@ def test_batch_can_stop_after_first_failure(tmp_path):
     ]
     calls = []
     result = execute_install_batch(
-        entries, authorization_verifier=lambda item, _: _authorization(item),
+        entries, authorization_verifier=lambda item, _, plan: _authorization(item, plan),
         root=tmp_path, apply=True, runner=lambda command, **kwargs: calls.append(command) or _result(1),
         stop_on_failure=True,
     )
@@ -325,3 +330,16 @@ def test_install_plan_requires_current_approval_fingerprint():
     item["approval_gates"]["plan_fingerprint"] = "stale"
     with pytest.raises(ValueError, match="current approval-gate fingerprint"):
         build_install_execution_plan(item, ["fake-installer", "install"])
+
+
+def test_authorization_is_bound_to_exact_command_not_only_package_plan(tmp_path):
+    item = _item()
+    approved_plan = _plan(item, command=["fake-installer", "install", "ffmpeg"])
+    altered_plan = _plan(item, command=["different-installer", "install", "ffmpeg"])
+    calls = []
+    verifier = lambda _item, _record, _plan: _authorization(item, approved_plan)
+    result = execute_install_item(item, altered_plan, authorization_verifier=verifier,
+                                  root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
+    assert result["status"] == "BLOCKED_TRUSTED_APPROVAL_REQUIRED"
+    assert calls == []
+    assert not (tmp_path / ".studio").exists()
