@@ -208,6 +208,25 @@ def test_partial_failure_rolls_back_only_when_trusted_authorization_allows(tmp_p
     assert len(calls) == 2
 
 
+def test_failed_rollback_is_not_reported_as_performed(tmp_path):
+    item = _item()
+    plan = _plan(item, rollback_command=["fake-installer", "remove", "ffmpeg"],
+                 partial_changes_possible=True)
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        return _result(1) if len(calls) == 1 else _result(2, stderr="rollback incomplete")
+
+    result = execute_install_item(item, plan, authorization_verifier=_verifier(item, rollback=True),
+                                  root=tmp_path, apply=True, runner=runner)
+    assert result["status"] == "ROLLBACK_FAILED"
+    assert result["rollback_attempted"] is True
+    assert result["rollback_performed"] is False
+    assert result["rollback_status"] == "FAILED"
+    assert len(calls) == 2
+
+
 def test_rollback_is_not_run_without_explicit_rollback_authorization(tmp_path):
     item = _item()
     plan = _plan(item, rollback_command=["fake-installer", "remove", "ffmpeg"],
