@@ -721,6 +721,6 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added `studio/alternative_routes.py` with explicit tool fallback catalog and capability/quality-floor matching.
 - Default `preserve` policy accepts only full capability coverage and workflow changes that preserve output quality. Reduced-quality/deferred routes require explicit policy.
 - Missing FFmpeg can only defer encoded delivery while preserving frame sequence/audio assets; AI video-generation fallback is prohibited.
-- Added `alternative-routes` CLI; no installer, package manager, network call, tool launch or automatic switch occurs.
+- Added `alternative-routes` CLI; it auto-detects the local tool inventory through existing read-only probes unless explicitly overridden. No installer, package manager, network call or automatic switch occurs.
 - Added tests for capability mismatch, availability fail-closed behavior, quality floors, deterministic output, deferred delivery, no-AI-video policy and CLI exit codes.
 - CI has not run on this branch yet.
