@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 MAX_OUTPUT_CHARS = 4000
+AUTH_PATTERN = re.compile(r"""(?i)(authorization[\"']?\\s*[:=]\\s*)(?:(?:Bearer|Basic)\\s+)?[^\\s,;}]+""")
 SUPPORTED_TOOLS = {"ffmpeg", "ffprobe", "blender", "krita", "opentoonz"}
 
 TOOL_COMMANDS = {
@@ -30,6 +31,7 @@ TOOL_COMMANDS = {
 
 def _redact(value):
     text = str(value or "")
+    text = AUTH_PATTERN.sub(lambda match: match.group(1) + "[REDACTED]", text)
     text = re.sub(
         r"(?i)(token|password|passwd|api[_-]?key|secret|authorization)([\"']?\s*[:=]\s*[\"']?|\s+)([^\"'\s,;}]+)",
         lambda match: match.group(1) + match.group(2) + "[REDACTED]",
