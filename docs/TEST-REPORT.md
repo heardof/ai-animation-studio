@@ -714,3 +714,13 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - No installation or network access is performed. Version and smoke probes redirect common user profiles, XDG directories, temporary paths and Blender-specific user directories into disposable per-probe directories, then clean them up.
 - PR #73 merged as `0da8997851a64d17a886105f5955091f84595f3b`. Python run `50712588137`: Ubuntu Python 3.10/3.12 each 453 passed, 3 skipped; Windows Python 3.10/3.12 each 454 passed, 2 skipped. Package run `50712588200`: all four Windows/Linux × Python 3.10/3.12 jobs passed.
 - V2-1733 remains PARTIAL/NEEDS_REAL_WORLD_TEST for actual installed binaries; Krita/OpenToonz are version-only pending documented smoke contracts. No installer or network access was used.
+
+
+## 2026-12-21 — V2-1734 alternative production routes implementation pending CI
+
+- Added `studio/alternative_routes.py` with explicit tool fallback catalog and capability/quality-floor matching.
+- Default `preserve` policy accepts only full capability coverage and workflow changes that preserve output quality. Reduced-quality/deferred routes require explicit policy.
+- Missing FFmpeg can only defer encoded delivery while preserving frame sequence/audio assets; AI video-generation fallback is prohibited.
+- Added `alternative-routes` CLI; no installer, package manager, network call, tool launch or automatic switch occurs.
+- Added tests for capability mismatch, availability fail-closed behavior, quality floors, deterministic output, deferred delivery, no-AI-video policy and CLI exit codes.
+- CI has not run on this branch yet.
