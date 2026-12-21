@@ -85,9 +85,11 @@ def _ensure_schema(studio):
           created_at TEXT NOT NULL,
           updated_at TEXT NOT NULL,
           started_at TEXT NOT NULL DEFAULT '',
-          completed_at TEXT NOT NULL DEFAULT '',
-          UNIQUE(source_type, source_id)
+          completed_at TEXT NOT NULL DEFAULT ''
         );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_production_tasks_external_source
+          ON production_tasks(source_type,source_id)
+          WHERE source_type!='' AND source_id!='';
         CREATE INDEX IF NOT EXISTS idx_production_tasks_queue
           ON production_tasks(project_id,status,priority,created_at);
         CREATE INDEX IF NOT EXISTS idx_production_tasks_lease
