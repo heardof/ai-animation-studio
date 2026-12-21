@@ -364,6 +364,50 @@ class ProductionTaskEngine:
                    worker_id.strip(), {"lease_expires_at": expires, "attempt": row["attempt_count"] + 1})
         return self.get(current["id"])
 
+    def claim_next(self, project_id, worker_id, lease_seconds=1800):
+        """Atomically claim the highest-priority eligible task in one project."""
+        if not isinstance(worker_id, str) or not worker_id.strip():
+            raise TaskEngineError("worker_id is required")
+        if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 10 <= lease_seconds <= 86400:
+            raise TaskEngineError("lease_seconds must be between 10 and 86400")
+        project = self.studio.db.one("SELECT status FROM projects WHERE id=?", (project_id,))
+        if not project:
+            raise TaskEngineError("Project not found")
+        if project["status"] in {"PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"}:
+            raise PermissionError("Project is paused/under user control")
+        now_dt = datetime.now(timezone.utc)
+        timestamp = now_dt.isoformat()
+        expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat()
+        with self.studio.db.connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row = con.execute(
+                """SELECT * FROM production_tasks
+                WHERE project_id=? AND status IN ('READY','QUEUED')
+                  AND attempt_count < max_attempts
+                ORDER BY CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1
+                         WHEN 'NORMAL' THEN 2 ELSE 3 END,created_at,id
+                LIMIT 1""",
+                (project_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            result = con.execute(
+                """UPDATE production_tasks SET status='RUNNING',
+                attempt_count=attempt_count+1,lease_owner=?,lease_expires_at=?,
+                cancel_requested=0,
+                started_at=CASE WHEN started_at='' THEN ? ELSE started_at END,
+                updated_at=? WHERE id=? AND status IN ('READY','QUEUED')
+                AND attempt_count < max_attempts""",
+                (worker_id.strip(), expires, timestamp, timestamp, row["id"]),
+            )
+            if result.rowcount != 1:
+                raise TaskEngineError("Task was claimed concurrently; retry claim_next")
+            _event(con, row["id"], "TASK_CLAIMED", row["status"], "RUNNING",
+                   worker_id.strip(), {"lease_expires_at": expires,
+                                       "attempt": row["attempt_count"] + 1,
+                                       "claim_mode": "priority_queue"})
+        return self.get(row["id"])
+
     def heartbeat(self, task_id, worker_id, lease_seconds=1800):
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 10 <= lease_seconds <= 86400:
             raise TaskEngineError("lease_seconds must be between 10 and 86400")
