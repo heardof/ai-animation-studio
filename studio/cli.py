@@ -8,6 +8,7 @@ from .venv_manager import apply_venv_setup
 from .supply_chain import verify_artifact
 from .approval_gates import evaluate_approval_record
 from .install_execution import build_install_execution_plan
+from .install_verification import verify_installed_tool
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .backup import create_backup, restore_backup
@@ -79,6 +80,11 @@ def build_parser():
     iep.add_argument("--retryable-exit-code",action="append",type=int,default=None)
     iep.add_argument("--retry-timeouts",action="store_true")
     iep.add_argument("--partial-changes-possible",action="store_true")
+    iv=sub.add_parser("verify-installation",help="Read-only post-install version and safest available smoke verification")
+    iv.add_argument("dependency_id",choices=["ffmpeg","ffprobe","blender","krita","opentoonz"])
+    iv.add_argument("--executable",default=None,help="Optional explicit executable path or PATH command")
+    iv.add_argument("--expected-version",default=None,help="Optional literal version substring that must match")
+    iv.add_argument("--timeout",type=float,default=30,help="Per-probe timeout in seconds (1–1800)")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
     op=sub.add_parser("opentoonz-check",help="Detect OpenToonz and perform a non-destructive version probe")
     op.add_argument("--executable",default=None)
@@ -381,6 +387,22 @@ def main(argv=None):
             return 1
         dump(result)
         return 0
+    if cmd == "verify-installation":
+        try:
+            result = verify_installed_tool(
+                args.dependency_id, executable=args.executable,
+                expected_version=args.expected_version, timeout_seconds=args.timeout,
+            )
+        except ValueError as exc:
+            result = {
+                "status": "INVALID_VERIFICATION_REQUEST", "error": str(exc),
+                "verified": False, "read_only": True,
+                "installation_performed": False, "ai_video_generation": "PROHIBITED",
+            }
+            dump(result)
+            return 2
+        dump(result)
+        return 0 if result.get("verified") else 1
     s=Studio(Path(args.root))
     if cmd=="init": out=s.initialize()
     elif cmd=="opentoonz-check": out=probe_opentoonz(args.executable)

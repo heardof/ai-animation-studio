@@ -681,3 +681,8 @@ The install executor is a library API behind an application-owned trusted approv
 - The project-local ledger provides idempotency, bounded retries, interrupted-run detection, redacted JSONL logs and per-item isolation.
 - Rollback is attempted only when partial changes are possible, a rollback command was explicitly supplied, and the trusted authorization explicitly permits rollback.
 - The CLI `install-execution-plan` only prints a dry-run plan; it never executes installers. No shell-based command strings or AI video-generation dependencies are allowed.
+
+
+## Post-install verification (V2-1733)
+
+After an approved installation succeeds, run `aianim verify-installation <ffmpeg|ffprobe|blender|krita|opentoonz>` to check the executable and version. FFmpeg, ffprobe and Blender have deterministic headless smoke tests. Krita and OpenToonz currently report version-only verification; do not treat this as full application smoke acceptance. Verification never installs software, accesses the network, or invokes AI video generation. Version/smoke subprocesses use disposable HOME/USERPROFILE/APPDATA/XDG and Blender-specific profile directories, removed after probing, to avoid changing the user's normal application configuration.

@@ -690,16 +690,26 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - V2-1729 and V2-1730 accepted at code/CI level. V2-1731 remains pending independent PR validation and external identity/policy integration.
 
 
-## 2026-12-21 — V2-1732 implementation pending CI
+## 2026-12-21 — V2-1732 implementation merged and CI passed
 
 - Added `studio/install_execution.py`: guarded execution plan, separate execution fingerprint binding the exact command/rollback/retry policy, project-local atomic ledger, exclusive lock, idempotent success skip, interrupted RUNNING protection, bounded retries, timeout behavior, batch failure isolation, redacted JSONL logs and explicit rollback authorization.
 - Apply requires an injected application-owned trusted verifier to confirm both identity and installation policy authorization; local approval records alone cannot pass.
 - Added dry-run-only CLI `install-execution-plan`; no CLI path executes an installer.
 - Added tests for dry-run/no-side-effects, missing/stale/tampered authorization, shell rejection, idempotency, retries, timeout, rollback, failure isolation, locks, corrupt ledger, symlink state paths and CLI behavior.
-- No package manager, installer, host configuration or rollback command was executed. CI has not run on this branch yet.
+- No package manager, installer, host configuration or rollback command was executed.
 
 
 ## 2026-12-21 — V2-1732 30-minute execution timeout
 
 - Install and rollback subprocess timeout range is now 1–1,800 seconds (30 minutes); default is 1,800 seconds (30 minutes).
-- Boundary tests accept 1,800 seconds and reject 1,801 seconds. CI rerun pending.
+- Boundary tests accept 1,800 seconds and reject 1,801 seconds; default timeout is 1,800 seconds.
+- PR #72 merged as `a086953756dba69415eadfdcd58b92da177d185a`. Test run `50710371874`: Ubuntu Python 3.10/3.12 each 430 passed, 3 skipped; Windows Python 3.10/3.12 each 431 passed, 2 skipped. Package run `50710371860`: all four platform/Python builds passed.
+- V2-1732 remains PARTIAL until trusted external identity/policy integration; no real installer was run.
+
+## 2026-12-21 — V2-1733 post-install verification implementation pending CI
+
+- Added `studio/install_verification.py` with version checks and safest available smoke probes for FFmpeg, ffprobe, Blender, Krita and OpenToonz.
+- FFmpeg uses a deterministic null render; ffprobe inspects a temporary WAV fixture; Blender performs fixed headless factory startup. Krita/OpenToonz remain version-only because no stable documented headless smoke contract is available.
+- Added read-only `verify-installation` CLI and a post-install result gate requiring a successful installation result with a matching dependency ID.
+- No installation or network access is performed. Version and smoke probes redirect common user profiles, XDG directories, temporary paths and Blender-specific user directories into disposable per-probe directories, then clean them up.
+- CI has not run on this branch yet.

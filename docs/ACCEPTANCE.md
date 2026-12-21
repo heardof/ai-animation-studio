@@ -1006,18 +1006,36 @@ Evidence: PR #70 merged; final test run `50697683124` (Ubuntu 375 passed/3 skipp
 
 Evidence: PR #71 merged; test workflow run `50700701960` and package workflow run `50700701994` passed all Windows/Linux × Python 3.10/3.12 jobs.
 
-## V2-1732 — Idempotent install execution, failure isolation, retries, logs and rollback — pending CI
+## V2-1732 — Idempotent install execution, failure isolation, retries, logs and rollback — merged, partial
 
-- [ ] Exact execution fingerprint binds command, rollback command and execution policy to trusted approval.
-- [ ] Dry-run and missing/invalid trusted authorization block before filesystem writes or subprocess execution.
-- [ ] Execute argument arrays only with `shell=False`; reject command shells and inline scripting.
-- [ ] Project-local atomic ledger and exclusive lock provide idempotency; successful items are not executed twice.
-- [ ] Bounded retry policy only retries explicitly retryable exit codes; timeouts are not retried by default.
-- [ ] Each install/rollback subprocess timeout is configurable from 1 to 1,800 seconds (30 minutes); 1,800 seconds is accepted and larger values are rejected.
-- [ ] A stale RUNNING ledger entry blocks and requires manual reconciliation.
-- [ ] Batch items fail independently; later items continue unless stop-on-failure is selected.
-- [ ] Logs redact tokens/passwords and retain bounded output tails.
-- [ ] Rollback runs only for explicitly declared rollback commands with separate trusted rollback authorization.
+- [x] Exact execution fingerprint binds the package plan, exact command, rollback command and retry/timeout policy to trusted approval.
+- [x] Dry-run and missing/invalid trusted authorization block before filesystem writes or subprocess execution.
+- [x] Execute argument arrays only with `shell=False`; reject command shells, inline scripting and Windows command scripts.
+- [x] Project-local atomic ledger and exclusive lock provide idempotency; successful items are not executed twice.
+- [x] Bounded retry policy only retries explicitly retryable exit codes; timeouts are not retried by default.
+- [x] Each install/rollback subprocess timeout is configurable from 1 to 1,800 seconds (30 minutes); default is 1,800 seconds.
+- [x] A stale RUNNING ledger entry blocks and requires manual reconciliation.
+- [x] Batch items fail independently; later items continue unless stop-on-failure is selected.
+- [x] Logs redact tokens/passwords and retain bounded output tails.
+- [x] Rollback runs only for explicitly declared rollback commands with separate trusted rollback authorization.
+- [x] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
+- [ ] Trusted external identity/policy verifier is integrated into a production application; until then no real installer can be authorized.
+
+Evidence: PR #72 merged as `a086953756dba69415eadfdcd58b92da177d185a`; Python tests run `50710371874` (Ubuntu 430 passed/3 skipped on both Python versions; Windows 431 passed/2 skipped on both versions); package build run `50710371860` passed all four Windows/Linux × Python 3.10/3.12 jobs.
+
+The CLI `install-execution-plan` only creates a dry-run plan. No package manager or installer was executed.
+
+## V2-1733 — Post-install version verification and minimum smoke tests — pending CI
+
+- [ ] Verify supported tool executable discovery and explicit executable overrides without installing or changing system configuration.
+- [ ] Check version output and optionally enforce a literal expected-version substring.
+- [ ] FFmpeg smoke test performs a deterministic 16×16 null render and writes no output file.
+- [ ] FFprobe smoke test inspects a generated temporary WAV fixture and removes it afterward.
+- [ ] Blender smoke test performs a headless factory startup using a fixed internal expression.
+- [ ] Krita/OpenToonz report version-only status unless a stable documented headless smoke contract exists; do not claim full verification.
+- [ ] Timeout, nonzero exit, missing executable, version mismatch and secret-redaction cases fail safely.
+- [ ] All version/smoke subprocesses redirect HOME/USERPROFILE/APPDATA/XDG config/cache/temp paths into a temporary directory that is removed after probing.
+- [ ] A post-install result gate requires SUCCEEDED, installation_performed=true and an exact dependency_id match before probing.
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
 
-The CLI `install-execution-plan` only creates a dry-run plan. Actual execution remains unavailable until trusted external approval is configured.
+No installer, network request, project file or host configuration is changed by verification.
