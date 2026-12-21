@@ -290,6 +290,7 @@ def _blocked(plan, status, error):
         "execution_fingerprint": plan.execution_fingerprint,
         "error": _redact_text(error),
         "installation_performed": False,
+        "installation_attempted": False,
         "rollback_performed": False,
         "installation_authorized": False,
         "identity_verified": False,
@@ -497,7 +498,8 @@ def execute_install_item(
         })
         final_event = _event(execution_plan, final_status, attempts,
                              execution_plan.rollback_command if rollback_performed else execution_plan.command,
-                             returncode, last_stdout, last_stderr, last_error)
+                             rollback_returncode if rollback_performed else returncode,
+                             last_stdout, last_stderr, last_error)
         _persist_event(ledger, entry, ledger_path, log_path, final_event)
         return {
             "schema_version": "1.0",
