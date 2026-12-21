@@ -726,11 +726,12 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - CI has not run on this branch yet.
 
 
-## V2-1735 Unified Production Task Engine — CI pending
+## V2-1735 Unified Production Task Engine — PR #76 merged; CI passed, real-world concurrency acceptance remains
 
-- Added `studio/task_engine.py` with canonical task records, explicit state transitions, priority ordering, bounded retries, worker leases, heartbeats, JSON checkpoints, cancellation, expired-lease recovery, parent tasks and append-only event history.
+- Added `studio/task_engine.py` with canonical task records, explicit state transitions, priority ordering, bounded retries, worker leases (default 1,800 seconds / 30 minutes), heartbeats, JSON checkpoints, cancellation, expired-lease recovery, parent tasks and append-only event history.
 - Added legacy adapter for the original `tasks` table and routed `Studio.create_task/update_task` through the unified lifecycle while preserving the old table/API.
-- Added external specialized-job link/sync primitives; FrameOps `get_job` and Inbetween `_snapshot` now lazily register and synchronize domain-job status with canonical task records while preserving frame-level checkpoint stores.
+- Added external specialized-job link/sync primitives; FrameOps `get_job` and Inbetween `_snapshot` lazily register and synchronize domain-job status with canonical tasks while preserving frame-level checkpoint stores.
 - Added CLI commands for create/list/show/claim/checkpoint/heartbeat/retry/cancel/recover.
-- Tests cover status transitions, lease ownership, project pause, checkpoint validation, retry limits, cancel-vs-recovery, legacy compatibility, external status mapping, domain-runner ownership fencing, immutable event log and CLI.
-- GitHub Actions has not yet run against the final branch HEAD. No test result is claimed here.
+- Python test run `50756473643`: Windows Python 3.10/3.12 each 532 passed, 2 skipped; Ubuntu Python 3.10/3.12 each 531 passed, 3 skipped.
+- Package build run `50756473674`: Windows/Linux × Python 3.10/3.12 all four jobs passed.
+- Remaining PARTIAL acceptance: real multi-process contention, network filesystem lease/locking behavior and upgrade-time migration of large legacy task sets.
