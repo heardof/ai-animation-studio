@@ -90,6 +90,30 @@ class InstallExecutionPlan:
     retry_timeouts: bool
     partial_changes_possible: bool
 
+    def __post_init__(self):
+        if not isinstance(self.dependency_id, str) or not self.dependency_id.strip():
+            raise ValueError("dependency_id must be a non-empty string")
+        if not isinstance(self.plan_fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", self.plan_fingerprint):
+            raise ValueError("plan_fingerprint must be a SHA-256 hex digest")
+        object.__setattr__(self, "command", _validate_command(self.command, "Install command"))
+        if self.rollback_command is not None:
+            object.__setattr__(self, "rollback_command", _validate_command(self.rollback_command, "Rollback command"))
+        if isinstance(self.timeout_seconds, bool) or not isinstance(self.timeout_seconds, (int, float)):
+            raise ValueError("timeout_seconds must be numeric")
+        if not math.isfinite(float(self.timeout_seconds)) or not 1 <= float(self.timeout_seconds) <= 600:
+            raise ValueError("timeout_seconds must be between 1 and 600")
+        if isinstance(self.max_attempts, bool) or not isinstance(self.max_attempts, int) or not 1 <= self.max_attempts <= 3:
+            raise ValueError("max_attempts must be between 1 and 3")
+        if not isinstance(self.retry_timeouts, bool) or not isinstance(self.partial_changes_possible, bool):
+            raise ValueError("retry_timeouts and partial_changes_possible must be booleans")
+        if not isinstance(self.retryable_exit_codes, (list, tuple, set)):
+            raise ValueError("retryable_exit_codes must be a collection")
+        codes = tuple(sorted(set(self.retryable_exit_codes)))
+        if any(isinstance(code, bool) or not isinstance(code, int) or not 1 <= code <= 255 for code in codes):
+            raise ValueError("retryable exit codes must be integers from 1 to 255")
+        object.__setattr__(self, "retryable_exit_codes", codes)
+        object.__setattr__(self, "timeout_seconds", float(self.timeout_seconds))
+
     @property
     def idempotency_key(self):
         payload = {
