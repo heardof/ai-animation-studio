@@ -1067,5 +1067,5 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [ ] Retry is bounded by max_attempts; terminal states and invalid transitions are rejected.
 - [ ] Task events are append-only; malformed checkpoint payloads and non-finite progress are rejected.
 - [ ] Existing `tasks` rows and `Studio.create_task/update_task` remain compatible through an additive adapter; IDs and deliverables are preserved.
-- [ ] Specialized FrameOps and Inbetween checkpoint stores are linked to the canonical task lifecycle; full create/run/retry/cancel synchronization and legacy-job migration still need implementation.
+- [ ] FrameOps `get_job` and Inbetween `_snapshot` lazily register/synchronize specialized job status with canonical tasks while retaining domain checkpoints; verify all create/run/retry/cancel paths and upgrade-time legacy-job migration.
 - [ ] Windows/Linux × Python 3.10/3.12 CI and package builds pass; real multi-process lease/concurrency acceptance remains separate.
