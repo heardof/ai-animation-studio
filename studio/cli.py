@@ -74,7 +74,7 @@ def build_parser():
     iep.add_argument("item",help="JSON file containing one install-plan item")
     iep.add_argument("command_file",help="JSON file containing the exact installer argument array")
     iep.add_argument("--rollback-command",default=None,help="Optional JSON file containing an explicit rollback argument array")
-    iep.add_argument("--timeout",type=float,default=300)
+    iep.add_argument("--timeout",type=float,default=1800)
     iep.add_argument("--max-attempts",type=int,default=2)
     iep.add_argument("--retryable-exit-code",action="append",type=int,default=None)
     iep.add_argument("--retry-timeouts",action="store_true")
