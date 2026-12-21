@@ -10,6 +10,7 @@ from .approval_gates import evaluate_approval_record
 from .install_execution import build_install_execution_plan
 from .install_verification import verify_installed_tool
 from .alternative_routes import recommend_alternative_routes
+from .tools import detect_tools
 from .preflight import preflight_project
 from .project_export import export_project_archive
 from .backup import create_backup, restore_backup
@@ -88,7 +89,7 @@ def build_parser():
     iv.add_argument("--timeout",type=float,default=30,help="Per-probe timeout in seconds (1–1800)")
     ar=sub.add_parser("alternative-routes",help="Propose explicit fallback production routes without installing or switching tools")
     ar.add_argument("dependency_id",choices=["python","ffmpeg","ffprobe","krita","opentoonz","blender","pillow"])
-    ar.add_argument("--available-tool",action="append",default=[],help="Tool id confirmed available in the environment (repeatable)")
+    ar.add_argument("--available-tool",action="append",default=[],help="Tool id confirmed available in the environment (repeatable); omit to probe local tools")
     ar.add_argument("--required-capability",action="append",default=None,help="Required capability that must not be dropped (repeatable)")
     ar.add_argument("--quality-floor",choices=["preserve","allow_reduced","allow_deferred"],default="preserve")
     sub.add_parser("provider-check",help="Check LLM provider configuration without sending a request")
@@ -412,7 +413,7 @@ def main(argv=None):
     if cmd == "alternative-routes":
         try:
             result = recommend_alternative_routes(
-                args.dependency_id, args.available_tool,
+                args.dependency_id, args.available_tool or detect_tools(timeout=5),
                 required_capabilities=args.required_capability,
                 quality_floor=args.quality_floor,
             )
