@@ -1052,7 +1052,7 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [ ] A missing OpenToonz route may propose Blender 2D workflow change only when the required capabilities are covered and Blender is confirmed available.
 - [ ] Missing FFprobe may propose FFmpeg metadata fallback only when FFmpeg is confirmed available and caller accepts reduced metadata fidelity.
 - [ ] Missing FFmpeg may only defer encoded delivery while retaining frame sequence/audio assets; no AI video-generation fallback is allowed.
-- [ ] Unknown tool availability and malformed inventories fail closed.
+- [ ] If no inventory override is supplied, CLI probes local tools using existing read-only detectors; unknown tool availability and malformed inventories fail closed.
 - [ ] Every route includes limitations, quality impact, missing capabilities, user approval requirement and automatic_switch_allowed=false.
 - [ ] No route installs, downloads, launches or automatically switches software.
 - [ ] CLI returns nonzero when no safe route exists and never silently drops required capabilities.
