@@ -1069,4 +1069,5 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [ ] Task events are append-only; malformed checkpoint payloads and non-finite progress are rejected.
 - [ ] Existing `tasks` rows and `Studio.create_task/update_task` remain compatible through an additive adapter; IDs and deliverables are preserved.
 - [ ] FrameOps `get_job` and Inbetween `_snapshot` lazily register/synchronize specialized job status with canonical tasks while retaining domain checkpoints; verify all create/run/retry/cancel paths and upgrade-time legacy-job migration.
-- [ ] Windows/Linux × Python 3.10/3.12 CI and package builds pass; real multi-process lease/concurrency acceptance remains separate.
+- [x] Windows/Linux × Python 3.10/3.12 CI and package builds pass (runs `50756473643` and `50756473674`).
+- [ ] Real multi-process lease/concurrency, network filesystem locking semantics, and upgrade-time migration of a large legacy task set pass on representative workstations.
