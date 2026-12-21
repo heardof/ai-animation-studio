@@ -677,3 +677,14 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added optional `signatures` extra (`cryptography>=41`) and `venv-setup --with-signatures`; default dependency installation remains unchanged.
 - Updated test workflow to install the explicit signature extra so Ed25519 success and metadata-tampering tests execute in CI.
 - Latest CI after this change is pending; no test result is claimed yet.
+
+
+## 2026-12-21 — PR #70 final CI evidence (V2-1729 / V2-1730)
+
+- PR #67 merge commit: `a9a9a7120e1dc5942199d03a8239444909d03897`.
+- PR #70 merge commit: `7e991c9a00e1e47753d042acb51106cf0f38379b`.
+- Test workflow run `50697683124`: Ubuntu Python 3.10 — 375 passed, 3 skipped; Ubuntu Python 3.12 — 375 passed, 3 skipped; Windows Python 3.10 — 376 passed, 2 skipped; Windows Python 3.12 — 376 passed, 2 skipped.
+- Package workflow run `50697683118`: Ubuntu/Windows × Python 3.10/3.12 all passed.
+- The test workflow installed optional `signatures` extra and exercised real Ed25519 valid-signature and canonical-metadata-tampering tests.
+- All four runners created and installed the project-local `.venv` with `--with-signatures`, ran the installed `aianim --help` and imported cryptography 51.0.1. These installs occurred only in disposable GitHub runners.
+- V2-1729 and V2-1730 accepted at code/CI level. V2-1731 remains pending independent PR validation and external identity/policy integration.

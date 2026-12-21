@@ -10,7 +10,7 @@
 
 ## 未完成 / 需真实环境验收
 - [ ] 使用真实 OpenToonz 生成的 `.tnz` 场景验证字段语义与解析准确性。
-- [ ] Windows、macOS、Linux 各版本兼容性验收。
+- [ ] Windows / Linux 各版本兼容性验收；macOS 按用户要求明确排除。
 - [ ] 创建 OpenToonz 原生 level 文件并导入曝光表。
 - [ ] 在 OpenToonz 中打开、保存、关闭、重开并逐帧播放。
 - [ ] 实现安全写入、自动备份、失败回滚及人工确认 UI。
@@ -827,13 +827,13 @@ The feature branch contains an initial repository-native implementation. It is n
 
 - [ ] 在 Ubuntu/Windows Python 3.10/3.12 CI 矩阵通过。
 - [ ] 在真实项目帧上用目标平台 FFmpeg 渲染，并验证报告哈希、视频时长、画面尺寸和播放。
-- [ ] 在 macOS 上执行同等验收；当前托管 CI 不覆盖 macOS 实机编码器兼容性。
+- [x] macOS 实机验收 N/A；用户明确要求不支持 macOS，CI 与安装路线仅覆盖 Windows/Linux。
 
 
 ## V1 备份/恢复与安装包验收
 
 - [ ] Ubuntu/Windows × Python 3.10/3.12 完整测试矩阵通过。
-- [ ] Ubuntu/Windows/macOS × Python 3.10/3.12 包构建、Twine 检查与 CLI 启动矩阵通过。
+- [x] Ubuntu/Windows × Python 3.10/3.12 包构建、Twine 检查与 CLI 启动矩阵通过；最终 run `50697683118` 全部成功。
 - [ ] 在干净安装环境验证 `aianim`、`aianim-workbench`、真实 Studio 备份/恢复及素材哈希。
 - [ ] 多平台 FFmpeg 编码/播放与 Krita/OpenToonz/Blender 实机工作流验收。
 
@@ -964,35 +964,34 @@ PR #64 merged as `674c3191856121408130b9f7201be0cc9af3b28b`. PR-head Python test
 - [ ] No installation was executed; no host configuration was changed.
 
 
-## V2-1729 — Project-local Python dependency isolation (pending CI)
+## V2-1729 — Project-local Python environment isolation — passed in CI
 
-- [ ] Default `aianim --root PROJECT venv-setup` emits a read-only plan and does not create files or invoke pip.
-- [ ] Explicit `--apply` creates/reuses only the project-root `.venv` and installs through that environment's Python interpreter.
-- [ ] `--with-images` selects only the declared optional `images` extra.
-- [ ] No shell, system package manager, global pip, administrator elevation or system Python mutation.
-- [ ] Reject symlinked, unrelated or incomplete `.venv` paths; reuse only an existing environment with a Python interpreter.
-- [ ] If venv creation does not produce the interpreter, do not run pip; failures are reported with bounded output and retained project-local state.
-- [ ] Windows/Linux × Python 3.10/3.12 automated tests and package builds pass.
-- [ ] Real clean-directory smoke test verifies venv creation, installation, interpreter path and CLI invocation.
-- [ ] AI video-generation capability remains prohibited and is not installed/enabled by this workflow.
+- [x] Default command is read-only; no directory or package changes without explicit `--apply`.
+- [x] Apply creates/reuses only project-local `.venv`, installs through that interpreter, and does not use shell/system package manager or modify global Python.
+- [x] Existing valid environments are reused; unsafe/incomplete paths are rejected; failures are reported.
+- [x] `--with-images` and `--with-signatures` select only declared optional extras; default package dependencies remain unchanged.
+- [x] Windows/Linux × Python 3.10/3.12 test and package matrices passed.
+- [x] Each CI runner performed a clean project-local `.venv` install with `--with-signatures`, then launched the installed CLI and imported cryptography 51.0.1.
+- [x] AI video-generation capability remains prohibited and is not installed/enabled by this workflow.
 
-V2-1729 is implemented on a development branch but is not accepted until all applicable automated and real-world gates pass.
+Evidence: PR #67 merged; final PR #70 CI run `50697683124`, package run `50697683118`. These smoke tests ran only in disposable GitHub runners, not on the user's workstation.
 
+## V2-1730 — Artifact provenance and supply-chain verification — passed in CI
 
-## V2-1730 — Artifact provenance and supply-chain verification (pending CI)
+- [x] Require manifest name/version, HTTPS source URL and SHA-256; enforce explicit source-host allowlist.
+- [x] Reject insecure URL forms and symlink/non-regular artifact paths; fail closed on digest mismatch.
+- [x] Verify optional Ed25519 signature over canonical name/version/source URL/SHA-256 metadata with a separately trusted public key.
+- [x] Distinguish unsigned hash match from authenticated publisher provenance; required missing/invalid signatures fail.
+- [x] Redact source URL query tokens.
+- [x] CLI performs no network/download/install/execute; Windows/Linux × Python 3.10/3.12 CI and package build matrices pass, including actual Ed25519 tests.
+- [x] Optional `signatures` extra installs `cryptography` only when explicitly selected; default package install remains dependency-light.
 
-- [ ] Require a manifest with artifact name/version, HTTPS source URL and 64-character SHA-256.
-- [ ] Verify source hostname against an explicit out-of-band allowlist; reject HTTP, embedded credentials, non-default ports and URL fragments.
-- [ ] Reject symlink/non-regular artifact paths and fail closed on missing/invalid/mismatched hashes.
-- [ ] Support optional Ed25519 verification over canonical JSON provenance metadata (name, version, source URL and SHA-256) using a separately trusted raw public key; never trust a public key embedded in the manifest.
-- [ ] When signature is absent, report explicitly unsigned hash verification without claiming source authenticity; only a valid signature under the separately trusted key may set publisher/source provenance verified. When signature is required, missing/invalid/unavailable verification must fail.
-- [ ] CLI `aianim verify-artifact` reads local manifest/key files, returns nonzero on failure, and performs no network access, download, install or artifact execution.
-- [ ] Redact query tokens from source URLs in verification output.
-- [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass; real signature verification is tested where the approved cryptography runtime exists.
+Evidence: PR #70 merged; final test run `50697683124` (Ubuntu 375 passed/3 skipped; Windows 376 passed/2 skipped), package run `50697683118` (all four builds passed).
 
-V2-1730 implementation is pending automated and runtime validation.
+## V2-1731 — Per-item approval gates — implementation pending CI
 
-
-- [ ] Optional `signatures` extra installs `cryptography` only when explicitly selected; default package install remains dependency-light.
-- [ ] `venv-setup --with-signatures` selects only the declared extra inside the project-local `.venv`, without modifying system Python.
-- [ ] CI runs real Ed25519 valid-signature and canonical-metadata-tampering tests on Windows/Linux × Python 3.10/3.12.
+- [ ] Seven required gates per item; all begin pending.
+- [ ] Decisions bind to package/version/source/license/cost/privilege/status fingerprint.
+- [ ] Approver, reason and timezone-aware timestamp required; N/A needs specific explanation.
+- [ ] Missing, rejected, duplicate, unknown, malformed and stale decisions block review completion.
+- [ ] Local review records never authenticate identity or authorize installation; external trusted approval integration remains required.

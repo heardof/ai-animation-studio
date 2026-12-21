@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
+from .approval_gates import build_approval_matrix
+
 
 SUPPORTED_PLATFORMS = {"Windows", "Linux"}
 TIER_ORDER = {"required": 0, "recommended": 1, "optional": 2}
@@ -126,7 +128,7 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
                 metadata_manager = "apt" if metadata else None
         if metadata:
             status = "WINGET_CANDIDATE_REVIEW_REQUIRED" if metadata_manager == "winget" else "APT_CANDIDATE_REVIEW_REQUIRED"
-        selected.append({
+        plan_item = {
             "dependency_id": item_id,
             "tier": tier,
             "kind": kind,
@@ -147,7 +149,9 @@ def build_install_plan(environment_report, include_recommended=True, include_opt
                 "License, cost, privilege and system-change impact require explicit review.",
                 "No install command is emitted and no package-manager process is executed.",
             ],
-        })
+        }
+        plan_item["approval_gates"] = build_approval_matrix(plan_item)
+        selected.append(plan_item)
     return {
         "schema_version": "1.0",
         "plan_type": "dependency_install_dry_run",
