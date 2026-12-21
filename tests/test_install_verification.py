@@ -249,3 +249,11 @@ def test_cli_returns_nonzero_when_tool_verification_is_partial(monkeypatch, caps
     ))
     assert cli.main(["verify-installation", "krita"]) == 1
     assert "PARTIAL_VERSION_ONLY" in capsys.readouterr().out
+
+
+def test_authorization_bearer_tokens_are_redacted():
+    from studio.install_verification import _redact
+
+    redacted = _redact("authorization: Bearer bearer-secret")
+    assert "bearer-secret" not in redacted
+    assert "[REDACTED]" in redacted
