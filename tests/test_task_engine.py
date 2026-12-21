@@ -415,3 +415,27 @@ def test_running_task_cannot_ignore_a_pending_cancel_request(tmp_path):
     engine.cancel(task["id"])
     with pytest.raises(TaskEngineError, match="must acknowledge CANCELLED"):
         engine.transition(task["id"], "COMPLETED", actor="worker-a")
+
+
+
+def test_default_worker_lease_is_thirty_minutes(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    task = engine.create(project["id"], "Long render")
+    claimed = engine.claim(task["id"], "worker-a")
+    remaining = datetime.fromisoformat(claimed["lease_expires_at"]) - datetime.now(timezone.utc)
+    assert remaining.total_seconds() >= 1798
+
+
+def test_expired_worker_cannot_renew_or_checkpoint_lease(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    task = engine.create(project["id"], "Render")
+    engine.claim(task["id"], "worker-a")
+    expired = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
+    with studio.db.connect() as con:
+        con.execute("UPDATE production_tasks SET lease_expires_at=? WHERE id=?", (expired, task["id"]))
+    with pytest.raises(TaskEngineError, match="active task lease"):
+        engine.heartbeat(task["id"], "worker-a")
+    with pytest.raises(TaskEngineError, match="active task lease"):
+        engine.checkpoint(task["id"], "worker-a", 20, {"frame": 20})
