@@ -246,4 +246,15 @@ def verify_installation_result(plan_item, execution_result, **kwargs):
             "installation_performed": False,
             "ai_video_generation": "PROHIBITED",
         }
+    if execution_result.get("dependency_id") != dependency_id:
+        return {
+            "schema_version": "1.0",
+            "verification_type": "post_install_tool_verification",
+            "dependency_id": dependency_id,
+            "status": "NOT_RUN_DEPENDENCY_MISMATCH",
+            "verified": False,
+            "read_only": True,
+            "installation_performed": False,
+            "ai_video_generation": "PROHIBITED",
+        }
     return verify_installed_tool(dependency_id, **kwargs)
