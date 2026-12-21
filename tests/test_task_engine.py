@@ -275,3 +275,54 @@ def test_task_input_and_parent_validation(tmp_path):
         engine.create(project["id"], "Invalid", inputs=["not", "object"])
     with pytest.raises(TaskEngineError, match="Parent task"):
         engine.create(project["id"], "Orphan", parent_task_id="missing")
+
+
+
+def test_cli_exposes_unified_task_create_list_and_show(tmp_path, capsys):
+    from studio.cli import main
+
+    studio, project = _studio(tmp_path)
+    assert main([
+        "--root", str(tmp_path), "production-task-create", project["id"], "Storyboard",
+        "--task-type", "STORYBOARD", "--max-attempts", "4",
+        "--inputs", '{"scene_id":"scn-1"}',
+    ]) == 0
+    created = json.loads(capsys.readouterr().out)
+    task_id = created["id"]
+    assert created["task_type"] == "STORYBOARD"
+    assert created["input"] == {"scene_id": "scn-1"}
+
+    assert main(["--root", str(tmp_path), "production-task-list", "--project-id", project["id"]]) == 0
+    listed = json.loads(capsys.readouterr().out)
+    assert [item["id"] for item in listed] == [task_id]
+
+    assert main(["--root", str(tmp_path), "production-task-show", task_id]) == 0
+    shown = json.loads(capsys.readouterr().out)
+    assert shown["events"][0]["event_type"] == "TASK_CREATED"
+
+
+def test_cli_claim_checkpoint_and_cancel_follow_worker_boundary(tmp_path, capsys):
+    from studio.cli import main
+
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    task = engine.create(project["id"], "Render")
+    assert main(["--root", str(tmp_path), "production-task-claim", task["id"], "worker-a"]) == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "RUNNING"
+    assert main([
+        "--root", str(tmp_path), "production-task-checkpoint", task["id"], "worker-a", "20",
+        "--data", '{"frame":20}',
+    ]) == 0
+    assert json.loads(capsys.readouterr().out)["progress"] == 20
+    assert main(["--root", str(tmp_path), "production-task-cancel", task["id"]]) == 0
+    assert json.loads(capsys.readouterr().out)["cancel_requested"] == 1
+
+
+def test_cli_parser_accepts_task_engine_commands():
+    from studio.cli import build_parser
+
+    args = build_parser().parse_args([
+        "production-task-claim", "ptk_1", "worker-a", "--lease-seconds", "120"
+    ])
+    assert args.command == "production-task-claim"
+    assert args.lease_seconds == 120
