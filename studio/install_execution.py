@@ -31,6 +31,9 @@ SECRET_FLAGS = {
 SECRET_PATTERN = re.compile(
     r"""(?i)(token|password|passwd|api[_-]?key|secret|authorization)(["']?\s*[:=]\s*["']?|\s+)([^"'\s,;}]+)"""
 )
+AUTH_PATTERN = re.compile(
+    r"""(?i)(authorization["']?\s*[:=]\s*)(?:(?:Bearer|Basic)\s+)?[^\s,;}]+"""
+)
 MAX_OUTPUT_CHARS = 4000
 MAX_EVENTS = 100
 
@@ -41,6 +44,7 @@ def _utc_now():
 
 def _redact_text(value):
     text = str(value or "")
+    text = AUTH_PATTERN.sub(lambda match: match.group(1) + "[REDACTED]", text)
     return SECRET_PATTERN.sub(lambda match: match.group(1) + match.group(2) + "[REDACTED]", text)
 
 
