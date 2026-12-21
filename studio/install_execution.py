@@ -396,6 +396,10 @@ def execute_install_item(
     )
     if auth_error:
         return _blocked(execution_plan, "BLOCKED_TRUSTED_APPROVAL_REQUIRED", auth_error)
+    # A verifier is an extension boundary; reject mutation of the reviewed item.
+    if approval_plan_fingerprint(plan_item) != execution_plan.plan_fingerprint:
+        return _blocked(execution_plan, "BLOCKED_STALE_PLAN",
+                        "Install plan changed during trusted authorization verification.")
 
     try:
         project_root, studio, state_dir, log_dir, ledger_path, log_path, lock_path = _safe_state_paths(root)
