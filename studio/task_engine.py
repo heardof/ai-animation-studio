@@ -256,8 +256,19 @@ class ProductionTaskEngine:
         current = self.get(task_id)
         old_status = current["status"]
         if status == old_status:
-            return current
-        if status == "RUNNING" and old_status in {"READY", "QUEUED"} and not current["legacy_task_id"] and not current["source_type"]:
+            if deliverable is not None:
+                timestamp = _timestamp()
+                with self.studio.db.connect() as con:
+                    con.execute("UPDATE production_tasks SET deliverable=?,updated_at=? WHERE id=?",
+                                (str(deliverable), timestamp, current["id"]))
+                    if current["legacy_task_id"]:
+                        con.execute("UPDATE tasks SET deliverable=?,updated_at=? WHERE id=?",
+                                    (str(deliverable), timestamp, current["legacy_task_id"]))
+                    _event(con, current["id"], "DELIVERABLE_UPDATED", old_status, old_status,
+                           actor, {"deliverable": str(deliverable)})
+            return self.get(current["id"])
+        legacy_compat = bool(current["legacy_task_id"])
+        if status == "RUNNING" and old_status in {"READY", "QUEUED"} and not legacy_compat and not current["source_type"]:
             raise TaskEngineError("Generic production tasks must be claimed with a worker lease before RUNNING")
         if old_status == "RUNNING" and not current["legacy_task_id"] and not current["source_type"]:
             if actor != current["lease_owner"]:
@@ -266,7 +277,7 @@ class ProductionTaskEngine:
                 expires = datetime.fromisoformat(current["lease_expires_at"])
                 if expires.tzinfo is None or expires <= datetime.now(timezone.utc):
                     raise TaskEngineError("Worker lease expired; recover the task before changing its state")
-        if status not in TRANSITIONS.get(old_status, set()):
+        if status not in TRANSITIONS.get(old_status, set()) and not legacy_compat:
             raise TaskEngineError("Invalid task transition: {} -> {}".format(old_status, status))
         project = self.studio.db.one("SELECT status FROM projects WHERE id=?", (current["project_id"],))
         if status in {"RUNNING", "COMPLETED"} and project and project["status"] in {
