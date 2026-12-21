@@ -258,6 +258,16 @@ class ProductionTaskEngine:
         current = self.get(task_id)
         old_status = current["status"]
         if status == old_status:
+            project = self.studio.db.one("SELECT status FROM projects WHERE id=?", (current["project_id"],))
+            if status in {"RUNNING", "COMPLETED"} and project and project["status"] in {
+                "PAUSED", "USER_OVERRIDE", "CANCELLED", "BLOCKED"
+            }:
+                raise PermissionError("Project is paused/under user control; resume or release control first")
+            if status == "RUNNING" and not current["legacy_task_id"] and not current["source_type"]:
+                if actor != current["lease_owner"] or current["cancel_requested"]:
+                    raise TaskEngineError("Only the active lease owner may update a running task")
+                if current["lease_expires_at"] and datetime.fromisoformat(current["lease_expires_at"]) <= datetime.now(timezone.utc):
+                    raise TaskEngineError("Worker lease expired; recover the task before updating it")
             if deliverable is not None:
                 timestamp = _timestamp()
                 with self.studio.db.connect() as con:
@@ -319,7 +329,7 @@ class ProductionTaskEngine:
                   "production_task", current["id"], {"from": old_status, "to": status})
         return self.get(current["id"])
 
-    def claim(self, task_id, worker_id, lease_seconds=300):
+    def claim(self, task_id, worker_id, lease_seconds=1800):
         if not isinstance(worker_id, str) or not worker_id.strip():
             raise TaskEngineError("worker_id is required")
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 10 <= lease_seconds <= 86400:
@@ -354,16 +364,19 @@ class ProductionTaskEngine:
                    worker_id.strip(), {"lease_expires_at": expires, "attempt": row["attempt_count"] + 1})
         return self.get(current["id"])
 
-    def heartbeat(self, task_id, worker_id, lease_seconds=300):
+    def heartbeat(self, task_id, worker_id, lease_seconds=1800):
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 10 <= lease_seconds <= 86400:
             raise TaskEngineError("lease_seconds must be between 10 and 86400")
         current = self.get(task_id)
-        expires = (datetime.now(timezone.utc) + timedelta(seconds=lease_seconds)).isoformat()
+        now_dt = datetime.now(timezone.utc)
+        timestamp = now_dt.isoformat()
+        expires = (now_dt + timedelta(seconds=lease_seconds)).isoformat()
         with self.studio.db.connect() as con:
             result = con.execute(
                 """UPDATE production_tasks SET lease_expires_at=?,updated_at=?
-                WHERE id=? AND status='RUNNING' AND lease_owner=? AND cancel_requested=0""",
-                (expires, _timestamp(), current["id"], worker_id),
+                WHERE id=? AND status='RUNNING' AND lease_owner=? AND cancel_requested=0
+                  AND lease_expires_at>?""",
+                (expires, timestamp, current["id"], worker_id, timestamp),
             )
             if result.rowcount != 1:
                 raise TaskEngineError("Worker does not own an active task lease")
@@ -382,8 +395,9 @@ class ProductionTaskEngine:
             con.execute("BEGIN IMMEDIATE")
             result = con.execute(
                 """UPDATE production_tasks SET progress=?,checkpoint_json=?,updated_at=?
-                WHERE id=? AND status='RUNNING' AND lease_owner=? AND cancel_requested=0""",
-                (float(progress), encoded, timestamp, current["id"], worker_id),
+                WHERE id=? AND status='RUNNING' AND lease_owner=? AND cancel_requested=0
+                  AND lease_expires_at>?""",
+                (float(progress), encoded, timestamp, current["id"], worker_id, timestamp),
             )
             if result.rowcount != 1:
                 raise TaskEngineError("Worker does not own an active task lease or cancellation was requested")
