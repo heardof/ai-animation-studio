@@ -1578,3 +1578,9 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Started `v2/install-execution-lifecycle` for V2-1732. Added `studio/install_execution.py` with a guarded API, execution-fingerprint binding, idempotency ledger, lock, bounded retries, failure isolation, redacted logs and explicit rollback authorization. Added `install-execution-plan` CLI, which is dry-run only.
 - The executor blocks apply unless an application-owned trusted verifier confirms both identity and authorization for the exact command/policy. No package manager or installer has been executed.
 - V2-1732 remains unchecked pending Windows/Linux CI and code review; actual execution remains blocked until trusted approval integration exists.
+
+
+- 2026-12-21 — V2-1732 timeout requirement update
+  - User requirement: installation task execution must support a 30-minute runtime.
+  - Raised the bounded per-command install/rollback timeout ceiling from 600 to 1,800 seconds (30 minutes); default remains 300 seconds, and callers may explicitly select up to 1,800 seconds.
+  - Added boundary tests accepting 1,800 seconds and rejecting 1,801 seconds. No timeout is silently extended; the configured value is passed to subprocess.run.
