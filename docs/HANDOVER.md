@@ -1628,5 +1628,7 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - 新增外部作业链接与状态同步 API；FrameOps `get_job` 和 Inbetween `_snapshot` 已自动登记/同步对应统一任务，旧作业在首次读取时惰性映射，领域逐帧检查点仍由原模块负责。
 - 新增 `production-task-create/list/show/claim/claim-next/checkpoint/heartbeat/finish/ack-cancel/retry/cancel/resume-expired` CLI；默认 worker lease 为 1,800 秒（30 分钟），可用 heartbeat 延长。
 - 新增 `tests/test_task_engine.py`，覆盖旧任务迁移/兼容、状态机、worker lease、检查点、重试、取消、崩溃恢复、外部任务同步、审计不可变和 CLI。
-- 当前状态：实现候选已提交到 `v2/production-task-engine`；等待 PR CI。真实多进程/并发压力、网络文件系统 lease 行为及升级后旧作业批量迁移验收仍需补齐。
-- 下一步：审查 CI 结果和并发/兼容问题；合并后继续接入 FrameOps 与 Inbetween，再推进 V2-1736。
+- CI 已通过：run `50756473643`（Windows/Linux × Python 3.10/3.12；Windows 每个环境 532 passed, 2 skipped，Ubuntu 每个环境 531 passed, 3 skipped）；package run `50756473674` 四矩阵全部成功。
+- PR #76 已合并到 main；默认 worker lease 为 1,800 秒（30 分钟），heartbeat 只允许有效 lease owner 延长；过期 worker 无法继续 checkpoint/heartbeat。
+- PARTIAL/NEEDS_REAL_WORLD_TEST：真实多进程抢占压力、网络文件系统锁语义、从旧版本升级后大量历史任务迁移仍需实机验收；V2-1735 保持未勾选。
+- 下一步：V2-1736 Asset Library 基础元数据/版本/许可/锁定接口。
