@@ -1568,3 +1568,13 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - All four runners performed a real project-local `.venv` creation/install with `--with-signatures`, invoked the installed `aianim --help` entry point and imported cryptography 51.0.1. This was performed only on disposable GitHub runners.
 - V2-1729 and V2-1730 are complete at the code/CI acceptance level. V2-1726/V2-1728 still require target-machine metadata/license and real-world checks.
 - V2-1731 is now on clean main-based branch `v2/install-approval-gates-main`; its local review records deliberately do not authenticate approvers or authorize installation. CI and trusted external identity/policy integration remain open.
+
+
+## 2026-12-21 — PR #71 merged; V2-1732 install execution lifecycle started
+
+- PR #71 merged to main: V2-1731 per-item approval review gates and validation CLI.
+- PR #71 final test workflow run `50700701960`: Ubuntu Python 3.10/3.12 each 391 passed, 3 skipped; Windows Python 3.10/3.12 each 392 passed, 2 skipped. Package build run `50700701994`: all four builds passed.
+- V2-1731 remains PARTIAL by design: local review records cannot authenticate approvers or grant install permission; trusted external identity/policy integration is not configured.
+- Started `v2/install-execution-lifecycle` for V2-1732. Added `studio/install_execution.py` with a guarded API, execution-fingerprint binding, idempotency ledger, lock, bounded retries, failure isolation, redacted logs and explicit rollback authorization. Added `install-execution-plan` CLI, which is dry-run only.
+- The executor blocks apply unless an application-owned trusted verifier confirms both identity and authorization for the exact command/policy. No package manager or installer has been executed.
+- V2-1732 remains unchecked pending Windows/Linux CI and code review; actual execution remains blocked until trusted approval integration exists.
