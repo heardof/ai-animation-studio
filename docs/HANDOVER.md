@@ -1596,3 +1596,5 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Install and rollback subprocess timeout defaults to 1,800 seconds (30 minutes); callers may explicitly choose a shorter timeout. Boundary tests accept 1,800 and reject 1,801 seconds.
 - No installer, package manager, host configuration or rollback command was executed. V2-1732 remains PARTIAL until an application-owned trusted external identity/policy verifier is integrated.
 - Started `v2/post-install-verification` for V2-1733: version checks and deterministic smoke tests for FFmpeg, ffprobe and Blender; Krita/OpenToonz are honestly reported as version-only until documented headless smoke contracts are available.
+
+- V2-1733 probes isolate HOME/USERPROFILE/APPDATA/XDG and Blender user config/scripts/data/extensions into per-probe temporary directories; these directories are removed after each check.
