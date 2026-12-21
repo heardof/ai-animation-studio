@@ -1054,6 +1054,6 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [ ] Missing FFmpeg may only defer encoded delivery while retaining frame sequence/audio assets; no AI video-generation fallback is allowed.
 - [ ] If no inventory override is supplied, CLI probes local tools using existing read-only detectors; unknown tool availability and malformed inventories fail closed.
 - [ ] Every route includes limitations, quality impact, missing capabilities, user approval requirement and automatic_switch_allowed=false.
-- [ ] No route installs, downloads, launches or automatically switches software.
+- [ ] No route installs, downloads or automatically switches software; automatic inventory detection may run bounded read-only version probes but never opens a production GUI/project or writes output.
 - [ ] CLI returns nonzero when no safe route exists and never silently drops required capabilities.
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
