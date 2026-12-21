@@ -33,6 +33,7 @@ def test_ffmpeg_version_and_deterministic_null_render_smoke(tmp_path, monkeypatc
         assert kwargs["shell"] is False
         assert Path(kwargs["env"]["HOME"]).is_relative_to(Path(kwargs["cwd"]))
         assert Path(kwargs["env"]["APPDATA"]).is_dir()
+        assert Path(kwargs["env"]["BLENDER_USER_CONFIG"]).is_dir()
         if len(calls) == 1:
             assert command == [str(executable), "-version"]
             return _result(stdout="ffmpeg version 7.1")
