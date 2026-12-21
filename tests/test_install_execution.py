@@ -7,6 +7,7 @@ import pytest
 
 from studio.approval_gates import build_approval_matrix, approval_plan_fingerprint
 from studio.install_execution import (
+    InstallExecutionPlan,
     build_install_execution_plan,
     execute_install_batch,
     execute_install_item,
@@ -379,3 +380,20 @@ def test_json_quoted_secret_values_are_redacted():
     assert "sensitive-token" not in redacted
     assert "sensitive-password" not in redacted
     assert "[REDACTED]" in redacted
+
+
+def test_execution_plan_dataclass_cannot_bypass_command_validation():
+    item = _item()
+    valid = _plan(item)
+    with pytest.raises(ValueError, match="cannot invoke a command shell"):
+        InstallExecutionPlan(
+            dependency_id=valid.dependency_id,
+            plan_fingerprint=valid.plan_fingerprint,
+            command=("bash", "-c", "unsafe"),
+            rollback_command=None,
+            timeout_seconds=valid.timeout_seconds,
+            max_attempts=valid.max_attempts,
+            retryable_exit_codes=valid.retryable_exit_codes,
+            retry_timeouts=False,
+            partial_changes_possible=False,
+        )
