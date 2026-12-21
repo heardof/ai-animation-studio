@@ -343,3 +343,29 @@ def test_authorization_is_bound_to_exact_command_not_only_package_plan(tmp_path)
     assert result["status"] == "BLOCKED_TRUSTED_APPROVAL_REQUIRED"
     assert calls == []
     assert not (tmp_path / ".studio").exists()
+
+
+def test_cli_builds_dry_run_execution_plan_without_running_installer(tmp_path, capsys):
+    from studio import cli
+
+    item = _item()
+    item_path = tmp_path / "item.json"
+    command_path = tmp_path / "command.json"
+    item_path.write_text(json.dumps(item), encoding="utf-8")
+    command_path.write_text(json.dumps(["fake-installer", "install", "ffmpeg"]), encoding="utf-8")
+    assert cli.main(["install-execution-plan", str(item_path), str(command_path)]) == 0
+    output = capsys.readouterr().out
+    assert '"dry_run": true' in output
+    assert '"installation_authorized": false' in output
+    assert '"shell": false' in output
+
+
+def test_cli_execution_plan_rejects_shell_command(tmp_path, capsys):
+    from studio import cli
+
+    item_path = tmp_path / "item.json"
+    command_path = tmp_path / "command.json"
+    item_path.write_text(json.dumps(_item()), encoding="utf-8")
+    command_path.write_text(json.dumps(["bash", "-c", "unsafe"]), encoding="utf-8")
+    assert cli.main(["install-execution-plan", str(item_path), str(command_path)]) == 1
+    assert "INVALID_EXECUTION_PLAN" in capsys.readouterr().out
