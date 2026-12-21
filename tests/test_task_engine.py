@@ -218,12 +218,14 @@ def test_external_job_link_is_idempotent_and_status_sync_is_audited(tmp_path):
     assert completed["status"] == "COMPLETED"
 
 
-def test_external_status_cannot_skip_lifecycle_states(tmp_path):
+def test_external_status_mirrors_domain_completion_without_fake_intermediate_states(tmp_path):
     studio, project = _studio(tmp_path)
     engine = ProductionTaskEngine(studio)
     engine.register_external(project["id"], "FRAMEOPS", "fop-2", "Verify frames")
-    with pytest.raises(TaskEngineError, match="Invalid external task transition"):
-        engine.sync_external_status("FRAMEOPS", "fop-2", "COMPLETED")
+    completed = engine.sync_external_status("FRAMEOPS", "fop-2", "COMPLETED")
+    assert completed["status"] == "COMPLETED"
+    with pytest.raises(TaskEngineError, match="Terminal external task"):
+        engine.sync_external_status("FRAMEOPS", "fop-2", "RUNNING")
 
 
 def test_external_link_rejects_missing_project(tmp_path):
