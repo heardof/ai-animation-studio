@@ -390,11 +390,18 @@ def test_legacy_task_api_preserves_status_and_same_status_deliverable_updates(tm
 
 def test_preexisting_legacy_rows_are_imported_on_engine_startup(tmp_path):
     studio, project = _studio(tmp_path)
-    legacy = studio.create_task(project["id"], "Legacy render", "artist", "Existing task")
+    task_id = "legacy-before-upgrade"
+    timestamp = datetime.now(timezone.utc).isoformat()
     with studio.db.connect() as con:
-        con.execute("DELETE FROM production_tasks WHERE legacy_task_id=?", (legacy["id"],))
+        con.execute(
+            """INSERT INTO tasks
+            (id,project_id,expert_id,title,role,objective,status,priority,input_json,deliverable,created_at,updated_at)
+            VALUES(?,?,NULL,?,?,?,?,?,'{}','',?,?)""",
+            (task_id, project["id"], "Legacy render", "artist", "Existing task",
+             "READY", "NORMAL", timestamp, timestamp),
+        )
     engine = ProductionTaskEngine(studio)
-    assert engine.get(legacy["id"])["legacy_task_id"] == legacy["id"]
+    assert engine.get(task_id)["legacy_task_id"] == task_id
 
 
 def test_waiting_approval_task_must_return_to_ready_before_worker_claim(tmp_path):
