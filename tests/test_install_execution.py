@@ -1,0 +1,327 @@
+import json
+import subprocess
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from studio.approval_gates import build_approval_matrix, approval_plan_fingerprint
+from studio.install_execution import (
+    build_install_execution_plan,
+    execute_install_batch,
+    execute_install_item,
+)
+
+
+def _item(name="ffmpeg"):
+    item = {
+        "dependency_id": name,
+        "package_manager": "apt",
+        "package_id": name,
+        "version": "1.0",
+        "source_url": "https://packages.example.test/" + name,
+        "source_verification": "REPOSITORY_METADATA_REVIEWED",
+        "license": "REQUIRES_REVIEW",
+        "cost": "NO_PURCHASE_PRICE_DECLARED",
+        "privilege": "PACKAGE_MANAGER_PRIVILEGE_REQUIRED",
+        "status": "APT_CANDIDATE_REVIEW_REQUIRED",
+        "install_command": None,
+    }
+    item["approval_gates"] = build_approval_matrix(item)
+    return item
+
+
+def _plan(item, **kwargs):
+    options = {
+        "command": ["fake-installer", "install", item["package_id"]],
+        "max_attempts": 2,
+    }
+    options.update(kwargs)
+    return build_install_execution_plan(item, **options)
+
+
+def _authorization(item, rollback=True):
+    return {
+        "plan_fingerprint": approval_plan_fingerprint(item),
+        "identity_verified": True,
+        "installation_authorized": True,
+        "rollback_authorized": rollback,
+        "approver": "trusted-ci-test",
+    }
+
+
+def _result(code=0, stdout="", stderr=""):
+    return SimpleNamespace(returncode=code, stdout=stdout, stderr=stderr)
+
+
+def test_dry_run_is_read_only_and_never_invokes_runner(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    calls = []
+    result = execute_install_item(item, plan, root=tmp_path, runner=lambda *a, **k: calls.append(a))
+    assert result["status"] == "DRY_RUN"
+    assert result["installation_performed"] is False
+    assert result["identity_verified"] is False
+    assert calls == []
+    assert not (tmp_path / ".studio").exists()
+
+
+def test_apply_without_trusted_verifier_is_blocked_before_filesystem_or_command(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    calls = []
+    result = execute_install_item(item, plan, root=tmp_path, apply=True,
+                                  runner=lambda *a, **k: calls.append(a))
+    assert result["status"] == "BLOCKED_TRUSTED_APPROVAL_REQUIRED"
+    assert result["installation_performed"] is False
+    assert calls == []
+    assert not (tmp_path / ".studio").exists()
+
+
+def test_stale_execution_plan_is_blocked(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    item["version"] = "2.0"
+    calls = []
+    result = execute_install_item(
+        item, plan, authorization_verifier=lambda *_: _authorization(item),
+        root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a),
+    )
+    assert result["status"] == "BLOCKED_STALE_PLAN"
+    assert calls == []
+
+
+@pytest.mark.parametrize("command", [
+    ["bash", "-c", "touch unsafe"],
+    ["cmd.exe", "/c", "whoami"],
+    ["python", "-c", "print('unsafe')"],
+    ["pwsh", "-Command", "Write-Host unsafe"],
+])
+def test_execution_plan_rejects_shell_and_inline_code(command):
+    item = _item()
+    with pytest.raises(ValueError):
+        build_install_execution_plan(item, command)
+
+
+def test_execution_plan_rejects_unbounded_retries_and_timeouts():
+    item = _item()
+    with pytest.raises(ValueError):
+        _plan(item, max_attempts=4)
+    with pytest.raises(ValueError):
+        _plan(item, timeout_seconds=0)
+
+
+def test_success_is_idempotent_and_redacts_secrets_from_ledger_and_logs(tmp_path):
+    item = _item()
+    plan = _plan(item, command=["fake-installer", "--token", "secret-value", "install"])
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        assert kwargs["shell"] is False
+        return _result(0, stdout="token=secret-value installed", stderr="password=hunter2")
+
+    verifier = lambda *_: _authorization(item)
+    first = execute_install_item(item, plan, authorization_verifier=verifier,
+                                  root=tmp_path, apply=True, runner=runner)
+    second = execute_install_item(item, plan, authorization_verifier=verifier,
+                                   root=tmp_path, apply=True, runner=runner)
+    assert first["status"] == "SUCCEEDED"
+    assert first["attempts"] == 1
+    assert "secret-value" not in first["stdout_tail"]
+    assert "hunter2" not in first["stderr_tail"]
+    assert second["status"] == "SKIPPED_ALREADY_SUCCEEDED"
+    assert len(calls) == 1
+    ledger = (tmp_path / ".studio/state/install-ledger.json").read_text(encoding="utf-8")
+    log = (tmp_path / ".studio/logs/install-execution.jsonl").read_text(encoding="utf-8")
+    assert "secret-value" not in ledger + log
+    assert "hunter2" not in ledger + log
+    assert "[REDACTED]" in ledger + log
+
+
+def test_retryable_exit_code_retries_and_persists_attempt_count(tmp_path):
+    item = _item()
+    plan = _plan(item, retryable_exit_codes=(75,))
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        return _result(75, stderr="temporary repository lock") if len(calls) == 1 else _result(0)
+
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True, runner=runner)
+    assert result["status"] == "SUCCEEDED"
+    assert result["attempts"] == 2
+    assert len(calls) == 2
+
+
+def test_non_retryable_failure_does_not_retry(tmp_path):
+    item = _item()
+    plan = _plan(item, retryable_exit_codes=(75,))
+    calls = []
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True,
+                                  runner=lambda *a, **k: calls.append(a) or _result(1, stderr="bad package"))
+    assert result["status"] == "FAILED"
+    assert result["attempts"] == 1
+    assert len(calls) == 1
+
+
+def test_timeout_is_not_retried_by_default(tmp_path):
+    item = _item()
+    plan = _plan(item)
+
+    def runner(command, **kwargs):
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"], output="token=abc")
+
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True, runner=runner)
+    assert result["status"] == "TIMED_OUT"
+    assert result["attempts"] == 1
+    assert "abc" not in result["stdout_tail"]
+
+
+def test_partial_failure_rolls_back_only_when_trusted_authorization_allows(tmp_path):
+    item = _item()
+    plan = _plan(item, rollback_command=["fake-installer", "remove", "ffmpeg"],
+                 partial_changes_possible=True)
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        return _result(1, stderr="install failed") if len(calls) == 1 else _result(0, stdout="removed")
+
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item, rollback=True),
+                                  root=tmp_path, apply=True, runner=runner)
+    assert result["status"] == "ROLLED_BACK"
+    assert result["rollback_performed"] is True
+    assert len(calls) == 2
+
+
+def test_rollback_is_not_run_without_explicit_rollback_authorization(tmp_path):
+    item = _item()
+    plan = _plan(item, rollback_command=["fake-installer", "remove", "ffmpeg"],
+                 partial_changes_possible=True)
+    calls = []
+    result = execute_install_item(item, plan,
+                                  authorization_verifier=lambda *_: _authorization(item, rollback=False),
+                                  root=tmp_path, apply=True,
+                                  runner=lambda command, **kwargs: calls.append(command) or _result(1))
+    assert result["status"] == "FAILED_ROLLBACK_NOT_AUTHORIZED"
+    assert result["rollback_performed"] is False
+    assert len(calls) == 1
+
+
+def test_partial_failure_without_rollback_is_reported_not_hidden(tmp_path):
+    item = _item()
+    plan = _plan(item, partial_changes_possible=True)
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True, runner=lambda *a, **k: _result(1))
+    assert result["status"] == "FAILED_ROLLBACK_UNAVAILABLE"
+
+
+def test_batch_failure_isolated_and_later_items_continue(tmp_path):
+    first = _item("package-a")
+    second = _item("package-b")
+    entries = [
+        {"plan_item": first, "execution_plan": _plan(first)},
+        {"plan_item": second, "execution_plan": _plan(second)},
+    ]
+    calls = []
+
+    def verifier(item, record):
+        return _authorization(item)
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        return _result(1) if command[-1] == "package-a" else _result(0)
+
+    result = execute_install_batch(entries, authorization_verifier=verifier, root=tmp_path,
+                                   apply=True, runner=runner)
+    assert result["summary"]["failure_isolation"] is True
+    assert [item["status"] for item in result["results"]] == ["FAILED", "SUCCEEDED"]
+    assert len(calls) == 2
+
+
+def test_batch_can_stop_after_first_failure(tmp_path):
+    first = _item("package-a")
+    second = _item("package-b")
+    entries = [
+        {"plan_item": first, "execution_plan": _plan(first)},
+        {"plan_item": second, "execution_plan": _plan(second)},
+    ]
+    calls = []
+    result = execute_install_batch(
+        entries, authorization_verifier=lambda item, _: _authorization(item),
+        root=tmp_path, apply=True, runner=lambda command, **kwargs: calls.append(command) or _result(1),
+        stop_on_failure=True,
+    )
+    assert [item["status"] for item in result["results"]] == ["FAILED", "SKIPPED_AFTER_FAILURE"]
+    assert len(calls) == 1
+
+
+def test_existing_ledger_lock_blocks_concurrent_execution(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    lock = tmp_path / ".studio/state/install-ledger.json.lock"
+    lock.parent.mkdir(parents=True)
+    lock.write_text("held", encoding="utf-8")
+    calls = []
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
+    assert result["status"] == "LOCKED"
+    assert calls == []
+
+
+def test_corrupt_ledger_fails_closed_without_running_command(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    ledger = tmp_path / ".studio/state/install-ledger.json"
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text("{not-json", encoding="utf-8")
+    calls = []
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
+    assert result["status"] == "LEDGER_OR_EXECUTION_ERROR"
+    assert calls == []
+    assert ledger.read_text(encoding="utf-8") == "{not-json"
+
+
+def test_symlinked_state_directory_is_rejected(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    studio = tmp_path / ".studio"
+    try:
+        studio.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Symlink creation is unavailable")
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True, runner=lambda *a, **k: _result(0))
+    assert result["status"] == "BLOCKED_UNSAFE_STATE_PATH"
+    assert not list(outside.iterdir())
+
+
+def test_running_ledger_entry_requires_manual_reconciliation(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    key = plan.idempotency_key
+    ledger = tmp_path / ".studio/state/install-ledger.json"
+    ledger.parent.mkdir(parents=True)
+    ledger.write_text(json.dumps({
+        "schema_version": "1.0",
+        "items": {key: {"status": "RUNNING", "attempts": 1, "idempotency_key": key}},
+    }), encoding="utf-8")
+    calls = []
+    result = execute_install_item(item, plan, authorization_verifier=lambda *_: _authorization(item),
+                                  root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
+    assert result["status"] == "INTERRUPTED_REQUIRES_REVIEW"
+    assert calls == []
+
+
+def test_install_plan_requires_current_approval_fingerprint():
+    item = _item()
+    item["approval_gates"]["plan_fingerprint"] = "stale"
+    with pytest.raises(ValueError, match="current approval-gate fingerprint"):
+        build_install_execution_plan(item, ["fake-installer", "install"])
