@@ -1586,3 +1586,13 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
   - Added boundary tests accepting 1,800 seconds and rejecting 1,801 seconds. No timeout is silently extended; the configured value is passed to subprocess.run.
 
   - The default timeout is also 1,800 seconds, not merely the configurable ceiling, so callers get the requested 30-minute execution window unless they explicitly choose a shorter limit.
+
+
+## 2026-12-21 — PR #72 merged; V2-1732 code/CI accepted, external authorization remains blocked
+
+- PR #72 `feat(v2): add guarded idempotent install execution lifecycle` merged to main as `a086953756dba69415eadfdcd58b92da177d185a`.
+- Final Python test run `50710371874`: Ubuntu Python 3.10/3.12 each 430 passed, 3 skipped; Windows Python 3.10/3.12 each 431 passed, 2 skipped.
+- Final package build run `50710371860`: Windows/Linux × Python 3.10/3.12 all four jobs passed.
+- Install and rollback subprocess timeout defaults to 1,800 seconds (30 minutes); callers may explicitly choose a shorter timeout. Boundary tests accept 1,800 and reject 1,801 seconds.
+- No installer, package manager, host configuration or rollback command was executed. V2-1732 remains PARTIAL until an application-owned trusted external identity/policy verifier is integrated.
+- Started `v2/post-install-verification` for V2-1733: version checks and deterministic smoke tests for FFmpeg, ffprobe and Blender; Krita/OpenToonz are honestly reported as version-only until documented headless smoke contracts are available.
