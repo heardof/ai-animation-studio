@@ -49,6 +49,8 @@ def _authorization(item, plan, rollback=True):
         "installation_authorized": True,
         "rollback_authorized": rollback,
         "approver": "trusted-ci-test",
+        "policy_id": "company-install-policy-v1",
+        "approved_at": "2026-12-21T00:00:00+00:00",
     }
 
 
@@ -417,3 +419,26 @@ def test_rollback_launch_failure_is_reported_as_attempted_not_performed(tmp_path
     assert result["rollback_attempted"] is True
     assert result["rollback_performed"] is False
     assert len(calls) == 2
+
+
+@pytest.mark.parametrize("field,value", [
+    ("approver", ""),
+    ("policy_id", ""),
+    ("approved_at", "2026-12-21T00:00:00"),
+    ("approved_at", "not-a-timestamp"),
+])
+def test_trusted_authorization_requires_auditable_identity_policy_and_timezone(field, value, tmp_path):
+    item = _item()
+    plan = _plan(item)
+
+    def verifier(_item, _record, execution_plan):
+        authorization = _authorization(item, execution_plan)
+        authorization[field] = value
+        return authorization
+
+    calls = []
+    result = execute_install_item(item, plan, authorization_verifier=verifier,
+                                  root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a))
+    assert result["status"] == "BLOCKED_TRUSTED_APPROVAL_REQUIRED"
+    assert calls == []
+    assert not (tmp_path / ".studio").exists()
