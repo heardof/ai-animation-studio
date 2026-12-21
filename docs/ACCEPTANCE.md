@@ -1013,6 +1013,7 @@ Evidence: PR #71 merged; test workflow run `50700701960` and package workflow ru
 - [ ] Execute argument arrays only with `shell=False`; reject command shells and inline scripting.
 - [ ] Project-local atomic ledger and exclusive lock provide idempotency; successful items are not executed twice.
 - [ ] Bounded retry policy only retries explicitly retryable exit codes; timeouts are not retried by default.
+- [ ] Each install/rollback subprocess timeout is configurable from 1 to 1,800 seconds (30 minutes); 1,800 seconds is accepted and larger values are rejected.
 - [ ] A stale RUNNING ledger entry blocks and requires manual reconciliation.
 - [ ] Batch items fail independently; later items continue unless stop-on-failure is selected.
 - [ ] Logs redact tokens/passwords and retain bounded output tails.
