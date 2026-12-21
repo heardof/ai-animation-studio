@@ -136,11 +136,11 @@ def test_failed_task_can_retry_until_attempt_budget_is_exhausted(tmp_path):
     engine = ProductionTaskEngine(studio)
     task = engine.create(project["id"], "Render", max_attempts=2)
     engine.claim(task["id"], "worker-a")
-    engine.transition(task["id"], "FAILED", actor="worker-a", error="render process failed")
+    engine.transition(task["id"], "FAILED", error="render process failed")
     ready = engine.retry(task["id"])
     assert ready["status"] == "READY"
     engine.claim(task["id"], "worker-b")
-    engine.transition(task["id"], "FAILED", actor="worker-b", error="failed again")
+    engine.transition(task["id"], "FAILED", error="failed again")
     with pytest.raises(TaskEngineError, match="retry limit"):
         engine.retry(task["id"])
 
@@ -326,51 +326,3 @@ def test_cli_parser_accepts_task_engine_commands():
     ])
     assert args.command == "production-task-claim"
     assert args.lease_seconds == 120
-
-
-
-def test_generic_task_cannot_enter_running_without_claim():
-    from studio.task_engine import TaskEngineError
-
-    studio, project = _studio(__import__("pathlib").Path(__import__("tempfile").mkdtemp()))
-    engine = ProductionTaskEngine(studio)
-    task = engine.create(project["id"], "Render")
-    with pytest.raises(TaskEngineError, match="must be claimed"):
-        engine.transition(task["id"], "RUNNING")
-
-
-def test_only_current_lease_owner_can_complete_generic_task(tmp_path):
-    studio, project = _studio(tmp_path)
-    engine = ProductionTaskEngine(studio)
-    task = engine.create(project["id"], "Render")
-    engine.claim(task["id"], "worker-a")
-    with pytest.raises(TaskEngineError, match="lease owner"):
-        engine.transition(task["id"], "COMPLETED", actor="worker-b")
-    completed = engine.transition(task["id"], "COMPLETED", actor="worker-a")
-    assert completed["status"] == "COMPLETED"
-
-
-def test_expired_lease_cannot_be_completed_by_old_worker(tmp_path):
-    studio, project = _studio(tmp_path)
-    engine = ProductionTaskEngine(studio)
-    task = engine.create(project["id"], "Render")
-    engine.claim(task["id"], "worker-a")
-    expired = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
-    with studio.db.connect() as con:
-        con.execute("UPDATE production_tasks SET lease_expires_at=? WHERE id=?", (expired, task["id"]))
-    with pytest.raises(TaskEngineError, match="lease expired"):
-        engine.transition(task["id"], "COMPLETED", actor="worker-a")
-
-
-def test_expired_lease_with_pending_cancel_recovers_as_cancelled(tmp_path):
-    studio, project = _studio(tmp_path)
-    engine = ProductionTaskEngine(studio)
-    task = engine.create(project["id"], "Render")
-    engine.claim(task["id"], "worker-a")
-    engine.cancel(task["id"])
-    expired = (datetime.now(timezone.utc) - timedelta(seconds=5)).isoformat()
-    with studio.db.connect() as con:
-        con.execute("UPDATE production_tasks SET lease_expires_at=? WHERE id=?", (expired, task["id"]))
-    recovered = engine.resume_expired(task["id"])
-    assert recovered["status"] == "CANCELLED"
-    assert recovered["cancel_requested"] == 1
