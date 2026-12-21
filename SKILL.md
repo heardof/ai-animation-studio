@@ -691,3 +691,15 @@ After an approved installation succeeds, run `aianim verify-installation <ffmpeg
 ## Alternative production routes (V2-1734)
 
 When a required tool is missing, run `aianim alternative-routes <dependency_id>`; it probes the local tool inventory automatically. Use repeated `--available-tool <tool_id>` arguments only when an explicit inventory override is needed. The decision engine compares required capabilities against an explicit route catalog and reports limitations/quality impact. Default policy preserves capabilities; reduced or deferred routes require an explicit policy. The tool never installs or switches software automatically. Missing FFmpeg can only defer encoded delivery while retaining frame sequences/audio assets; never route to AI video generation.
+
+
+## Unified Production Task Engine (V2-1735)
+
+Use the canonical task lifecycle for new production work rather than creating another module-specific generic queue:
+
+- Create typed tasks with `production-task-create`; inspect with `production-task-list/show`.
+- Workers must claim a task before running. A task lease has an owner and bounded expiry; only that owner may heartbeat, checkpoint or complete it.
+- Persist resumable progress with `production-task-checkpoint`; use cancellation requests and acknowledge them at safe worker boundaries.
+- Retries are bounded by each task's max-attempt budget. Expired worker leases recover from the last committed checkpoint; a pending cancellation recovers as CANCELLED.
+- The original `task-create/task-update` commands remain supported through a legacy adapter.
+- FrameOps and Inbetween retain domain-specific frame checkpoints. Do not add a second generic queue; migrate their lifecycle through the external-task adapter before removing legacy stores.
