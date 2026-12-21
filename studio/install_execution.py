@@ -526,9 +526,9 @@ def execute_install_item(
                         text=True,
                         timeout=execution_plan.timeout_seconds,
                     )
-                    rollback_performed = True
                     rollback_returncode = rollback_result.returncode
-                    rollback_status = "SUCCEEDED" if rollback_result.returncode == 0 else "FAILED"
+                    rollback_performed = rollback_returncode == 0
+                    rollback_status = "SUCCEEDED" if rollback_performed else "FAILED"
                     final_status = "ROLLED_BACK" if rollback_result.returncode == 0 else "ROLLBACK_FAILED"
                     last_stdout = (last_stdout + "\n" + (rollback_result.stdout or ""))[-MAX_OUTPUT_CHARS:]
                     last_stderr = (last_stderr + "\n" + (rollback_result.stderr or ""))[-MAX_OUTPUT_CHARS:]
