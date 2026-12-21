@@ -207,7 +207,7 @@ def test_post_install_verification_runs_only_after_success(tmp_path, monkeypatch
     calls = []
     report = verify_installation_result(
         {"dependency_id": "ffmpeg"},
-        {"status": "SUCCEEDED", "installation_performed": True},
+        {"status": "SUCCEEDED", "installation_performed": True, "dependency_id": "ffmpeg"},
         runner=lambda command, **kwargs: calls.append(command) or (
             _result(stdout="ffmpeg version 7.1") if len(calls) == 1 else _result()
         ),
@@ -257,3 +257,12 @@ def test_authorization_bearer_tokens_are_redacted():
     redacted = _redact("authorization: Bearer bearer-secret")
     assert "bearer-secret" not in redacted
     assert "[REDACTED]" in redacted
+
+
+def test_post_install_verification_rejects_different_dependency_result():
+    report = verify_installation_result(
+        {"dependency_id": "ffmpeg"},
+        {"status": "SUCCEEDED", "installation_performed": True, "dependency_id": "blender"},
+        runner=lambda *a, **k: pytest.fail("must not run verification"),
+    )
+    assert report["status"] == "NOT_RUN_DEPENDENCY_MISMATCH"
