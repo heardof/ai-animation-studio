@@ -226,3 +226,26 @@ def test_cli_verify_installation_is_registered_and_read_only():
     assert args.dependency_id == "ffmpeg"
     assert args.expected_version == "7.1"
     assert args.timeout == 60
+
+
+def test_cli_runs_read_only_installation_verification(monkeypatch, capsys):
+    from studio import cli
+
+    calls = []
+    monkeypatch.setattr(cli, "verify_installed_tool", lambda *a, **k: (
+        calls.append((a, k)) or {"status": "VERIFIED", "verified": True, "read_only": True}
+    ))
+    assert cli.main(["verify-installation", "ffmpeg", "--expected-version", "7.1"]) == 0
+    assert calls[0][0] == ("ffmpeg",)
+    assert calls[0][1]["expected_version"] == "7.1"
+    assert '"verified": true' in capsys.readouterr().out
+
+
+def test_cli_returns_nonzero_when_tool_verification_is_partial(monkeypatch, capsys):
+    from studio import cli
+
+    monkeypatch.setattr(cli, "verify_installed_tool", lambda *a, **k: (
+        {"status": "PARTIAL_VERSION_ONLY", "verified": False, "read_only": True}
+    ))
+    assert cli.main(["verify-installation", "krita"]) == 1
+    assert "PARTIAL_VERSION_ONLY" in capsys.readouterr().out
