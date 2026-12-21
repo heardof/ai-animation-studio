@@ -257,6 +257,15 @@ class ProductionTaskEngine:
         old_status = current["status"]
         if status == old_status:
             return current
+        if status == "RUNNING" and old_status in {"READY", "QUEUED"} and not current["legacy_task_id"] and not current["source_type"]:
+            raise TaskEngineError("Generic production tasks must be claimed with a worker lease before RUNNING")
+        if old_status == "RUNNING" and not current["legacy_task_id"] and not current["source_type"]:
+            if actor != current["lease_owner"]:
+                raise TaskEngineError("Only the current lease owner may finish or transition a running task")
+            if status != "CANCELLED" and current["lease_expires_at"]:
+                expires = datetime.fromisoformat(current["lease_expires_at"])
+                if expires.tzinfo is None or expires <= datetime.now(timezone.utc):
+                    raise TaskEngineError("Worker lease expired; recover the task before changing its state")
         if status not in TRANSITIONS.get(old_status, set()):
             raise TaskEngineError("Invalid task transition: {} -> {}".format(old_status, status))
         project = self.studio.db.one("SELECT status FROM projects WHERE id=?", (current["project_id"],))
@@ -425,9 +434,28 @@ class ProductionTaskEngine:
             raise TaskEngineError("Task lease timestamp is missing timezone information")
         if expires > datetime.now(timezone.utc):
             raise TaskEngineError("Task lease has not expired")
+        if current["cancel_requested"]:
+            with self.studio.db.connect() as con:
+                con.execute(
+                    """UPDATE production_tasks SET status='CANCELLED',lease_owner='',
+                    lease_expires_at='',updated_at=? WHERE id=? AND status='RUNNING'""",
+                    (_timestamp(), current["id"]),
+                )
+                _event(con, current["id"], "EXPIRED_LEASE_CANCELLED", "RUNNING", "CANCELLED",
+                       actor, {"cancel_requested": True})
+            return self.get(current["id"])
         if current["attempt_count"] >= current["max_attempts"]:
-            return self.transition(task_id, "FAILED", actor=actor,
-                                   error="Worker lease expired after retry limit")
+            with self.studio.db.connect() as con:
+                con.execute(
+                    """UPDATE production_tasks SET status='FAILED',lease_owner='',
+                    lease_expires_at='',last_error=?,updated_at=?
+                    WHERE id=? AND status='RUNNING' AND lease_expires_at=?""",
+                    ("Worker lease expired after retry limit", _timestamp(),
+                     current["id"], current["lease_expires_at"]),
+                )
+                _event(con, current["id"], "EXPIRED_LEASE_FAILED", "RUNNING", "FAILED",
+                       actor, {"attempt_count": current["attempt_count"]})
+            return self.get(current["id"])
         with self.studio.db.connect() as con:
             con.execute("BEGIN IMMEDIATE")
             result = con.execute(
