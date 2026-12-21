@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Callable
 
 MAX_OUTPUT_CHARS = 4000
-AUTH_PATTERN = re.compile(r"""(?i)(authorization[\"']?\\s*[:=]\\s*)(?:(?:Bearer|Basic)\\s+)?[^\\s,;}]+""")
+AUTH_PATTERN = re.compile(r"""(?i)(authorization[\"']?\s*[:=]\s*)(?:(?:Bearer|Basic)\s+)?[^\s,;}]+""")
 SUPPORTED_TOOLS = {"ffmpeg", "ffprobe", "blender", "krita", "opentoonz"}
 
 TOOL_COMMANDS = {
