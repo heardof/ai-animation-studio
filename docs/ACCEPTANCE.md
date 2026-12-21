@@ -1034,6 +1034,7 @@ The CLI `install-execution-plan` only creates a dry-run plan. No package manager
 - [ ] Blender smoke test performs a headless factory startup using a fixed internal expression.
 - [ ] Krita/OpenToonz report version-only status unless a stable documented headless smoke contract exists; do not claim full verification.
 - [ ] Timeout, nonzero exit, missing executable, version mismatch and secret-redaction cases fail safely.
+- [ ] All version/smoke subprocesses redirect HOME/USERPROFILE/APPDATA/XDG config/cache/temp paths into a temporary directory that is removed after probing.
 - [ ] A post-install result gate requires SUCCEEDED, installation_performed=true and an exact dependency_id match before probing.
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
 
