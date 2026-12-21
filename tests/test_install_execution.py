@@ -124,7 +124,7 @@ def test_success_is_idempotent_and_redacts_secrets_from_ledger_and_logs(tmp_path
     def runner(command, **kwargs):
         calls.append(command)
         assert kwargs["shell"] is False
-        return _result(0, stdout="token=secret-value installed", stderr="password=hunter2")
+        return _result(0, stdout='{"token": "secret-value", "password": "hunter2"} installed', stderr="authorization: Bearer abc123")
 
     verifier = _verifier(item)
     first = execute_install_item(item, plan, authorization_verifier=verifier,
@@ -134,7 +134,8 @@ def test_success_is_idempotent_and_redacts_secrets_from_ledger_and_logs(tmp_path
     assert first["status"] == "SUCCEEDED"
     assert first["attempts"] == 1
     assert "secret-value" not in first["stdout_tail"]
-    assert "hunter2" not in first["stderr_tail"]
+    assert "hunter2" not in first["stdout_tail"]
+    assert "abc123" not in first["stderr_tail"]
     assert second["status"] == "SKIPPED_ALREADY_SUCCEEDED"
     assert len(calls) == 1
     ledger = (tmp_path / ".studio/state/install-ledger.json").read_text(encoding="utf-8")
@@ -369,3 +370,12 @@ def test_cli_execution_plan_rejects_shell_command(tmp_path, capsys):
     command_path.write_text(json.dumps(["bash", "-c", "unsafe"]), encoding="utf-8")
     assert cli.main(["install-execution-plan", str(item_path), str(command_path)]) == 1
     assert "INVALID_EXECUTION_PLAN" in capsys.readouterr().out
+
+
+def test_json_quoted_secret_values_are_redacted():
+    from studio.install_execution import _redact_text
+
+    redacted = _redact_text('{"token": "sensitive-token", "password": "sensitive-password"}')
+    assert "sensitive-token" not in redacted
+    assert "sensitive-password" not in redacted
+    assert "[REDACTED]" in redacted
