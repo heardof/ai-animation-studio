@@ -1042,3 +1042,18 @@ The CLI `install-execution-plan` only creates a dry-run plan. No package manager
 Evidence: PR #73 merged as `0da8997851a64d17a886105f5955091f84595f3b`; Python test run `50712588137` (Ubuntu Python 3.10/3.12 each 453 passed, 3 skipped; Windows Python 3.10/3.12 each 454 passed, 2 skipped); package build run `50712588200` passed all four Windows/Linux × Python 3.10/3.12 jobs.
 
 Verification never installs software or accesses the network. Temporary fixtures and user-profile directories are removed after each probe.
+
+
+## V2-1734 — Alternative tools and production-route decisions when dependencies are missing — pending CI
+
+- [ ] Route catalog covers Python, FFmpeg, ffprobe, Krita, OpenToonz, Blender and Pillow with explicit supported/excluded capabilities.
+- [ ] Default quality floor preserves required capabilities; reduced-quality and deferred-delivery routes require explicit caller policy.
+- [ ] A 3D requirement cannot silently fall back to a 2D-only application.
+- [ ] A missing OpenToonz route may propose Blender 2D workflow change only when the required capabilities are covered and Blender is confirmed available.
+- [ ] Missing FFprobe may propose FFmpeg metadata fallback only when FFmpeg is confirmed available and caller accepts reduced metadata fidelity.
+- [ ] Missing FFmpeg may only defer encoded delivery while retaining frame sequence/audio assets; no AI video-generation fallback is allowed.
+- [ ] Unknown tool availability and malformed inventories fail closed.
+- [ ] Every route includes limitations, quality impact, missing capabilities, user approval requirement and automatic_switch_allowed=false.
+- [ ] No route installs, downloads, launches or automatically switches software.
+- [ ] CLI returns nonzero when no safe route exists and never silently drops required capabilities.
+- [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
