@@ -129,6 +129,8 @@ class ProductionTaskEngine:
     def __init__(self, studio):
         self.studio = studio
         _ensure_schema(studio)
+        # One-time, idempotent import of tasks created before the unified engine.
+        self.sync_all_legacy_tasks()
 
     def sync_legacy_task(self, legacy_task_id):
         """Import or refresh one row from the original Studio.tasks API."""
@@ -268,7 +270,7 @@ class ProductionTaskEngine:
                            actor, {"deliverable": str(deliverable)})
             return self.get(current["id"])
         legacy_compat = bool(current["legacy_task_id"])
-        if status == "RUNNING" and old_status in {"READY", "QUEUED"} and not legacy_compat and not current["source_type"]:
+        if status == "RUNNING" and not legacy_compat and not current["source_type"]:
             raise TaskEngineError("Generic production tasks must be claimed with a worker lease before RUNNING")
         if old_status == "RUNNING" and not current["legacy_task_id"] and not current["source_type"]:
             if actor != current["lease_owner"]:
@@ -290,6 +292,8 @@ class ProductionTaskEngine:
             row = con.execute("SELECT * FROM production_tasks WHERE id=?", (current["id"],)).fetchone()
             if not row or row["status"] != old_status:
                 raise TaskEngineError("Task changed concurrently; reload and retry")
+            if row["cancel_requested"] and status != "CANCELLED":
+                raise TaskEngineError("Cancellation was requested; worker must acknowledge CANCELLED at a safe boundary")
             fields = ["status=?", "updated_at=?"]
             values = [status, timestamp]
             if deliverable is not None:
