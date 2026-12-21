@@ -697,3 +697,9 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added dry-run-only CLI `install-execution-plan`; no CLI path executes an installer.
 - Added tests for dry-run/no-side-effects, missing/stale/tampered authorization, shell rejection, idempotency, retries, timeout, rollback, failure isolation, locks, corrupt ledger, symlink state paths and CLI behavior.
 - No package manager, installer, host configuration or rollback command was executed. CI has not run on this branch yet.
+
+
+## 2026-12-21 — V2-1732 30-minute execution timeout
+
+- Install and rollback subprocess timeout range is now 1–1,800 seconds (30 minutes); default remains 300 seconds.
+- Boundary tests accept 1,800 seconds and reject 1,801 seconds. CI rerun pending.
