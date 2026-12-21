@@ -140,6 +140,14 @@ def build_parser():
     pts.add_argument("task_id")
     ptcl=sub.add_parser("production-task-claim",help="Claim a READY/QUEUED task with a worker lease")
     ptcl.add_argument("task_id"); ptcl.add_argument("worker_id"); ptcl.add_argument("--lease-seconds",type=int,default=1800)
+    ptcn=sub.add_parser("production-task-claim-next",help="Atomically claim the next highest-priority task in a project")
+    ptcn.add_argument("project_id"); ptcn.add_argument("worker_id"); ptcn.add_argument("--lease-seconds",type=int,default=1800)
+    ptf=sub.add_parser("production-task-finish",help="Finish or advance a running task as its lease owner")
+    ptf.add_argument("task_id"); ptf.add_argument("worker_id")
+    ptf.add_argument("status",choices=["WAITING_APPROVAL","REVIEWING","REVISION_REQUIRED","COMPLETED","FAILED","BLOCKED"])
+    ptf.add_argument("--deliverable",default=None); ptf.add_argument("--error",default=None)
+    ptac=sub.add_parser("production-task-ack-cancel",help="Acknowledge a pending cancellation at a safe worker boundary")
+    ptac.add_argument("task_id"); ptac.add_argument("worker_id")
     ptcp=sub.add_parser("production-task-checkpoint",help="Save progress/checkpoint for the lease owner")
     ptcp.add_argument("task_id"); ptcp.add_argument("worker_id"); ptcp.add_argument("progress",type=float)
     ptcp.add_argument("--data",default="{}",help="JSON object")
@@ -529,6 +537,15 @@ def main(argv=None):
         out=ProductionTaskEngine(s).get(args.task_id,include_events=True)
     elif cmd=="production-task-claim":
         out=ProductionTaskEngine(s).claim(args.task_id,args.worker_id,args.lease_seconds)
+    elif cmd=="production-task-claim-next":
+        out=ProductionTaskEngine(s).claim_next(args.project_id,args.worker_id,args.lease_seconds)
+    elif cmd=="production-task-finish":
+        out=ProductionTaskEngine(s).transition(
+            args.task_id,args.status,actor=args.worker_id,
+            deliverable=args.deliverable,error=args.error,
+        )
+    elif cmd=="production-task-ack-cancel":
+        out=ProductionTaskEngine(s).acknowledge_cancel(args.task_id,args.worker_id)
     elif cmd=="production-task-checkpoint":
         out=ProductionTaskEngine(s).checkpoint(args.task_id,args.worker_id,args.progress,json.loads(args.data))
     elif cmd=="production-task-heartbeat":
