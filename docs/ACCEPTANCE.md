@@ -1063,7 +1063,8 @@ Verification never installs software or accesses the network. Temporary fixtures
 
 - [ ] A single task record supports task type, project, parent task, priority, lifecycle status, retry budget, worker lease, progress, checkpoint and audit history.
 - [ ] Generic tasks must be claimed by a worker before RUNNING; only the lease owner may complete or transition a running task.
-- [ ] Worker heartbeats extend bounded leases; expired leases recover from persisted checkpoints; pending cancellation wins over lease recovery.
+- [ ] Priority-based `claim_next` atomically selects one eligible task; default worker lease is 1,800 seconds (30 minutes), and heartbeats extend only a live lease.
+- [ ] Expired leases recover from persisted checkpoints; pending cancellation wins over lease recovery; stale workers cannot renew or checkpoint after expiry.
 - [ ] Retry is bounded by max_attempts; terminal states and invalid transitions are rejected.
 - [ ] Task events are append-only; malformed checkpoint payloads and non-finite progress are rejected.
 - [ ] Existing `tasks` rows and `Studio.create_task/update_task` remain compatible through an additive adapter; IDs and deliverables are preserved.
