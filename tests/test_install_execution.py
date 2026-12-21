@@ -337,6 +337,25 @@ def test_install_plan_requires_current_approval_fingerprint():
         build_install_execution_plan(item, ["fake-installer", "install"])
 
 
+def test_verifier_cannot_mutate_plan_after_fingerprint_check(tmp_path):
+    item = _item()
+    plan = _plan(item)
+    calls = []
+
+    def mutating_verifier(current_item, _record, execution_plan):
+        authorization = _authorization(current_item, execution_plan)
+        current_item["version"] = "tampered-after-review"
+        return authorization
+
+    result = execute_install_item(
+        item, plan, authorization_verifier=mutating_verifier,
+        root=tmp_path, apply=True, runner=lambda *a, **k: calls.append(a),
+    )
+    assert result["status"] == "BLOCKED_STALE_PLAN"
+    assert calls == []
+    assert not (tmp_path / ".studio").exists()
+
+
 def test_authorization_is_bound_to_exact_command_not_only_package_plan(tmp_path):
     item = _item()
     approved_plan = _plan(item, command=["fake-installer", "install", "ffmpeg"])
