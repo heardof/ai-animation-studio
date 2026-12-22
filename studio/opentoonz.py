@@ -5,6 +5,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from typing import Callable
+from .util import decoded
 
 
 def find_opentoonz(executable: str | None = None) -> str | None:
@@ -30,7 +31,7 @@ def probe_opentoonz(executable: str | None = None, timeout: int = 8,
     # --version is not consistently supported by all OpenToonz builds; report
     # the probe result honestly and never open/create a scene as a side effect.
     try:
-        result = runner([path, "--version"], capture_output=True, text=True, timeout=timeout)
+        result = decoded(runner([path, "--version"], capture_output=True, timeout=timeout))
         output = (result.stdout or result.stderr or "").strip().splitlines()
         if result.returncode == 0 and output:
             status = "TEST_PASSED"

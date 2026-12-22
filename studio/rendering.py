@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib, json, os, shutil, subprocess, tempfile
 from pathlib import Path
+from .util import run_text
 
 class RenderError(ValueError): pass
 
@@ -72,13 +73,13 @@ def render_shot(studio,shot_id:str,output_path:str|Path,ffmpeg_path:str|None=Non
         if resolved_audio:
             cmd.extend(['-c:a',audio_codec,'-shortest'])
         cmd.append(str(temp))
-        completed=subprocess.run(cmd,capture_output=True,text=True,timeout=max(1,min(int(timeout_seconds),7200)),check=False)
+        completed=run_text(cmd,max(1,min(int(timeout_seconds),7200)),check=False)
         if completed.returncode or not temp.is_file() or temp.stat().st_size==0:
             raise RenderError('FFmpeg failed: '+(completed.stderr or 'empty output')[-2000:])
         probe=shutil.which('ffprobe')
         metadata={}
         if probe:
-            check=subprocess.run([probe,'-v','error','-show_entries','stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels','-show_entries','format=duration','-of','json',str(temp)],capture_output=True,text=True,timeout=30,check=False)
+            check=run_text([probe,'-v','error','-show_entries','stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels','-show_entries','format=duration','-of','json',str(temp)],30,check=False)
             if check.returncode: raise RenderError('ffprobe could not validate rendered output: '+check.stderr[-1000:])
             metadata=json.loads(check.stdout)
         os.replace(temp,output)

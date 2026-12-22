@@ -14,11 +14,12 @@ from pathlib import Path
 from .environment import detect_environment
 from .tools import detect_tools
 from .dependencies import build_dependency_report
+from .util import run_text
 
 
 def _probe_version(command, timeout):
     try:
-        result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+        result = run_text(command, timeout)
         output = (result.stdout or result.stderr or "").strip().splitlines()
         return {"status": "AVAILABLE" if result.returncode == 0 else "PROBE_FAILED",
                 "version": output[0][:300] if output else None, "return_code": result.returncode}

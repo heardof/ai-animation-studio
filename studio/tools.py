@@ -5,6 +5,7 @@ import subprocess
 
 from .krita import probe_krita
 from .opentoonz import probe_opentoonz
+from .util import run_text
 
 
 CANDIDATES = {
@@ -21,7 +22,7 @@ def _probe_generic(name, candidates, timeout):
     if not path:
         return item
     try:
-        result = subprocess.run([path, "--version"], capture_output=True, text=True, timeout=timeout)
+        result = run_text([path, "--version"], timeout)
         output = (result.stdout or result.stderr or "").strip().splitlines()
         item.update({
             "status": "TEST_PASSED" if result.returncode == 0 else "LAUNCHABLE",
@@ -40,10 +41,7 @@ def _probe_generic(name, candidates, timeout):
 
     if name == "ffmpeg" and result.returncode == 0:
         try:
-            encoders = subprocess.run(
-                [path, "-hide_banner", "-encoders"],
-                capture_output=True, text=True, timeout=timeout,
-            )
+            encoders = run_text([path, "-hide_banner", "-encoders"], timeout)
             if encoders.returncode == 0:
                 output = encoders.stdout or encoders.stderr or ""
                 item["capabilities"] = {

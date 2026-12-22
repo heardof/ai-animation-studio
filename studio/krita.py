@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable
 import xml.etree.ElementTree as ET
 
-from .util import sha256_file
+from .util import decoded, sha256_file
 
 
 class KritaError(RuntimeError):
@@ -42,7 +42,7 @@ def probe_krita(executable: str | None = None, timeout: int = 8,
     if not path:
         return {"status": "NOT_FOUND", "path": None, "version": None, "tested": False}
     try:
-        result = runner([path, "--version"], capture_output=True, text=True, timeout=timeout)
+        result = decoded(runner([path, "--version"], capture_output=True, timeout=timeout))
         output = (result.stdout or result.stderr or "").strip().splitlines()
         ok = result.returncode == 0
         return {"status": "TEST_PASSED" if ok else "LAUNCHABLE", "path": path,
@@ -121,7 +121,7 @@ def export_document(source: str | Path, project_root: str | Path,
         raise FileExistsError(output)
     command = [exe, "--nosplash", "--export", "--export-filename", str(output), str(copy_path)]
     try:
-        result = runner(command, capture_output=True, text=True, timeout=timeout)
+        result = decoded(runner(command, capture_output=True, timeout=timeout))
     except Exception as exc:
         raise KritaError(f"Krita export process failed: {exc}") from exc
     if result.returncode != 0:

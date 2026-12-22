@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .approval_gates import approval_plan_fingerprint
+from .util import decode_output, decoded
 
 
 SHELL_EXECUTABLES = {
@@ -461,15 +462,14 @@ def execute_install_item(
             start_event = _event(execution_plan, "ATTEMPT_STARTED", attempts, execution_plan.command)
             _persist_event(ledger, entry, ledger_path, log_path, start_event)
             try:
-                completed = runner(
+                completed = decoded(runner(
                     list(execution_plan.command),
                     cwd=str(project_root),
                     shell=False,
                     check=False,
                     capture_output=True,
-                    text=True,
                     timeout=execution_plan.timeout_seconds,
-                )
+                ))
                 returncode = completed.returncode
                 last_stdout = completed.stdout or ""
                 last_stderr = completed.stderr or ""
@@ -485,8 +485,8 @@ def execute_install_item(
                     continue
                 break
             except subprocess.TimeoutExpired as exc:
-                last_stdout = exc.stdout or ""
-                last_stderr = exc.stderr or ""
+                last_stdout = decode_output(exc.stdout)
+                last_stderr = decode_output(exc.stderr)
                 last_error = "Command timed out after {} seconds".format(execution_plan.timeout_seconds)
                 final_status = "TIMED_OUT"
                 if execution_plan.retry_timeouts and attempts < execution_plan.max_attempts:
@@ -517,15 +517,14 @@ def execute_install_item(
                 _persist_event(ledger, entry, ledger_path, log_path, rollback_event)
                 rollback_attempted = True
                 try:
-                    rollback_result = runner(
+                    rollback_result = decoded(runner(
                         list(execution_plan.rollback_command),
                         cwd=str(project_root),
                         shell=False,
                         check=False,
                         capture_output=True,
-                        text=True,
                         timeout=execution_plan.timeout_seconds,
-                    )
+                    ))
                     rollback_returncode = rollback_result.returncode
                     rollback_performed = rollback_returncode == 0
                     rollback_status = "SUCCEEDED" if rollback_performed else "FAILED"

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
+from .util import run_text
 
 
 def detect_environment(timeout: int = 5) -> dict:
@@ -70,7 +71,7 @@ def detect_environment(timeout: int = 5) -> dict:
             "--format=csv,noheader,nounits",
         ]
         try:
-            result = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+            result = run_text(command, timeout)
             if result.returncode == 0:
                 for row in csv.reader(result.stdout.splitlines(), skipinitialspace=True):
                     if not row:

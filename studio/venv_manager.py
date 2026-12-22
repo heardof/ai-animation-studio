@@ -11,6 +11,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from .util import run_text
+
 VENV_NAME = ".venv"
 COMMAND_TIMEOUT_SECONDS = 300
 
@@ -85,14 +87,12 @@ def apply_venv_setup(root=".", with_images=False, apply=False, timeout=COMMAND_T
     results = []
     for command in commands:
         try:
-            completed = subprocess.run(
+            completed = run_text(
                 command,
+                max(1, min(float(timeout), COMMAND_TIMEOUT_SECONDS)),
                 cwd=str(project_root),
                 shell=False,
                 check=False,
-                capture_output=True,
-                text=True,
-                timeout=max(1, min(float(timeout), COMMAND_TIMEOUT_SECONDS)),
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             return {

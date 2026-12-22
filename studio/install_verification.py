@@ -16,6 +16,7 @@ import tempfile
 import wave
 from pathlib import Path
 from typing import Callable
+from .util import decoded
 
 MAX_OUTPUT_CHARS = 4000
 AUTH_PATTERN = re.compile(r"""(?i)(authorization[\"']?\s*[:=]\s*)(?:(?:Bearer|Basic)\s+)?[^\s,;}]+""")
@@ -81,10 +82,11 @@ def _isolated_environment(directory):
 
 
 def _run(runner, command, timeout, cwd=None, env=None):
-    return runner(
+    # Captured as bytes on purpose: decoding is handled by util.decode_output.
+    return decoded(runner(
         command, cwd=cwd, env=env, shell=False, check=False,
-        capture_output=True, text=True, timeout=timeout,
-    )
+        capture_output=True, timeout=timeout,
+    ))
 
 
 def _write_probe_wav(path):
