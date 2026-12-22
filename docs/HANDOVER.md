@@ -1631,3 +1631,5 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - 证据（本机，UTF-8 模式）：修复前 `cmd ver probe -> {'status': 'AVAILABLE', 'version': None}`；修复后 `'version': 'Microsoft Windows [版本 10.0.26200.9457]'`。全量测试 496 passed, 4 skipped, 0 warning（main 基线 487 passed, 4 skipped, 138 warning）。
 - 另：`.gitignore` 加入 `*.egg-info/`（`pip install -e .` 会在仓库根目录生成未跟踪目录）。
 - 未涉及安装器、包管理器、网络服务或 AI 视频生成。
+- 同分支另修复（真机环境探测发现）：`studio/tools.py` 的通用探针对 FFmpeg/ffprobe 使用 `--version`，而 FFmpeg 9.x 已拒绝 GNU 风格长选项（"Option not found"，退出码异常），导致真实机器上 ffmpeg/ffprobe 被判为 `LAUNCHABLE`、编码器能力 `NOT_PROBED`。改为按工具使用其文档写法：FFmpeg/ffprobe 用 `-version`，Blender 保留 `--version`。修复后本机 `environment-check` 报告 ffmpeg/ffprobe `TEST_PASSED`，8 个编码器（libx264、libx265、libvpx-vp9、libaom-av1、prores_ks、gif、png、ffv1）全部可用。
+- 同一次真机 `environment-check` 的证据（V2-1721/1722/1723，Windows 11 26200）：真实 DNS/TCP 探测 `api.github.com:443`、`pypi.org:443` REACHABLE，探测时 `github.com:443` UNREACHABLE 并被如实报告；GPU 为 NVIDIA GeForce RTX 2050（4 GiB 显存，驱动 621.24，来源 nvidia-smi），后端 cuda=true、vulkan=true、rocm=false、directml=false；winget v1.30.320、PowerShell 5.1.26100.9444、cmd 版本均正确识别；Krita/OpenToonz/Blender 尚未安装（NOT_FOUND）。

@@ -1066,3 +1066,7 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [x] Injected test runners may return `str` or `bytes`; probes decode both.
 - [x] Local full suite on zh-CN Windows 11 completes without `PytestUnhandledThreadExceptionWarning` (496 passed, 4 skipped, 0 warnings).
 - [ ] Windows/Linux × Python 3.10/3.12 CI and package builds pass (English-locale runners; cp936 behaviour is covered by the workstation run above).
+- [x] Real FFmpeg 9.1 on the workstation: `ffmpeg` and `ffprobe` report `TEST_PASSED` through their documented `-version` flag and all eight encoders are probed; this build rejects `--version`.
+- [x] Real bounded DNS/TCP probe (no payload): `api.github.com:443` and `pypi.org:443` REACHABLE; an unreachable `github.com:443` is reported as UNREACHABLE, not as reachable.
+- [x] Real GPU probe on this workstation: NVIDIA GeForce RTX 2050, 4 GiB VRAM, driver 621.24 via nvidia-smi; backends reported as cuda=true, vulkan=true, rocm=false, directml=false.
+- [ ] Real Krita, OpenToonz and Blender version/script/export probes: not installed on this workstation yet.
