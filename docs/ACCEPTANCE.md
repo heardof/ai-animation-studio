@@ -1064,7 +1064,7 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [x] Shell and tool version probes return a version string when a native command writes the legacy console code page under Python UTF-8 mode (`cmd /c ver` on cp936).
 - [x] Decoding never raises inside a subprocess reader thread; undecodable bytes are replaced, UTF-8 and ASCII output is unchanged.
 - [x] Injected test runners may return `str` or `bytes`; probes decode both.
-- [x] Local full suite on zh-CN Windows 11 completes without `PytestUnhandledThreadExceptionWarning` (496 passed, 4 skipped, 0 warnings).
+- [x] Local full suite on zh-CN Windows 11 completes without `PytestUnhandledThreadExceptionWarning` (497 passed, 4 skipped, 0 warnings).
 - [ ] Windows/Linux × Python 3.10/3.12 CI and package builds pass (English-locale runners; cp936 behaviour is covered by the workstation run above).
 - [x] Real FFmpeg 9.1 on the workstation: `ffmpeg` and `ffprobe` report `TEST_PASSED` through their documented `-version` flag and all eight encoders are probed; this build rejects `--version`.
 - [x] Real bounded DNS/TCP probe (no payload): `api.github.com:443` and `pypi.org:443` REACHABLE; an unreachable `github.com:443` is reported as UNREACHABLE, not as reachable.

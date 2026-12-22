@@ -1628,7 +1628,7 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - 影响面：Python 3.15 起 UTF-8 模式默认开启（PEP 686），届时所有非 UTF-8 代码页的 Windows 都会受影响；CI 运行在英文系统上，无法复现。
 - 修复：`studio/util.py` 新增 `decode_output()`、`decoded()`、`run_text()`：以字节捕获输出，先按 UTF-8 解码，失败时回退到 Windows 的 OEM 代码页（`oem`）或 latin-1，并替换无法解码的字节。替换了 bootstrap、environment、tools、rendering、krita、opentoonz、install_verification、install_execution、venv_manager 中的全部 `text=True` 调用；注入式 `runner` 改为按字节捕获后由调用方解码，现有测试桩（返回 str）保持兼容。
 - 新增 `tests/test_native_output_decoding.py`（9 项）：UTF-8/ASCII/文本直通、非 UTF-8 字节不抛异常、真实子进程写入非 UTF-8 字节、注入 runner 结果解码、`cmd /c ver` 探测；其中 2 项仅在 OEM 代码页为 936 的 Windows 上运行。
-- 证据（本机，UTF-8 模式）：修复前 `cmd ver probe -> {'status': 'AVAILABLE', 'version': None}`；修复后 `'version': 'Microsoft Windows [版本 10.0.26200.9457]'`。全量测试 496 passed, 4 skipped, 0 warning（main 基线 487 passed, 4 skipped, 138 warning）。
+- 证据（本机，UTF-8 模式）：修复前 `cmd ver probe -> {'status': 'AVAILABLE', 'version': None}`；修复后 `'version': 'Microsoft Windows [版本 10.0.26200.9457]'`。分支最终 head 全量测试 497 passed, 4 skipped, 0 warning（main 基线 487 passed, 4 skipped, 138 warning）。
 - 另：`.gitignore` 加入 `*.egg-info/`（`pip install -e .` 会在仓库根目录生成未跟踪目录）。
 - 未涉及安装器、包管理器、网络服务或 AI 视频生成。
 - 同分支另修复（真机环境探测发现）：`studio/tools.py` 的通用探针对 FFmpeg/ffprobe 使用 `--version`，而 FFmpeg 9.x 已拒绝 GNU 风格长选项（"Option not found"，退出码异常），导致真实机器上 ffmpeg/ffprobe 被判为 `LAUNCHABLE`、编码器能力 `NOT_PROBED`。改为按工具使用其文档写法：FFmpeg/ffprobe 用 `-version`，Blender 保留 `--version`。修复后本机 `environment-check` 报告 ffmpeg/ffprobe `TEST_PASSED`，8 个编码器（libx264、libx265、libvpx-vp9、libaom-av1、prores_ks、gif、png、ffv1）全部可用。
