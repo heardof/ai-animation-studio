@@ -1057,3 +1057,12 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [ ] No route installs, downloads or automatically switches software; automatic inventory detection may run bounded read-only version probes but never opens a production GUI/project or writes output.
 - [ ] CLI returns nonzero when no safe route exists and never silently drops required capabilities.
 - [ ] Windows/Linux × Python 3.10/3.12 tests and package builds pass.
+
+
+## V2-1720/V2-1723 probe robustness on non-UTF-8 Windows code pages — verified on a zh-CN workstation
+
+- [x] Shell and tool version probes return a version string when a native command writes the legacy console code page under Python UTF-8 mode (`cmd /c ver` on cp936).
+- [x] Decoding never raises inside a subprocess reader thread; undecodable bytes are replaced, UTF-8 and ASCII output is unchanged.
+- [x] Injected test runners may return `str` or `bytes`; probes decode both.
+- [x] Local full suite on zh-CN Windows 11 completes without `PytestUnhandledThreadExceptionWarning` (496 passed, 4 skipped, 0 warnings).
+- [ ] Windows/Linux × Python 3.10/3.12 CI and package builds pass (English-locale runners; cp936 behaviour is covered by the workstation run above).

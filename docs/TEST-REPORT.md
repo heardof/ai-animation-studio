@@ -724,3 +724,11 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - Added `alternative-routes` CLI; it auto-detects the local tool inventory through existing read-only probes unless explicitly overridden. No installer, package manager, network call or automatic switch occurs.
 - Added tests for capability mismatch, availability fail-closed behavior, quality floors, deterministic output, deferred delivery, no-AI-video policy and CLI exit codes.
 - CI has not run on this branch yet.
+
+
+## Native command output decoding under Python UTF-8 mode — fix branch
+
+- Reproduced on a zh-CN Windows 11 workstation (OEM code page 936, Python 3.12.10, `PYTHONUTF8=1`): `main` reports 487 passed, 4 skipped, 138 warnings. Each warning is a `UnicodeDecodeError` raised inside a subprocess reader thread by `text=True` decoding of GBK output from `cmd /c ver`, and `bootstrap._probe_version` returned `version: None`.
+- After the fix: `bootstrap._probe_version([COMSPEC, "/c", "ver"])` returns `Microsoft Windows [版本 10.0.26200.9457]`; the full suite runs 496 passed, 4 skipped, 0 warnings in 141.7 s on the same machine.
+- `tests/test_native_output_decoding.py` (9 tests): `decode_output` handles UTF-8, ASCII, existing text and undecodable bytes; `run_text` returns text from a real child process writing non-UTF-8 bytes; injected-runner results are decoded in place; `cmd /c ver` reports a version on any console code page. Two tests run only where the OEM code page is cp936 and are skipped elsewhere, including on the English-locale CI runners.
+- CI for this branch: pending.

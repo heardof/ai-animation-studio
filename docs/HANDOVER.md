@@ -1619,3 +1619,15 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - Added FFmpeg deferred-delivery route that preserves frame sequences/audio assets and explicitly prohibits AI video-generation substitution.
 - Added `alternative-routes` CLI. It uses existing read-only tool probes when no explicit inventory override is supplied. It does not install, download or switch tools; automatic inventory detection runs bounded read-only version probes only and never opens a production GUI/project or writes output. No safe route returns a nonzero status.
 - CI pending; next step is full Windows/Linux × Python 3.10/3.12 validation and code review.
+
+
+## 2026-12-22 — 原生命令输出解码修复（中文 Windows + Python UTF-8 模式）
+
+- 分支：`fix/native-command-output-decoding`（基于 main）。
+- 本机实测：Windows 11（OEM/ANSI 代码页 936 即 GBK）、Python 3.12.10、UTF-8 模式（`PYTHONUTF8=1`）下，main 的 `studio.initialize()` 与基线测试产生 138 个 warning。原因是 13 处 `subprocess.run(..., text=True)` 按 UTF-8 解码原生命令输出，而 `cmd /c ver` 输出 GBK 字节；解码在 subprocess 读取线程里抛 `UnicodeDecodeError`，输出被静默丢弃，shell 探测返回 `version: None`。
+- 影响面：Python 3.15 起 UTF-8 模式默认开启（PEP 686），届时所有非 UTF-8 代码页的 Windows 都会受影响；CI 运行在英文系统上，无法复现。
+- 修复：`studio/util.py` 新增 `decode_output()`、`decoded()`、`run_text()`：以字节捕获输出，先按 UTF-8 解码，失败时回退到 Windows 的 OEM 代码页（`oem`）或 latin-1，并替换无法解码的字节。替换了 bootstrap、environment、tools、rendering、krita、opentoonz、install_verification、install_execution、venv_manager 中的全部 `text=True` 调用；注入式 `runner` 改为按字节捕获后由调用方解码，现有测试桩（返回 str）保持兼容。
+- 新增 `tests/test_native_output_decoding.py`（9 项）：UTF-8/ASCII/文本直通、非 UTF-8 字节不抛异常、真实子进程写入非 UTF-8 字节、注入 runner 结果解码、`cmd /c ver` 探测；其中 2 项仅在 OEM 代码页为 936 的 Windows 上运行。
+- 证据（本机，UTF-8 模式）：修复前 `cmd ver probe -> {'status': 'AVAILABLE', 'version': None}`；修复后 `'version': 'Microsoft Windows [版本 10.0.26200.9457]'`。全量测试 496 passed, 4 skipped, 0 warning（main 基线 487 passed, 4 skipped, 138 warning）。
+- 另：`.gitignore` 加入 `*.egg-info/`（`pip install -e .` 会在仓库根目录生成未跟踪目录）。
+- 未涉及安装器、包管理器、网络服务或 AI 视频生成。
