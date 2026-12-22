@@ -13,6 +13,9 @@ CANDIDATES = {
     "ffmpeg": ["ffmpeg", "ffmpeg.exe"],
     "ffprobe": ["ffprobe", "ffprobe.exe"],
 }
+# FFmpeg and ffprobe document a single-dash "-version"; current builds reject the
+# GNU-style "--version" as an unknown option. Blender uses "--version".
+VERSION_FLAGS = {"blender": "--version", "ffmpeg": "-version", "ffprobe": "-version"}
 
 
 def _probe_generic(name, candidates, timeout):
@@ -22,7 +25,7 @@ def _probe_generic(name, candidates, timeout):
     if not path:
         return item
     try:
-        result = run_text([path, "--version"], timeout)
+        result = run_text([path, VERSION_FLAGS[name]], timeout)
         output = (result.stdout or result.stderr or "").strip().splitlines()
         item.update({
             "status": "TEST_PASSED" if result.returncode == 0 else "LAUNCHABLE",

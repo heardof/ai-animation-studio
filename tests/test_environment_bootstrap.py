@@ -199,6 +199,37 @@ def test_creative_tool_inventory_reuses_adapters_and_probes_ffmpeg_capabilities(
     assert result["ffprobe"]["status"] == "TEST_PASSED"
 
 
+def test_ffmpeg_and_ffprobe_are_probed_with_their_documented_single_dash_version_flag(monkeypatch):
+    # A real FFmpeg 9.1 workstation build exits with "Option not found" for --version.
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(tools, "probe_krita", lambda timeout: {"status": "NOT_FOUND"})
+    monkeypatch.setattr(tools, "probe_opentoonz", lambda timeout: {"status": "NOT_FOUND"})
+    monkeypatch.setattr(tools.shutil, "which",
+                        lambda name: "/bin/" + name if name in ("blender", "ffmpeg", "ffprobe") else None)
+    calls = []
+
+    def modern_builds(command, **kwargs):
+        calls.append(command)
+        if "-encoders" in command:
+            return SimpleNamespace(returncode=0, stdout=b" V..... libx264 H.264 encoder", stderr=b"")
+        expected = "--version" if command[0].endswith("blender") else "-version"
+        if command[1] != expected:
+            return SimpleNamespace(returncode=1, stdout=b"", stderr=b"Error splitting the argument list: Option not found")
+        return SimpleNamespace(returncode=0, stdout=b"tool version 9.1", stderr=b"")
+
+    monkeypatch.setattr(tools.subprocess, "run", modern_builds)
+    result = {item["name"]: item for item in tools.detect_tools(timeout=0.5)}
+    assert [command[1:] for command in calls] == [
+        ["--version"], ["-version"], ["-hide_banner", "-encoders"], ["-version"]]
+    assert result["blender"]["status"] == "TEST_PASSED"
+    assert result["ffmpeg"]["status"] == result["ffprobe"]["status"] == "TEST_PASSED"
+    assert result["ffmpeg"]["version"] == result["ffprobe"]["version"] == "tool version 9.1"
+    assert result["ffmpeg"]["capabilities"] == {"status": "PROBED", "encoders": {
+        codec: codec == "libx264" for codec in ("libx264", "libx265", "libvpx-vp9", "libaom-av1",
+                                                 "prores_ks", "gif", "png", "ffv1")}}
+
+
 
 def test_dependency_resolver_classifies_tiers_and_resolves_capabilities():
     from studio.dependencies import build_dependency_report
