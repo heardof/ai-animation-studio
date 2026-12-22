@@ -6,10 +6,14 @@ authoritative for their detailed work until their adapters are migrated.
 """
 from __future__ import annotations
 
+import ctypes
 import json
 import math
+import os
+import sys
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from .util import now, log_event
 
@@ -19,6 +23,7 @@ TASK_STATUSES = {
     "COMPLETED", "FAILED", "CANCELLED",
 }
 TERMINAL_STATUSES = {"COMPLETED", "CANCELLED"}
+LEGACY_MIGRATION_BATCH = 500
 TRANSITIONS = {
     "PENDING": {"READY", "QUEUED", "BLOCKED", "CANCELLED"},
     "READY": {"QUEUED", "RUNNING", "BLOCKED", "CANCELLED"},
@@ -54,6 +59,60 @@ def _json_object(value, label):
     except (TypeError, ValueError) as exc:
         raise TaskEngineError(label + " must contain JSON-compatible values") from exc
     return value
+
+
+def _hydrate(row):
+    """Return a mutable task record with its JSON columns decoded."""
+    task = dict(row)
+    task["input"] = json.loads(task.pop("input_json") or "{}")
+    task["checkpoint"] = json.loads(task.pop("checkpoint_json") or "{}")
+    return task
+
+
+NETWORK_FILESYSTEM_TYPES = {
+    "nfs", "nfs4", "cifs", "smbfs", "smb", "sshfs", "fuse.sshfs", "glusterfs", "ceph",
+    "9p", "virtiofs", "fuse.gvfsd-fuse",
+}
+
+
+def _filesystem_type(posix_path, mounts_text):
+    """Return the filesystem type of the longest ``/proc/mounts`` entry holding ``posix_path``."""
+    mount_point, filesystem_type = "", "local"
+    for line in mounts_text.splitlines():
+        fields = line.split()
+        if len(fields) >= 3 and posix_path.startswith(fields[1]) and len(fields[1]) > len(mount_point):
+            mount_point, filesystem_type = fields[1], fields[2]
+    return filesystem_type
+
+
+def _volume_is_remote(path):
+    """Return True when the volume holding ``path`` cannot carry reliable SQLite locks."""
+    if os.name == "nt":
+        # DRIVE_REMOTE: UNC share, mapped network drive or virtual-machine shared folder
+        return ctypes.windll.kernel32.GetDriveTypeW(str(path.anchor)) == 4
+    if sys.platform.startswith("linux"):
+        return _filesystem_type(str(path), Path("/proc/mounts").read_text(
+            encoding="ascii", errors="replace")) in NETWORK_FILESYSTEM_TYPES
+    return False
+
+
+def storage_advisory(database_path):
+    """Report whether the database volume can carry multi-process worker leases.
+
+    Claims and lease fences rely on SQLite's advisory file locks. Network shares
+    and virtual-machine shared folders do not deliver those locks reliably, so
+    on such a volume two workers may claim the same task or lose writes.
+    """
+    path = Path(database_path).expanduser().resolve()
+    advisory = {"path": str(path), "network_filesystem": False, "filesystem": "local",
+                "multi_process_leases_guaranteed": True}
+    try:
+        if _volume_is_remote(path):
+            advisory.update(network_filesystem=True, filesystem="network or shared folder",
+                            multi_process_leases_guaranteed=False)
+    except (OSError, ValueError):
+        advisory["filesystem"] = "unknown"
+    return advisory
 
 
 def _ensure_schema(studio):
@@ -133,6 +192,9 @@ class ProductionTaskEngine:
     def __init__(self, studio):
         self.studio = studio
         _ensure_schema(studio)
+        self.storage = storage_advisory(studio.db.path)
+        if not self.storage["multi_process_leases_guaranteed"]:
+            self._warn_once_about_storage()
         # One-time, idempotent import; the legacy Studio API syncs new/updated
         # rows explicitly, avoiding a full-table scan on every job snapshot.
         migrated = self.studio.db.one(
@@ -146,52 +208,82 @@ class ProductionTaskEngine:
                     (_timestamp(),),
                 )
 
+    def _warn_once_about_storage(self):
+        with self.studio.db.connect() as con:
+            already = con.execute(
+                "SELECT value FROM production_task_meta WHERE key='network_storage_warning'"
+            ).fetchone()
+            con.execute(
+                "INSERT OR IGNORE INTO production_task_meta(key,value) VALUES('network_storage_warning',?)",
+                (json.dumps(self.storage, ensure_ascii=False, sort_keys=True),),
+            )
+        if not already:
+            log_event(self.studio.db, "TASK_ENGINE", "system", "network_storage_warning",
+                      "production_database", self.storage["path"], self.storage)
+
     def sync_legacy_task(self, legacy_task_id):
         """Import or refresh one row from the original Studio.tasks API."""
         legacy = self.studio.db.one("SELECT * FROM tasks WHERE id=?", (legacy_task_id,))
         if not legacy:
             raise TaskEngineError("Legacy task not found")
-        timestamp = legacy["updated_at"] or _timestamp()
         with self.studio.db.connect() as con:
-            current = con.execute(
-                "SELECT * FROM production_tasks WHERE legacy_task_id=?", (legacy_task_id,)
-            ).fetchone()
-            if current is None:
-                con.execute(
-                    """INSERT INTO production_tasks
-                    (id,project_id,task_type,title,role,objective,status,priority,input_json,
-                     deliverable,legacy_task_id,created_at,updated_at)
-                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                    (legacy["id"], legacy["project_id"], "LEGACY_GENERAL",
-                     legacy["title"], legacy["role"], legacy["objective"], legacy["status"],
-                     legacy["priority"], legacy["input_json"], legacy["deliverable"],
-                     legacy["id"], legacy["created_at"], timestamp),
-                )
-                _event(con, legacy["id"], "LEGACY_TASK_IMPORTED", "", legacy["status"],
-                       "migration", {"legacy_task_id": legacy["id"]})
-            elif timestamp > current["updated_at"]:
-                previous = current["status"]
-                con.execute(
-                    """UPDATE production_tasks
-                    SET title=?,role=?,objective=?,status=?,priority=?,input_json=?,deliverable=?,updated_at=?
-                    WHERE legacy_task_id=?""",
-                    (legacy["title"], legacy["role"], legacy["objective"], legacy["status"],
-                     legacy["priority"], legacy["input_json"], legacy["deliverable"],
-                     timestamp, legacy_task_id),
-                )
-                if previous != legacy["status"]:
-                    _event(con, legacy["id"], "LEGACY_STATUS_SYNCED", previous,
-                           legacy["status"], "legacy_adapter", {})
+            self._sync_legacy_row(con, legacy)
         return self.get(legacy_task_id)
 
+    def _sync_legacy_row(self, con, legacy):
+        timestamp = legacy["updated_at"] or _timestamp()
+        current = con.execute(
+            "SELECT * FROM production_tasks WHERE legacy_task_id=?", (legacy["id"],)
+        ).fetchone()
+        if current is None:
+            con.execute(
+                """INSERT INTO production_tasks
+                (id,project_id,task_type,title,role,objective,status,priority,input_json,
+                 deliverable,legacy_task_id,created_at,updated_at)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (legacy["id"], legacy["project_id"], "LEGACY_GENERAL",
+                 legacy["title"], legacy["role"], legacy["objective"], legacy["status"],
+                 legacy["priority"], legacy["input_json"], legacy["deliverable"],
+                 legacy["id"], legacy["created_at"], timestamp),
+            )
+            _event(con, legacy["id"], "LEGACY_TASK_IMPORTED", "", legacy["status"],
+                   "migration", {"legacy_task_id": legacy["id"]})
+        elif timestamp > current["updated_at"]:
+            previous = current["status"]
+            con.execute(
+                """UPDATE production_tasks
+                SET title=?,role=?,objective=?,status=?,priority=?,input_json=?,deliverable=?,updated_at=?
+                WHERE legacy_task_id=?""",
+                (legacy["title"], legacy["role"], legacy["objective"], legacy["status"],
+                 legacy["priority"], legacy["input_json"], legacy["deliverable"],
+                 timestamp, legacy["id"]),
+            )
+            if previous != legacy["status"]:
+                _event(con, legacy["id"], "LEGACY_STATUS_SYNCED", previous,
+                       legacy["status"], "legacy_adapter", {})
+
     def sync_all_legacy_tasks(self, project_id=None):
-        sql = "SELECT id FROM tasks"
-        params = ()
+        """Import every legacy row, committing every ``LEGACY_MIGRATION_BATCH`` rows.
+
+        One transaction per row costs two fsyncs each and kept a large studio's
+        first open after the upgrade blocked for minutes; a committed batch is
+        never re-imported when the migration is interrupted and resumed.
+        """
+        scope, params = ("", ())
         if project_id is not None:
-            sql += " WHERE project_id=?"
-            params = (project_id,)
-        sql += " ORDER BY created_at,id"
-        return [self.sync_legacy_task(row["id"]) for row in self.studio.db.rows(sql, params)]
+            scope, params = (" AND project_id=?", (project_id,))
+        legacy_rows = self.studio.db.rows(
+            "SELECT * FROM tasks WHERE 1=1" + scope + " ORDER BY created_at,id", params)
+        if not legacy_rows:
+            return []
+        with self.studio.db.connect() as con:
+            for start in range(0, len(legacy_rows), LEGACY_MIGRATION_BATCH):
+                for legacy in legacy_rows[start:start + LEGACY_MIGRATION_BATCH]:
+                    self._sync_legacy_row(con, legacy)
+                con.commit()
+            return [_hydrate(row) for row in con.execute(
+                "SELECT * FROM production_tasks WHERE legacy_task_id IS NOT NULL" + scope
+                + " ORDER BY created_at,id", params)]
 
     def create(self, project_id, title, task_type="GENERAL", role="", objective="",
                priority="NORMAL", inputs=None, max_attempts=3, parent_task_id=None):
@@ -236,8 +328,7 @@ class ProductionTaskEngine:
             )
         if not row:
             raise TaskEngineError("Production task not found: " + str(task_id))
-        row["input"] = json.loads(row.pop("input_json") or "{}")
-        row["checkpoint"] = json.loads(row.pop("checkpoint_json") or "{}")
+        row = _hydrate(row)
         if include_events:
             row["events"] = self.studio.db.rows(
                 "SELECT * FROM production_task_events WHERE task_id=? ORDER BY id",
@@ -247,9 +338,17 @@ class ProductionTaskEngine:
                 event["details"] = json.loads(event.pop("details_json") or "{}")
         return row
 
-    def list(self, project_id=None, status=None, task_type=None, limit=200):
+    def list(self, project_id=None, status=None, task_type=None, limit=200, offset=0, lease_owner=None):
+        """Return one ordered page of tasks.
+
+        The page is capped by ``limit`` (at most 1,000); callers that must visit
+        every task page through ``offset`` until a page comes back short.
+        ``lease_owner`` selects the tasks held by one worker.
+        """
         if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 1000:
             raise TaskEngineError("limit must be between 1 and 1000")
+        if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+            raise TaskEngineError("offset must be zero or greater")
         clauses, params = [], []
         if project_id is not None:
             clauses.append("project_id=?"); params.append(project_id)
@@ -259,11 +358,13 @@ class ProductionTaskEngine:
             clauses.append("status=?"); params.append(status)
         if task_type is not None:
             clauses.append("task_type=?"); params.append(task_type.upper())
+        if lease_owner is not None:
+            clauses.append("lease_owner=?"); params.append(lease_owner)
         sql = "SELECT id FROM production_tasks"
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
-        sql += " ORDER BY CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END,created_at,id LIMIT ?"
-        params.append(limit)
+        sql += " ORDER BY CASE priority WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'NORMAL' THEN 2 ELSE 3 END,created_at,id LIMIT ? OFFSET ?"
+        params.extend([limit, offset])
         return [self.get(row["id"]) for row in self.studio.db.rows(sql, tuple(params))]
 
     def transition(self, task_id, status, actor="system", deliverable=None, error=None):

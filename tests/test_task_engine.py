@@ -1,11 +1,16 @@
 import json
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from studio import task_engine
 from studio.core import Studio
-from studio.task_engine import ProductionTaskEngine, TaskEngineError
+from studio.task_engine import (
+    LEGACY_MIGRATION_BATCH, ProductionTaskEngine, TaskEngineError, _filesystem_type,
+    storage_advisory,
+)
 
 
 def _studio(tmp_path):
@@ -267,6 +272,36 @@ def test_task_listing_filters_and_limits(tmp_path):
         engine.list(project["id"], limit=0)
 
 
+def test_task_listing_is_one_page_and_must_be_paged_past_the_default_limit(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    timestamp = datetime.now(timezone.utc).isoformat()
+    with studio.db.connect() as con:
+        con.executemany(
+            """INSERT INTO production_tasks(id,project_id,task_type,title,status,created_at,updated_at)
+            VALUES(?,?,'GENERAL',?,'READY',?,?)""",
+            [("bulk-%03d" % index, project["id"], "Bulk %03d" % index, timestamp, timestamp)
+             for index in range(200)],
+        )
+    newest = engine.create(project["id"], "Newest")["id"]
+    assert len(engine.list(project["id"])) == 200
+    assert [task["id"] for task in engine.list(project["id"], offset=200)] == [newest]
+    with pytest.raises(TaskEngineError, match="offset"):
+        engine.list(project["id"], offset=-1)
+
+
+def test_task_listing_filters_by_lease_owner(tmp_path):
+    studio, project = _studio(tmp_path)
+    engine = ProductionTaskEngine(studio)
+    first, second, third = (engine.create(project["id"], name)["id"] for name in ("a", "b", "c"))
+    engine.claim(first, "worker-a")
+    engine.claim(second, "worker-b")
+    engine.claim(third, "worker-b")
+    owned = engine.list(project["id"], status="RUNNING", lease_owner="worker-b")
+    assert [task["id"] for task in owned] == [second, third]
+    assert engine.list(project["id"], lease_owner="worker-c") == []
+
+
 def test_task_input_and_parent_validation(tmp_path):
     studio, project = _studio(tmp_path)
     engine = ProductionTaskEngine(studio)
@@ -328,6 +363,11 @@ def test_cli_parser_accepts_task_engine_commands():
     ])
     assert args.command == "production-task-claim"
     assert args.lease_seconds == 120
+
+    listed = build_parser().parse_args([
+        "production-task-list", "--project-id", "prj_1", "--offset", "200", "--lease-owner", "worker-b"
+    ])
+    assert (listed.offset, listed.lease_owner) == (200, "worker-b")
 
 
 
@@ -402,6 +442,102 @@ def test_preexisting_legacy_rows_are_imported_on_engine_startup(tmp_path):
         )
     engine = ProductionTaskEngine(studio)
     assert engine.get(task_id)["legacy_task_id"] == task_id
+
+
+def test_large_legacy_migration_commits_in_batches_and_resumes_after_interruption(tmp_path, monkeypatch):
+    studio, project = _studio(tmp_path)
+    total = LEGACY_MIGRATION_BATCH * 2 + 7
+    timestamp = datetime.now(timezone.utc).isoformat()
+    with studio.db.connect() as con:
+        con.executemany(
+            """INSERT INTO tasks
+            (id,project_id,expert_id,title,role,objective,status,priority,input_json,deliverable,created_at,updated_at)
+            VALUES(?,?,NULL,?,?,?,?,?,'{}','',?,?)""",
+            [("legacy-batch-%04d" % index, project["id"], "Legacy %d" % index, "artist", "Objective",
+              "READY", "NORMAL", timestamp, timestamp) for index in range(total)],
+        )
+    real_sync = ProductionTaskEngine._sync_legacy_row
+    synced = []
+
+    def crashing_sync(self, con, legacy):
+        real_sync(self, con, legacy)
+        synced.append(legacy["id"])
+        if len(synced) == LEGACY_MIGRATION_BATCH + 100:
+            raise RuntimeError("simulated crash in the middle of a batch")
+
+    monkeypatch.setattr(ProductionTaskEngine, "_sync_legacy_row", crashing_sync)
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        ProductionTaskEngine(studio)
+    committed = studio.db.one("SELECT COUNT(*) AS n FROM production_tasks")["n"]
+    assert committed == LEGACY_MIGRATION_BATCH
+    assert not studio.db.one("SELECT value FROM production_task_meta WHERE key='legacy_tasks_migrated'")
+    monkeypatch.setattr(ProductionTaskEngine, "_sync_legacy_row", real_sync)
+
+    engine = ProductionTaskEngine(studio)
+    assert studio.db.one("SELECT COUNT(*) AS n FROM production_tasks")["n"] == total
+    assert studio.db.one(
+        "SELECT COUNT(*) AS n FROM production_task_events WHERE event_type='LEGACY_TASK_IMPORTED'"
+    )["n"] == total
+    assert studio.db.one("SELECT value FROM production_task_meta WHERE key='legacy_tasks_migrated'")
+
+    real_connect = studio.db.connect
+    opened = []
+
+    @contextmanager
+    def counting_connect():
+        with real_connect() as con:
+            opened.append(con)
+            yield con
+
+    monkeypatch.setattr(studio.db, "connect", counting_connect)
+    migrated = engine.sync_all_legacy_tasks()
+    # one connection reads the legacy rows; every batch shares one more connection
+    assert len(migrated) == total and len(opened) == 2
+    assert [task["id"] for task in migrated] == sorted(task["id"] for task in migrated)
+
+
+def test_local_database_reports_guaranteed_leases(tmp_path):
+    advisory = storage_advisory(tmp_path / "data" / "studio.sqlite3")
+    assert advisory["network_filesystem"] is False
+    assert advisory["multi_process_leases_guaranteed"] is True
+    assert advisory["path"] == str((tmp_path / "data" / "studio.sqlite3").resolve())
+
+
+def test_linux_mount_table_resolves_the_longest_mount_for_a_database_path():
+    mounts = "/dev/sda2 / ext4 rw 0 0\nnas:/studio /mnt/nas nfs4 rw 0 0\n/dev/sdb1 /mnt/nas/local ext4 rw 0 0\n"
+    assert _filesystem_type("/home/artist/studio.db", mounts) == "ext4"
+    assert _filesystem_type("/mnt/nas/project/studio.db", mounts) == "nfs4"
+    assert _filesystem_type("/mnt/nas/local/studio.db", mounts) == "ext4"
+    assert _filesystem_type("studio.db", mounts) == "local"
+
+
+def test_network_or_shared_database_volume_is_warned_about_once_without_blocking(tmp_path, monkeypatch):
+    studio, project = _studio(tmp_path)
+    monkeypatch.setattr(task_engine, "_volume_is_remote", lambda path: True)
+    engine = ProductionTaskEngine(studio)
+    assert engine.storage["network_filesystem"] is True
+    assert engine.storage["multi_process_leases_guaranteed"] is False
+    task = engine.create(project["id"], "Still works on a share")
+    engine.claim(task["id"], "worker-a")
+    engine.transition(task["id"], "COMPLETED", actor="worker-a")
+    ProductionTaskEngine(studio)
+    warnings = studio.db.rows(
+        "SELECT entity_id,details_json FROM events WHERE action='network_storage_warning'")
+    assert len(warnings) == 1
+    assert json.loads(warnings[0]["details_json"]) == engine.storage
+    assert json.loads(studio.db.one(
+        "SELECT value FROM production_task_meta WHERE key='network_storage_warning'")["value"]
+    ) == engine.storage
+
+
+def test_remote_volume_probe_failure_is_reported_as_unknown_not_as_a_crash(tmp_path, monkeypatch):
+    def broken_probe(path):
+        raise OSError("volume probe unavailable")
+
+    monkeypatch.setattr(task_engine, "_volume_is_remote", broken_probe)
+    advisory = storage_advisory(tmp_path / "studio.sqlite3")
+    assert advisory["filesystem"] == "unknown"
+    assert advisory["network_filesystem"] is False
 
 
 def test_waiting_approval_task_must_return_to_ready_before_worker_claim(tmp_path):

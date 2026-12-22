@@ -134,8 +134,10 @@ def build_parser():
     ptc.add_argument("--role",default=""); ptc.add_argument("--objective",default="")
     ptc.add_argument("--priority",default="NORMAL"); ptc.add_argument("--max-attempts",type=int,default=3)
     ptc.add_argument("--inputs",default="{}",help="JSON object")
-    ptl=sub.add_parser("production-task-list",help="List unified production tasks")
-    ptl.add_argument("--project-id"); ptl.add_argument("--status"); ptl.add_argument("--task-type"); ptl.add_argument("--limit",type=int,default=200)
+    ptl=sub.add_parser("production-task-list",help="List one page of unified production tasks")
+    ptl.add_argument("--project-id"); ptl.add_argument("--status"); ptl.add_argument("--task-type")
+    ptl.add_argument("--limit",type=int,default=200); ptl.add_argument("--offset",type=int,default=0,help="Skip this many tasks; keep paging while a full page returns")
+    ptl.add_argument("--lease-owner",help="Only tasks currently held by this worker")
     pts=sub.add_parser("production-task-show",help="Show one task and its append-only event history")
     pts.add_argument("task_id")
     ptcl=sub.add_parser("production-task-claim",help="Claim a READY/QUEUED task with a worker lease")
@@ -532,7 +534,7 @@ def main(argv=None):
             max_attempts=args.max_attempts,
         )
     elif cmd=="production-task-list":
-        out=ProductionTaskEngine(s).list(args.project_id,args.status,args.task_type,args.limit)
+        out=ProductionTaskEngine(s).list(args.project_id,args.status,args.task_type,args.limit,args.offset,args.lease_owner)
     elif cmd=="production-task-show":
         out=ProductionTaskEngine(s).get(args.task_id,include_events=True)
     elif cmd=="production-task-claim":

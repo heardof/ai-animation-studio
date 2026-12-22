@@ -919,8 +919,11 @@ The default worker lease is 1,800 seconds (30 minutes), and heartbeats can exten
 # Create a typed production task
 aianim --root ./workspace production-task-create PROJECT_ID "Render shot 01" --task-type RENDER --max-attempts 3
 
-# List and inspect canonical tasks
+# List and inspect canonical tasks. A listing is one page of at most 200 tasks:
+# keep raising --offset while a full page comes back, or narrow with --lease-owner.
 aianim --root ./workspace production-task-list --project-id PROJECT_ID
+aianim --root ./workspace production-task-list --project-id PROJECT_ID --offset 200
+aianim --root ./workspace production-task-list --project-id PROJECT_ID --status RUNNING --lease-owner worker-01
 aianim --root ./workspace production-task-show TASK_ID
 
 # Claim, checkpoint and heartbeat from a worker
@@ -939,3 +942,7 @@ aianim --root ./workspace production-task-resume-expired TASK_ID
 ```
 
 FrameOps job reads and Inbetween job snapshots lazily register/synchronize their status with canonical task records. Their specialized frame-level checkpoints remain authoritative; do not create another generic queue.
+
+Multi-process claiming and lease fences rely on SQLite file locks, so they are guaranteed only when the Studio database is on a local volume. A database on a network share, mapped network drive or virtual-machine shared folder is detected, reported as `multi_process_leases_guaranteed: false` and logged once as a `network_storage_warning` event; it is not blocked.
+
+`python tests/manual/acceptance_task_engine.py` runs the real-workstation acceptance that CI cannot: concurrent priority claiming across worker processes, lease ownership against a non-owner process, wall-clock lease expiry and recovery, and the one-time upgrade migration of a large legacy `tasks` table.
