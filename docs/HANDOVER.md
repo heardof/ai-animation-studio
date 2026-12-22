@@ -1621,14 +1621,29 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - CI pending; next step is full Windows/Linux × Python 3.10/3.12 validation and code review.
 
 
-## 2026-12-21 — V2-1735 Production Task Engine（实现候选，CI待验）
+## 2026-12-21 — V2-1735 Production Task Engine（实现候选，PR #76 尚未合并）
 
 - 新增 `studio/task_engine.py`：统一任务表、状态机、优先级队列、最大尝试次数、worker lease/heartbeat、JSON 检查点、取消请求/worker 确认、过期 lease 恢复、父子任务和 append-only 事件。
 - 旧 `tasks` 表继续保留；`Studio.create_task/update_task` 通过兼容适配器同步到统一任务记录，旧 task ID、状态字段、deliverable 行为保持兼容。
 - 新增外部作业链接与状态同步 API；FrameOps `get_job` 和 Inbetween `_snapshot` 已自动登记/同步对应统一任务，旧作业在首次读取时惰性映射，领域逐帧检查点仍由原模块负责。
 - 新增 `production-task-create/list/show/claim/claim-next/checkpoint/heartbeat/finish/ack-cancel/retry/cancel/resume-expired` CLI；默认 worker lease 为 1,800 秒（30 分钟），可用 heartbeat 延长。
 - 新增 `tests/test_task_engine.py`，覆盖旧任务迁移/兼容、状态机、worker lease、检查点、重试、取消、崩溃恢复、外部任务同步、审计不可变和 CLI。
-- CI 已通过：run `50756473643`（Windows/Linux × Python 3.10/3.12；Windows 每个环境 532 passed, 2 skipped，Ubuntu 每个环境 531 passed, 3 skipped）；package run `50756473674` 四矩阵全部成功。
-- PR #76 已合并到 main；默认 worker lease 为 1,800 秒（30 分钟），heartbeat 只允许有效 lease owner 延长；过期 worker 无法继续 checkpoint/heartbeat。
-- PARTIAL/NEEDS_REAL_WORLD_TEST：真实多进程抢占压力、网络文件系统锁语义、从旧版本升级后大量历史任务迁移仍需实机验收；V2-1735 保持未勾选。
+- 该轮提交的 CI：run `50756473643`（Windows/Linux × Python 3.10/3.12；Windows 每个环境 532 passed, 2 skipped，Ubuntu 每个环境 531 passed, 3 skipped）；package run `50756473674` 四矩阵全部成功。
+- 更正：本节此前写有“PR #76 已合并到 main”，与事实不符；PR #76 当时仍是 OPEN。最新状态以下方 2026-12-22 记录为准。
+
+
+## 2026-12-22 — V2-1735 真机验收与缺陷修复（Windows 11 + WSL2 Ubuntu 24.04）
+
+- 分支：`v2/production-task-engine`；PR #76 待 CI 通过后合并。
+- 新增 `tests/manual/acceptance_task_engine.py`：pytest 不收集，必须在真机显式运行。覆盖真实多进程优先级抢占、非持有者进程攻击、真实时钟 lease 过期/旧 worker 围栏/并发恢复、升级时旧 `tasks` 批量迁移；写出 `report.json`，任一项失败即非零退出。
+- 真机验收发现并修复了三个问题（单测任务数很少，CI 无法暴露）：
+  1. `ProductionTaskEngine.list()` 默认 `limit=200` 静默截断：8 进程 × 240 任务的运行里只有 200 个任务被完成。新增 `offset` 分页与 `lease_owner` 过滤（CLI `--offset`、`--lease-owner`），README/SKILL 明确“一页不等于全部”。
+  2. 旧任务一次性迁移每行一个事务：5,000 行耗时 39.3 秒（约 127 行/秒），数万任务的工作室升级后首次打开会无提示阻塞数分钟。改为每 500 行提交一次且全程复用一个连接；迁移中断后重入不会重复导入。同一机器 20,000 行 1.09 秒。
+  3. 网络文件系统上的 lease 语义无法通过验收：SQLite 文件锁在网络共享和虚拟机共享文件夹上不可靠。新增 `storage_advisory()`：Windows 检测 `DRIVE_REMOTE`（UNC、映射网络盘、虚拟机共享文件夹），Linux 解析 `/proc/mounts` 中的 nfs/cifs/9p/virtiofs 等类型；报告 `multi_process_leases_guaranteed: false` 并只记录一次 `network_storage_warning` 事件，不阻断使用。
+- Windows 11 10.0.26200（NTFS、Python 3.12.10、SQLite 3.49.1、16 逻辑核）：`python tests/manual/acceptance_task_engine.py --workers 12 --tasks 1200 --legacy-tasks 20000` → 37 项全部通过。12 进程抢占 1,200 任务 10.2 秒，0 次锁等待、0 次抢占竞争，优先级顺序零违反；非持有者进程 9,600 次尝试 0 次成功、数据零改动；并发恢复每个任务恰好一次，检查点零丢失。
+- Linux（WSL2 Ubuntu 24.04.5、kernel 6.18、ext4、Python 3.12.3、SQLite 3.45.1）：同一命令 37 项全部通过；抢占 8.9 秒、0 次锁等待；20,000 行迁移 0.99 秒。
+- 共享文件夹检测实测：WSL 的 `/mnt/c`、`/mnt/d` 为 9p，`storage_advisory` 报告 `network_filesystem: true`；Windows 的 UNC 路径 `\\localhost\D$\...` 判为远程卷，本地盘为 `local`。把数据库放在 WSL 回环 9p 上的观察运行（4 进程 × 100 任务）功能项通过但存储项按设计判为失败，整体 FAILED；吞吐约为 ext4 的四分之一，重新打开慢约 87 倍。真实跨机器 SMB/NAS 未测试，不声明支持。
+- 分支全量测试（本机 Python 3.12.10）：537 passed, 4 skipped（main 基线 487 passed, 4 skipped）。
+- 本机另发现、不在本 PR 范围：Python UTF-8 模式下 `subprocess.run(text=True)` 解码 `cmd /c ver` 的 GBK 输出失败，shell 探测丢失版本号并在读取线程抛 `UnicodeDecodeError`。在独立分支 `fix/native-command-output-decoding` 修复。
+- V2-1735 结论：代码、CI、Windows 与 Linux 真机多进程、大批量升级迁移均已验收；多进程 lease 仅在本地卷上受支持，网络共享/虚拟机共享文件夹会被检测并告警，不支持并发 worker。
 - 下一步：V2-1736 Asset Library 基础元数据/版本/许可/锁定接口。

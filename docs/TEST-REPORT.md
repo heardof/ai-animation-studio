@@ -726,12 +726,18 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
 - CI has not run on this branch yet.
 
 
-## V2-1735 Unified Production Task Engine — PR #76 merged; CI passed, real-world concurrency acceptance remains
+## V2-1735 Unified Production Task Engine — PR #76; workstation acceptance passed on Windows 11 and Linux
 
 - Added `studio/task_engine.py` with canonical task records, explicit state transitions, priority ordering, bounded retries, worker leases (default 1,800 seconds / 30 minutes), heartbeats, JSON checkpoints, cancellation, expired-lease recovery, parent tasks and append-only event history.
 - Added legacy adapter for the original `tasks` table and routed `Studio.create_task/update_task` through the unified lifecycle while preserving the old table/API.
 - Added external specialized-job link/sync primitives; FrameOps `get_job` and Inbetween `_snapshot` lazily register and synchronize domain-job status with canonical tasks while preserving frame-level checkpoint stores.
-- Added CLI commands for create/list/show/claim/checkpoint/heartbeat/retry/cancel/recover.
-- Python test run `50756473643`: Windows Python 3.10/3.12 each 532 passed, 2 skipped; Ubuntu Python 3.10/3.12 each 531 passed, 3 skipped.
-- Package build run `50756473674`: Windows/Linux × Python 3.10/3.12 all four jobs passed.
-- Remaining PARTIAL acceptance: real multi-process contention, network filesystem lease/locking behavior and upgrade-time migration of large legacy task sets.
+- Added CLI commands for create/list/show/claim/claim-next/checkpoint/heartbeat/finish/ack-cancel/retry/cancel/resume-expired.
+- `tests/test_task_engine.py` (50 tests) covers legacy migration including batched commits and interrupted-migration resume, lifecycle transitions, priority claiming, listing pagination and lease-owner filtering, worker leases, checkpoint validation, retry budget, cancellation, expired-lease recovery, FrameOps/Inbetween status adapters, external-job ownership fencing, append-only audit, storage advisory and CLI.
+- Local full suite on the PR head (Windows 11, Python 3.12.10, UTF-8 mode): 537 passed, 4 skipped; main baseline on the same machine 487 passed, 4 skipped.
+- CI: the previous PR head `75fbc34` passed all eight checks (Python tests run `50811353786`, package run `50811353774`). The final merged head's runs are recorded in the PR #76 merge entry of HANDOVER.md.
+- Workstation acceptance: `python tests/manual/acceptance_task_engine.py --workers 12 --tasks 1200 --legacy-tasks 20000`, 37/37 checks on each platform.
+  - Windows 11 10.0.26200, NTFS, Python 3.12.10, SQLite 3.49.1, 16 logical CPUs: 12 processes claimed 1,200 tasks in 10.2 s (117.8 claims/s), 0 SQLite lock waits, 0 claim races, priority order never violated; 9,600 non-owner attempts rejected with no change; wall-clock 10-second leases: stale workers fenced, exactly one concurrent recovery per task, checkpoint retained; 20,000-row legacy migration 1.09 s, reopen 0.005 s.
+  - Linux WSL2 Ubuntu 24.04.5, kernel 6.18, ext4, Python 3.12.3, SQLite 3.45.1, 16 CPUs: claims in 8.9 s (135.6 claims/s), 0 lock waits, 0 claim races; 9,600 attempts rejected; migration 0.99 s, reopen 0.002 s.
+  - Shared-folder observation (database on WSL `/mnt/d`, 9p; 4 processes × 100 tasks): `storage_advisory` reported `network_filesystem: true`, the storage check and the run FAILED by design, and the functional checks passed on this loopback share at 32.6 claims/s with reopen 0.174 s. Physical NAS hardware was not tested; concurrent workers on shared volumes are unsupported.
+- Defects found by the workstation harness and fixed in this PR: silent 200-row truncation in `ProductionTaskEngine.list()` (only 200 of 240 claimed tasks were completed on the first run), one-transaction-per-row legacy migration (5,000 rows took 39.3 s before batching), and no detection of network/shared database volumes.
+- No installer, package manager, network service or AI video-generation capability was invoked by these tests.
