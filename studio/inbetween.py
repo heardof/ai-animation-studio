@@ -101,6 +101,26 @@ def _snapshot(studio, job_id: str) -> dict:
         "SELECT * FROM inbetween_job_frames WHERE job_id=? ORDER BY frame_no",
         (job_id,),
     )
+    from .task_engine import ProductionTaskEngine
+
+    status_map = {
+        "PAUSED": "RETRY_WAIT", "PARTIAL": "RETRY_WAIT",
+        "REVIEW_REQUIRED": "REVIEWING", "REVIEWED": "COMPLETED",
+        "APPROVED": "COMPLETED",
+    }
+    task_status = status_map.get(job["status"], job["status"])
+    engine = ProductionTaskEngine(studio)
+    engine.register_external(
+        job["project_id"], "INBETWEEN", job_id,
+        "In-between frames: " + job_id, status=task_status,
+        task_type="INBETWEEN",
+        metadata={"shot_id": job["shot_id"], "start_frame": job["start_frame"],
+                  "end_frame": job["end_frame"], "total_frames": job["total_frames"]},
+    )
+    engine.sync_external_status("INBETWEEN", job_id, task_status, metadata={
+        "domain_status": job["status"], "completed_frames": job["completed_frames"],
+        "last_error": job["last_error"],
+    })
     return {"job": job, "frames": frames}
 
 

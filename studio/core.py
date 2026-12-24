@@ -6,6 +6,7 @@ from .db import Database
 from .bootstrap import build_environment_report
 from .experts import register_defaults
 from .util import uid, now, log_event, sha256_file
+from .task_engine import ProductionTaskEngine
 
 class Studio:
     def __init__(self, root: str | Path):
@@ -93,19 +94,15 @@ class Studio:
             con.execute("INSERT INTO tasks(id,project_id,expert_id,title,role,objective,status,priority,input_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                 (tid,project_id,expert["id"],title,role,objective,"READY",priority,json.dumps(inputs or {},ensure_ascii=False),ts,ts))
         log_event(self.db,"DIRECTOR","director","task_created","task",tid,{"role":role,"title":title})
+        ProductionTaskEngine(self).sync_legacy_task(tid)
         return self.db.one("SELECT * FROM tasks WHERE id=?",(tid,))
 
     def update_task(self,task_id,status,deliverable=""):
-        allowed={"PENDING","READY","RUNNING","WAITING_APPROVAL","REVIEWING","REVISION_REQUIRED","COMPLETED","BLOCKED","FAILED","CANCELLED"}
-        if status not in allowed: raise ValueError("Invalid task status")
         task=self.db.one("SELECT * FROM tasks WHERE id=?",(task_id,))
         if not task: raise ValueError("Task not found")
-        project=self.db.one("SELECT status FROM projects WHERE id=?",(task["project_id"],))
-        if project["status"] in {"PAUSED","USER_OVERRIDE","CANCELLED"} and status in {"RUNNING","COMPLETED"}:
-            raise PermissionError("Project is paused/under user control; resume or release control first")
-        with self.db.connect() as con:
-            con.execute("UPDATE tasks SET status=?,deliverable=?,updated_at=? WHERE id=?",(status,deliverable,now(),task_id))
-        log_event(self.db,"EXPERT","system","task_status_changed","task",task_id,{"status":status,"deliverable":deliverable})
+        engine=ProductionTaskEngine(self)
+        engine.sync_legacy_task(task_id)
+        engine.transition(task_id,status,actor="system",deliverable=deliverable)
         return self.db.one("SELECT * FROM tasks WHERE id=?",(task_id,))
 
     def create_shot(self,project_id,title,sequence_no,description="",fps=24,frame_start=1,frame_end=1):

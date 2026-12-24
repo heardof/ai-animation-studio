@@ -691,3 +691,17 @@ After an approved installation succeeds, run `aianim verify-installation <ffmpeg
 ## Alternative production routes (V2-1734)
 
 When a required tool is missing, run `aianim alternative-routes <dependency_id>`; it probes the local tool inventory automatically. Use repeated `--available-tool <tool_id>` arguments only when an explicit inventory override is needed. The decision engine compares required capabilities against an explicit route catalog and reports limitations/quality impact. Default policy preserves capabilities; reduced or deferred routes require an explicit policy. The tool never installs or switches software automatically. Missing FFmpeg can only defer encoded delivery while retaining frame sequences/audio assets; never route to AI video generation.
+
+
+## Unified Production Task Engine (V2-1735)
+
+Use the canonical task lifecycle for new production work rather than creating another module-specific generic queue:
+
+- Create typed tasks with `production-task-create`; inspect with `production-task-list/show`. A listing returns one page of at most 200 tasks: page with `--offset` until a short page returns, or filter with `--lease-owner` before deciding that a worker has nothing left to do.
+- Workers must claim a task before running; use priority-based `production-task-claim-next` when scheduling a project queue. The default lease is 1,800 seconds (30 minutes). Only the active owner may heartbeat, checkpoint or finish; expired workers are fenced out.
+- Persist resumable progress with `production-task-checkpoint`; finish with `production-task-finish`; use cancellation requests and `production-task-ack-cancel` at safe worker boundaries.
+- Retries are bounded by each task's max-attempt budget. Expired worker leases recover from the last committed checkpoint; a pending cancellation recovers as CANCELLED.
+- The original `task-create/task-update` commands remain supported through a legacy adapter.
+- FrameOps `get_job` and Inbetween `_snapshot` automatically link/synchronize their domain job status to canonical task records. Keep their specialized frame checkpoints; do not create a second generic queue or delete legacy stores during the compatibility period.
+- Keep the Studio database on a local volume. Worker leases and atomic claims depend on SQLite file locks that network shares and virtual-machine shared folders do not provide reliably; such a volume is reported with `multi_process_leases_guaranteed: false` and a single `network_storage_warning` event.
+- After changing the engine, run `python tests/manual/acceptance_task_engine.py` on a real workstation and record its results; CI unit tests do not exercise real multi-process contention or upgrade migrations.

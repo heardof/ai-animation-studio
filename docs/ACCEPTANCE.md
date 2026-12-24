@@ -1070,3 +1070,20 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [x] Real bounded DNS/TCP probe (no payload): `api.github.com:443` and `pypi.org:443` REACHABLE; an unreachable `github.com:443` is reported as UNREACHABLE, not as reachable.
 - [x] Real GPU probe on this workstation: NVIDIA GeForce RTX 2050, 4 GiB VRAM, driver 621.24 via nvidia-smi; backends reported as cuda=true, vulkan=true, rocm=false, directml=false.
 - [ ] Real Krita, OpenToonz and Blender version/script/export probes: not installed on this workstation yet.
+
+## V2-1735 Unified Production Task Engine — accepted on Windows and Linux workstations; local volumes only
+
+- [x] A single task record supports task type, project, parent task, priority, lifecycle status, retry budget, worker lease, progress, checkpoint and audit history.
+- [x] Generic tasks must be claimed by a worker before RUNNING; only the lease owner may complete or transition a running task. A real non-owner process made 9,600 heartbeat/checkpoint/claim/finish/cancel/retry attempts against running tasks on Windows and on Linux: zero succeeded and nothing changed.
+- [x] Priority-based `claim_next` atomically selects one eligible task; default worker lease is 1,800 seconds (30 minutes), and heartbeats extend only a live lease. Twelve real worker processes claimed 1,200 tasks on each platform: every task claimed exactly once, zero claim races, zero lock waits over the busy timeout, and the serialized claim order never took a lower priority before a higher one.
+- [x] Expired leases recover from persisted checkpoints; pending cancellation wins over lease recovery; stale workers cannot renew or checkpoint after expiry. Verified on wall-clock 10-second leases with concurrent recoverers: exactly one recovery per task, checkpoint and attempt retained, stale workers fenced out.
+- [x] Retry is bounded by max_attempts; terminal states and invalid transitions are rejected.
+- [x] Task events are append-only; malformed checkpoint payloads and non-finite progress are rejected.
+- [x] Existing `tasks` rows and `Studio.create_task/update_task` remain compatible through an additive adapter; IDs and deliverables are preserved. A pre-upgrade database with 20,000 legacy rows opened in 1.09 s (Windows) / 0.99 s (Linux); the original table was unchanged, reopening never re-imports, and an interrupted migration resumes without duplicates.
+- [x] FrameOps `get_job` and Inbetween `_snapshot` lazily register/synchronize specialized job status with canonical tasks while retaining domain checkpoints (unit and CI coverage for create/run/retry/cancel paths and upgrade-time legacy-job mapping; the workstation harness exercises the generic engine).
+- [x] Listing is paged: `production-task-list` returns at most 200 tasks by default, so callers page with `--offset` or narrow with `--lease-owner`. Found by the workstation harness, which initially completed only 200 of 240 claimed tasks.
+- [x] Windows/Linux × Python 3.10/3.12 CI and package builds pass (runs recorded in TEST-REPORT.md for the merged head).
+- [x] Real multi-process lease/concurrency and upgrade-time migration pass on representative workstations: Windows 11 10.0.26200 (NTFS, Python 3.12.10, SQLite 3.49.1) and Linux (WSL2 Ubuntu 24.04.5, kernel 6.18, ext4, Python 3.12.3, SQLite 3.45.1); `tests/manual/acceptance_task_engine.py` reported 37/37 checks on each.
+- [x] Network filesystem locking semantics: such volumes are reported as unsupported for multi-process leases rather than accepted. `storage_advisory` flags Windows remote drives and Linux nfs/cifs/9p/virtiofs mounts, sets `multi_process_leases_guaranteed: false` and logs one `network_storage_warning`. Verified against a real UNC path on Windows and real 9p mounts (`/mnt/c`, `/mnt/d`) in WSL2; the harness refuses to certify a shared folder.
+
+**Boundary:** multi-process claiming and lease fences are supported only when the Studio database is on a local volume. Concurrent workers on network shares or virtual-machine shared folders are not supported and were not tested on physical NAS hardware.

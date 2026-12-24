@@ -909,3 +909,40 @@ aianim install-execution-plan install-item.json command.json # guarded execution
 
 
 **Alternative production routes:** `aianim alternative-routes opentoonz --quality-floor preserve` probes the local tool inventory automatically and proposes a user-approved route only when required capabilities are covered. Use repeated `--available-tool` arguments to override the detected inventory explicitly. Use `--quality-floor allow_reduced` or `allow_deferred` only when reduced capability or deferred delivery is explicitly acceptable. No tool is installed or switched automatically; AI video-generation fallback is prohibited.
+
+
+### Unified Production Task Engine (V2-1735 implementation candidate)
+
+The default worker lease is 1,800 seconds (30 minutes), and heartbeats can extend a live lease. The unified task API provides worker-owned execution leases, bounded retries, heartbeats, resumable JSON checkpoints, cancellation requests and append-only audit events. The existing `task-create/task-update` API remains available through a compatibility adapter.
+
+```bash
+# Create a typed production task
+aianim --root ./workspace production-task-create PROJECT_ID "Render shot 01" --task-type RENDER --max-attempts 3
+
+# List and inspect canonical tasks. A listing is one page of at most 200 tasks:
+# keep raising --offset while a full page comes back, or narrow with --lease-owner.
+aianim --root ./workspace production-task-list --project-id PROJECT_ID
+aianim --root ./workspace production-task-list --project-id PROJECT_ID --offset 200
+aianim --root ./workspace production-task-list --project-id PROJECT_ID --status RUNNING --lease-owner worker-01
+aianim --root ./workspace production-task-show TASK_ID
+
+# Claim, checkpoint and heartbeat from a worker
+aianim --root ./workspace production-task-claim-next PROJECT_ID worker-01 --lease-seconds 1800
+# Or claim a known task ID
+# aianim --root ./workspace production-task-claim TASK_ID worker-01 --lease-seconds 1800
+aianim --root ./workspace production-task-checkpoint TASK_ID worker-01 45 --data '{"frame":108}'
+aianim --root ./workspace production-task-heartbeat TASK_ID worker-01 --lease-seconds 1800
+aianim --root ./workspace production-task-finish TASK_ID worker-01 COMPLETED --deliverable renders/shot-01.mp4
+aianim --root ./workspace production-task-ack-cancel TASK_ID worker-01
+
+# Request cancellation, bounded retry, or recover an expired worker lease
+aianim --root ./workspace production-task-cancel TASK_ID
+aianim --root ./workspace production-task-retry TASK_ID
+aianim --root ./workspace production-task-resume-expired TASK_ID
+```
+
+FrameOps job reads and Inbetween job snapshots lazily register/synchronize their status with canonical task records. Their specialized frame-level checkpoints remain authoritative; do not create another generic queue.
+
+Multi-process claiming and lease fences rely on SQLite file locks, so they are guaranteed only when the Studio database is on a local volume. A database on a network share, mapped network drive or virtual-machine shared folder is detected, reported as `multi_process_leases_guaranteed: false` and logged once as a `network_storage_warning` event; it is not blocked.
+
+`python tests/manual/acceptance_task_engine.py` runs the real-workstation acceptance that CI cannot: concurrent priority claiming across worker processes, lease ownership against a non-owner process, wall-clock lease expiry and recovery, and the one-time upgrade migration of a large legacy `tasks` table.

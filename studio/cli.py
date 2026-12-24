@@ -10,6 +10,7 @@ from .approval_gates import evaluate_approval_record
 from .install_execution import build_install_execution_plan
 from .install_verification import verify_installed_tool
 from .alternative_routes import recommend_alternative_routes
+from .task_engine import ProductionTaskEngine
 from .tools import detect_tools
 from .preflight import preflight_project
 from .project_export import export_project_archive
@@ -128,6 +129,38 @@ def build_parser():
     s=sub.add_parser("project-status"); s.add_argument("project_id"); s.add_argument("status")
     t=sub.add_parser("task-create"); t.add_argument("project_id"); t.add_argument("title"); t.add_argument("role"); t.add_argument("objective"); t.add_argument("--priority",default="NORMAL")
     u=sub.add_parser("task-update"); u.add_argument("task_id"); u.add_argument("status"); u.add_argument("--deliverable",default="")
+    ptc=sub.add_parser("production-task-create",help="Create a task in the unified Production Task Engine")
+    ptc.add_argument("project_id"); ptc.add_argument("title"); ptc.add_argument("--task-type",default="GENERAL")
+    ptc.add_argument("--role",default=""); ptc.add_argument("--objective",default="")
+    ptc.add_argument("--priority",default="NORMAL"); ptc.add_argument("--max-attempts",type=int,default=3)
+    ptc.add_argument("--inputs",default="{}",help="JSON object")
+    ptl=sub.add_parser("production-task-list",help="List one page of unified production tasks")
+    ptl.add_argument("--project-id"); ptl.add_argument("--status"); ptl.add_argument("--task-type")
+    ptl.add_argument("--limit",type=int,default=200); ptl.add_argument("--offset",type=int,default=0,help="Skip this many tasks; keep paging while a full page returns")
+    ptl.add_argument("--lease-owner",help="Only tasks currently held by this worker")
+    pts=sub.add_parser("production-task-show",help="Show one task and its append-only event history")
+    pts.add_argument("task_id")
+    ptcl=sub.add_parser("production-task-claim",help="Claim a READY/QUEUED task with a worker lease")
+    ptcl.add_argument("task_id"); ptcl.add_argument("worker_id"); ptcl.add_argument("--lease-seconds",type=int,default=1800)
+    ptcn=sub.add_parser("production-task-claim-next",help="Atomically claim the next highest-priority task in a project")
+    ptcn.add_argument("project_id"); ptcn.add_argument("worker_id"); ptcn.add_argument("--lease-seconds",type=int,default=1800)
+    ptf=sub.add_parser("production-task-finish",help="Finish or advance a running task as its lease owner")
+    ptf.add_argument("task_id"); ptf.add_argument("worker_id")
+    ptf.add_argument("status",choices=["WAITING_APPROVAL","REVIEWING","REVISION_REQUIRED","COMPLETED","FAILED","BLOCKED"])
+    ptf.add_argument("--deliverable",default=None); ptf.add_argument("--error",default=None)
+    ptac=sub.add_parser("production-task-ack-cancel",help="Acknowledge a pending cancellation at a safe worker boundary")
+    ptac.add_argument("task_id"); ptac.add_argument("worker_id")
+    ptcp=sub.add_parser("production-task-checkpoint",help="Save progress/checkpoint for the lease owner")
+    ptcp.add_argument("task_id"); ptcp.add_argument("worker_id"); ptcp.add_argument("progress",type=float)
+    ptcp.add_argument("--data",default="{}",help="JSON object")
+    pth=sub.add_parser("production-task-heartbeat",help="Extend the current worker lease")
+    pth.add_argument("task_id"); pth.add_argument("worker_id"); pth.add_argument("--lease-seconds",type=int,default=1800)
+    ptr=sub.add_parser("production-task-retry",help="Retry a failed or blocked task within its attempt budget")
+    ptr.add_argument("task_id")
+    ptca=sub.add_parser("production-task-cancel",help="Request cancellation at a safe worker boundary")
+    ptca.add_argument("task_id")
+    ptrs=sub.add_parser("production-task-resume-expired",help="Recover a task after its worker lease expires")
+    ptrs.add_argument("task_id")
     sh=sub.add_parser("shot-create"); sh.add_argument("project_id"); sh.add_argument("title"); sh.add_argument("--sequence",type=int,default=1); sh.add_argument("--fps",type=int,default=24); sh.add_argument("--start",type=int,default=1); sh.add_argument("--end",type=int,default=1); sh.add_argument("--description",default="")
     a=sub.add_parser("asset-add"); a.add_argument("project_id"); a.add_argument("kind"); a.add_argument("path"); a.add_argument("--shot-id"); a.add_argument("--notes",default="")
     l=sub.add_parser("asset-lock"); l.add_argument("asset_id"); l.add_argument("--unlock",action="store_true")
@@ -494,6 +527,37 @@ def main(argv=None):
     elif cmd=="project-status": out=s.set_project_status(args.project_id,args.status)
     elif cmd=="task-create": out=s.create_task(args.project_id,args.title,args.role,args.objective,args.priority)
     elif cmd=="task-update": out=s.update_task(args.task_id,args.status,args.deliverable)
+    elif cmd=="production-task-create":
+        out=ProductionTaskEngine(s).create(
+            args.project_id,args.title,task_type=args.task_type,role=args.role,
+            objective=args.objective,priority=args.priority,inputs=json.loads(args.inputs),
+            max_attempts=args.max_attempts,
+        )
+    elif cmd=="production-task-list":
+        out=ProductionTaskEngine(s).list(args.project_id,args.status,args.task_type,args.limit,args.offset,args.lease_owner)
+    elif cmd=="production-task-show":
+        out=ProductionTaskEngine(s).get(args.task_id,include_events=True)
+    elif cmd=="production-task-claim":
+        out=ProductionTaskEngine(s).claim(args.task_id,args.worker_id,args.lease_seconds)
+    elif cmd=="production-task-claim-next":
+        out=ProductionTaskEngine(s).claim_next(args.project_id,args.worker_id,args.lease_seconds)
+    elif cmd=="production-task-finish":
+        out=ProductionTaskEngine(s).transition(
+            args.task_id,args.status,actor=args.worker_id,
+            deliverable=args.deliverable,error=args.error,
+        )
+    elif cmd=="production-task-ack-cancel":
+        out=ProductionTaskEngine(s).acknowledge_cancel(args.task_id,args.worker_id)
+    elif cmd=="production-task-checkpoint":
+        out=ProductionTaskEngine(s).checkpoint(args.task_id,args.worker_id,args.progress,json.loads(args.data))
+    elif cmd=="production-task-heartbeat":
+        out=ProductionTaskEngine(s).heartbeat(args.task_id,args.worker_id,args.lease_seconds)
+    elif cmd=="production-task-retry":
+        out=ProductionTaskEngine(s).retry(args.task_id)
+    elif cmd=="production-task-cancel":
+        out=ProductionTaskEngine(s).cancel(args.task_id)
+    elif cmd=="production-task-resume-expired":
+        out=ProductionTaskEngine(s).resume_expired(args.task_id)
     elif cmd=="shot-create": out=s.create_shot(args.project_id,args.title,args.sequence,args.description,args.fps,args.start,args.end)
     elif cmd=="asset-add": out=s.register_asset(args.project_id,args.kind,args.path,args.shot_id,args.notes)
     elif cmd=="asset-lock": out=s.lock_asset(args.asset_id,not args.unlock)
