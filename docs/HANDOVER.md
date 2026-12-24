@@ -1,3 +1,23 @@
+# 当前权威状态摘要（2026-12-24 第 29–31 章合并 main 与 CLI 补齐）
+
+> 本摘要优先于下方历史记录。以下内容均为实机执行与 GitHub Actions CI 核验结果。
+
+- **已合入 `main`（`47e2f8e..7ff36c1`）**：
+  - `studio/storyboard_animatic.py`（Ch 27.5 #8 多镜头分镜/动态分镜时间线与切镜计划）
+  - `studio/tool_skills.py`（Ch 29 `ToolCapabilityCatalog` / `ToolSkillManifest`，12 项默认工具起步上限 L2，L3/L4 证据门禁，严禁 AI 视频生成）
+  - `studio/creative_direction.py`（Ch 30 `DEEP_CREATIVE` 模式、3–5 差异方向、7 核心 Bible 与反仓促门禁）
+  - `studio/online_assets.py`（Ch 31 离线安全治理台账：`DISCOVERED -> LICENSE_CHECKED -> APPROVAL_GRANTED -> QUARANTINED_AND_SCANNED -> TEMP_IMPORT_VERIFIED`）
+  - `studio/rendering.py` + `tests/test_rendering.py`：当本机 FFmpeg 缺少 `libx264`（如 `D:\360\Krita\bin\ffmpeg.exe`）时自动按 `libopenh264` → `h264_mf` → `mpeg4` 回退，并仅在 `libx264`/`libvpx-vp9` 下传 `-crf`；已实机验证 `status: VERIFIED`、`codec: libopenh264`。
+  - `tests/manual/acceptance_v2_pipeline.py`：Windows 实机端到端验收通过（Ch 27/28/29/30/31 全部通过，5.0s MP4 `libopenh264` 输出校验完成）。
+- **CI 核验（`7ff36c1`）**：
+  - `Build installable packages`（`51582108054`）：`success`。
+  - `Python tests`（`51582108055`）：4/4 矩阵任务全部 `success`（`ubuntu-latest` 3.10/3.12 与 `windows-latest` 3.10/3.12）。
+- **本机 Skill 同步**：`user:ai-animation-studio` 已同步至 `main` @ `7ff36c1`。
+- **当前新分支（`feat/v2-ch29-31-cli-complete`）**：补齐第 29–31 章剩余 8 个 CLI 子命令（`tool-catalog-promote`、`creative-direction-add`、`creative-bible-update`、`creative-direction-select`、`online-asset-verify-license`、`online-asset-approve`、`online-asset-scan`、`online-asset-temp-import`）及端到端测试 `tests/test_cli_v2_ch29_31.py`。
+- **已知外部阻塞项**：`D:\360\OpenToonz` 未安装；PR #62（`feat/v1.0-ffmpeg-platform-acceptance`）存在冲突待 GitHub 网页端手动关闭；外部商业 TTS / 在线素材 API Provider 未配置。
+
+---
+
 # 当前权威状态摘要（2026-12-20 网络素材主动检索与安全导入）
 
 > 本摘要优先于下方历史记录。本轮只更新 V2.0.0 Skill/规划/验收文档；不代表在线 Provider 已集成或已经下载素材。

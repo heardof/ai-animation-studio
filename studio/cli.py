@@ -458,6 +458,29 @@ def build_parser():
     oa_add.add_argument("title"); oa_add.add_argument("asset_kind")
     oa_add.add_argument("--author",default=""); oa_add.add_argument("--license",default="")
     oa_add.add_argument("--commercial",action="store_true"); oa_add.add_argument("--paid",action="store_true")
+    tc_pro=sub.add_parser("tool-catalog-promote",help="Promote a ToolSkillManifest level with evidence gate (Ch 29)")
+    tc_pro.add_argument("manifest_id"); tc_pro.add_argument("target_level",choices=["L0","L1","L2","L3","L4"])
+    tc_pro.add_argument("--benchmark-ref",default=""); tc_pro.add_argument("--evidence-json",default="{}")
+    tc_pro.add_argument("--actor",default="user")
+    cd_add=sub.add_parser("creative-direction-add",help="Add a materially distinct creative direction (Ch 30)")
+    cd_add.add_argument("brief_id"); cd_add.add_argument("label"); cd_add.add_argument("narrative_angle")
+    cd_add.add_argument("visual_motif"); cd_add.add_argument("tone_mood"); cd_add.add_argument("production_route")
+    cd_add.add_argument("--risks-notes",default="")
+    cd_bib=sub.add_parser("creative-bible-update",help="Update one of the 7 core creative Bibles (Ch 30)")
+    cd_bib.add_argument("brief_id"); cd_bib.add_argument("bible_name",choices=["story","world","character","scene","visual","cinematic","sound"])
+    cd_bib.add_argument("content_json")
+    cd_sel=sub.add_parser("creative-direction-select",help="Explicitly select a creative direction (Ch 30)")
+    cd_sel.add_argument("brief_id"); cd_sel.add_argument("direction_id"); cd_sel.add_argument("--actor",default="user")
+    oa_lic=sub.add_parser("online-asset-verify-license",help="Verify license and author metadata for an online asset candidate (Ch 31)")
+    oa_lic.add_argument("candidate_id"); oa_lic.add_argument("--require-commercial",action="store_true")
+    oa_app=sub.add_parser("online-asset-approve",help="Record explicit user download/purchase approval (Ch 31)")
+    oa_app.add_argument("candidate_id"); oa_app.add_argument("--approved-by",required=True)
+    oa_scn=sub.add_parser("online-asset-scan",help="Record quarantine and security scan result (Ch 31)")
+    oa_scn.add_argument("candidate_id"); oa_scn.add_argument("--clean",action="store_true")
+    oa_scn.add_argument("--sha256",required=True); oa_scn.add_argument("--scanner",required=True)
+    oa_imp=sub.add_parser("online-asset-temp-import",help="Record temp-project import and reopen verification (Ch 31)")
+    oa_imp.add_argument("candidate_id"); oa_imp.add_argument("--reopen-ok",action="store_true")
+    oa_imp.add_argument("--report-json",default="{}")
     return p
 
 def main(argv=None):
@@ -804,6 +827,22 @@ def main(argv=None):
         out=DeepCreativeDirection(s).evaluate_anti_rush_gate(args.brief_id)
     elif cmd=="online-asset-register":
         out=OnlineAssetIntelligence(s).register_candidate(args.project_id,args.provider,args.source_url,args.title,args.asset_kind,author=args.author,license_name=args.license,commercial_use_allowed=args.commercial,paid_or_quota=args.paid)
+    elif cmd=="tool-catalog-promote":
+        out=ToolCapabilityCatalog(s).promote_level(args.manifest_id,args.target_level,benchmark_project_ref=args.benchmark_ref,evidence=json.loads(args.evidence_json),actor=args.actor)
+    elif cmd=="creative-direction-add":
+        out=DeepCreativeDirection(s).add_direction(args.brief_id,args.label,args.narrative_angle,args.visual_motif,args.tone_mood,args.production_route,risks_notes=args.risks_notes)
+    elif cmd=="creative-bible-update":
+        out=DeepCreativeDirection(s).update_bible(args.brief_id,args.bible_name,json.loads(args.content_json))
+    elif cmd=="creative-direction-select":
+        out=DeepCreativeDirection(s).select_direction(args.brief_id,args.direction_id,actor=args.actor)
+    elif cmd=="online-asset-verify-license":
+        out=OnlineAssetIntelligence(s).verify_license(args.candidate_id,require_commercial=args.require_commercial)
+    elif cmd=="online-asset-approve":
+        out=OnlineAssetIntelligence(s).approve_download(args.candidate_id,args.approved_by)
+    elif cmd=="online-asset-scan":
+        out=OnlineAssetIntelligence(s).record_quarantine_scan(args.candidate_id,clean=args.clean,sha256=args.sha256,scanner=args.scanner)
+    elif cmd=="online-asset-temp-import":
+        out=OnlineAssetIntelligence(s).record_temp_import_verification(args.candidate_id,reopen_ok=args.reopen_ok,report=json.loads(args.report_json))
     else: raise SystemExit("Unknown command")
     dump(out)
     if cmd == "frame-image-validate" and not out.get("passed", False):
