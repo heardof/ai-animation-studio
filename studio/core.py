@@ -48,6 +48,7 @@ class Studio:
                 "visual_style_system":"IMPLEMENTED_THREE_AXIS_STYLE_TECHNIQUE_RENDER_RECIPE",
                 "review_model":"IMPLEMENTED_FOUR_PERSPECTIVES_FIVE_DIMENSION_SCRIPT_RUBRIC",
                 "voice_production":"IMPLEMENTED_FOUR_MODULES_DESIGN_IMPORT_EDIT_SYNC_OFFLINE_FIRST",
+                "scene_composition_intelligence":"IMPLEMENTED_CONTEXT_POPULATION_LAYOUT_OVERRIDE_AND_ANTI_SIMPLIFICATION_AUDIT",
                 "opentoonz_discovery":"IMPLEMENTED_NON_DESTRUCTIVE_PROBE",
                 "opentoonz_scene_inspection":"IMPLEMENTED_READ_ONLY_GENERIC_TNZ_XML",
                 "opentoonz_exposure_mapping":"IMPLEMENTED_PLAN_ONLY_NO_SCENE_WRITE","opentoonz_raster_import_package":"IMPLEMENTED_PLUS_EXTRAS_STAGING_WITH_VERIFIED_ARCHIVE_LIFECYCLE","opentoonz_tnz_scene_write":"NOT_IMPLEMENTED_MANUAL_OPEN_TOONZ_SAVE_REQUIRED",

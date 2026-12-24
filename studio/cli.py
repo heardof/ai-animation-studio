@@ -43,6 +43,7 @@ from .continuity_profiles import (
     diff_continuity_profile_revisions, restore_continuity_profile_revision,
 )
 from .asset_library import UnifiedAssetLibrary
+from .scene_composition import SceneCompositionSystem
 from .quality_pipeline import QualityPipeline
 from .visual_style import VisualStyleSystem
 from .review_model import evaluate_script_scores, list_review_perspectives
@@ -414,6 +415,25 @@ def build_parser():
     vc_sync.add_argument("clip_id"); vc_sync.add_argument("start_frame",type=int); vc_sync.add_argument("end_frame",type=int)
     vc_ls=sub.add_parser("voice-clip-list",help="List voice clips for a project")
     vc_ls.add_argument("project_id"); vc_ls.add_argument("--shot-id")
+    scx_add=sub.add_parser("scene-context-create",help="Create a SceneContextSpec (V2-1742)")
+    scx_add.add_argument("project_id"); scx_add.add_argument("scene_code"); scx_add.add_argument("location_type")
+    scx_add.add_argument("--purpose",default=""); scx_add.add_argument("--time-of-day",default="day")
+    scx_add.add_argument("--event-summary",default=""); scx_add.add_argument("--capacity",type=int,default=20)
+    scx_add.add_argument("--solitude-required",action="store_true")
+    ppl_add=sub.add_parser("population-plan-create",help="Create a PopulationPlan for a scene/shot (V2-1745)")
+    ppl_add.add_argument("scene_context_id"); ppl_add.add_argument("--shot-id",default="")
+    ppl_add.add_argument("--shot-framing",default="WIDE"); ppl_add.add_argument("--medium",default="2D")
+    ppl_add.add_argument("--roster-json",default="[]")
+    env_add=sub.add_parser("environment-layout-create",help="Create an EnvironmentLayout (V2-1754)")
+    env_add.add_argument("scene_context_id"); env_add.add_argument("--template",default="")
+    env_add.add_argument("--anchors-json",default="{}")
+    cov_add=sub.add_parser("composition-override-record",help="Record an approved solitude/low-density override (V2-1753)")
+    cov_add.add_argument("scene_context_id"); cov_add.add_argument("override_type"); cov_add.add_argument("reason")
+    cov_add.add_argument("--approved-by",required=True); cov_add.add_argument("--shot-id",default="")
+    sca=sub.add_parser("composition-audit",help="Audit actual shot population and layout coverage (V2-1768..1773)")
+    sca.add_argument("scene_context_id"); sca.add_argument("population_plan_id"); sca.add_argument("environment_layout_id")
+    sca.add_argument("--actual-roster-json",default="[]"); sca.add_argument("--shot-id",default="")
+    sca.add_argument("--reference-layout-id",default=None); sca.add_argument("--push-quality-pipeline",action="store_true")
     return p
 
 def main(argv=None):
@@ -734,6 +754,16 @@ def main(argv=None):
         out=VoiceProductionSystem(s).set_sync(args.clip_id,args.start_frame,args.end_frame)
     elif cmd=="voice-clip-list":
         out=VoiceProductionSystem(s).list_clips(args.project_id,args.shot_id)
+    elif cmd=="scene-context-create":
+        out=SceneCompositionSystem(s).create_context(args.project_id,args.scene_code,args.location_type,purpose=args.purpose,time_of_day=args.time_of_day,event_summary=args.event_summary,capacity=args.capacity,solitude_required=args.solitude_required)
+    elif cmd=="population-plan-create":
+        out=SceneCompositionSystem(s).create_population_plan(args.scene_context_id,shot_id=args.shot_id,shot_framing=args.shot_framing,production_medium=args.medium,roster=json.loads(args.roster_json))
+    elif cmd=="environment-layout-create":
+        out=SceneCompositionSystem(s).create_environment_layout(args.scene_context_id,template_name=(args.template or None),spatial_anchors=json.loads(args.anchors_json))
+    elif cmd=="composition-override-record":
+        out=SceneCompositionSystem(s).record_override(args.scene_context_id,args.override_type,args.reason,args.approved_by,shot_id=args.shot_id)
+    elif cmd=="composition-audit":
+        out=SceneCompositionSystem(s).audit_composition(args.scene_context_id,args.population_plan_id,args.environment_layout_id,json.loads(args.actual_roster_json),shot_id=args.shot_id,reference_layout_id=args.reference_layout_id,push_to_quality_pipeline=args.push_quality_pipeline)
     else: raise SystemExit("Unknown command")
     dump(out)
     if cmd == "frame-image-validate" and not out.get("passed", False):

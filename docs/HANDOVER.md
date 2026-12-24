@@ -1679,3 +1679,11 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
   - 唯一 OPEN PR #62（eat/v1.0-ffmpeg-platform-acceptance）当前为 CONFLICTING / DIRTY，落后 main 92 个提交；其中 macOS 验收不在支持范围且任务已取消，核心代码改进（-frames:v 与 	ests/test_rendering_integration.py）此前已合入 main，建议直接关闭而非强制合并。
   - 其余历史分支（2/*、eat/*、eature/*、ix/*、docs/*）均落后 main 66–239 个提交，无可快进合并分支。
 - [ ] 待办：在 GitHub 网页端手动关闭 PR #62（若已合入可一并确认关闭旧 PR/分支）；如后续需要 OpenToonz 真实 .tnz/GUI 验收，请安装至 D:\360\OpenToonz 后再执行测试；建议及时轮换本次对话中提供过的 GitHub Token。
+
+### 第二十八章 Scene Composition Intelligence 核心切片落地（2026-12-24，分支 eat/v2-scene-composition-intelligence）
+
+- [x] 新增 studio/scene_composition.py：实现 SceneContextSpec、PopulationPlan、EnvironmentLayout、CompositionOverride、SceneCompositionReport 数据契约与 SQLite 持久化。
+- [x] 实现场景语义分析（EMPTY/QUIET/SPARSE/NORMAL/BUSY/CROWDED 密度等级与景别可见人数区间）、独处/深夜负向保护、传统 2D/2.5D/3D 群体策略（严禁 AI 视频生成）、角色克隆检测（含主角复制检测）、室内外环境模板（office/lobby/corridor/street/solo_office）、左右延展与跨机位锚点冲突检查，并接入 QualityPipeline.create_finding。
+- [x] 新增 CLI 命令：scene-context-create、population-plan-create、environment-layout-create、composition-override-record、composition-audit，并在 Studio.initialize() 能力报告中登记 scene_composition_intelligence。
+- [x] 新增 	ests/test_scene_composition.py（7 项测试，覆盖早高峰防简单化、独处负向测试、Override 例外、克隆检测、缺失层级/左右延展、锚点冲突与非法输入拒绝）；本机 py_compile 与无 pytest 冒烟断言通过，已推送分支触发 GitHub Actions 全矩阵 CI。
+- [ ] V2-1776 至 V2-1781 多场景真实样片与美术人工验收仍待完成。
