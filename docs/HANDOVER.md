@@ -1671,3 +1671,11 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - [x] 落地 V2 核心模块：`studio/asset_library.py`（V2-1736）、`studio/quality_pipeline.py`（V2-1737）、`studio/visual_style.py`（V2-1738）、`studio/review_model.py`（V2-1739）、`studio/voice_production.py`（V2-1740），均接入 CLI 并保留旧表兼容。
 - [x] 完成 `V2-1741` 真实 **10.0s 混合动画样片端到端验收**：真实 Krita 5.3.5（Shot 1，120 帧）+ 真实 Blender 5.3.1（Shot 2，120 帧，第 1 帧与第 60 帧哈希不同）+ 10.0s 离线 WAV 登记 + 真实 FFmpeg 9.1 / ffprobe 9.1 输出 `640×360` 24fps H.264/AAC MP4（`duration=10.0s`、`nb_frames=240`、321,144 字节、SHA-256 `20e45b8b56f8a2a0085a7aff58e4154b0249da6636bde419fbb6fe951ebf41f9`）+ `project-preflight` + 导出 379 文件 + 备份 381 文件与空目录恢复 379/379 SHA-256 一致。
 - [ ] 仍待用户环境完成：OpenToonz 安装与真实 `.tnz`/GUI 验收、真实人声/商业 TTS 与在线素材 Provider 接入、真实美术项目阈值校准；GitHub 网页端可手动关闭已合入的 PR #62/#76/#77。
+
+### 合并与分支核查更新（2026-12-24）
+
+- [x] 已将 eat/v2-krita-blender-video-policy（commit 8efe6a）快进合并并推送至 main（1332e19..b8efe6a）。合并前两项 GitHub Actions CI 均已通过：Python tests（run 51574128266）与 Build installable packages（run 51574128448）。
+- [x] 全分支与 PR 核查完成：
+  - 唯一 OPEN PR #62（eat/v1.0-ffmpeg-platform-acceptance）当前为 CONFLICTING / DIRTY，落后 main 92 个提交；其中 macOS 验收不在支持范围且任务已取消，核心代码改进（-frames:v 与 	ests/test_rendering_integration.py）此前已合入 main，建议直接关闭而非强制合并。
+  - 其余历史分支（2/*、eat/*、eature/*、ix/*、docs/*）均落后 main 66–239 个提交，无可快进合并分支。
+- [ ] 待办：在 GitHub 网页端手动关闭 PR #62（若已合入可一并确认关闭旧 PR/分支）；如后续需要 OpenToonz 真实 .tnz/GUI 验收，请安装至 D:\360\OpenToonz 后再执行测试；建议及时轮换本次对话中提供过的 GitHub Token。
