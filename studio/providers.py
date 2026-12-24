@@ -453,8 +453,14 @@ class OpenAICompatibleImageProvider:
 
 
 def build_provider(config: dict) -> LLMProvider:
+    from .video_policy import PolicyViolationError, assert_ai_video_prohibited
     llm = config.get("llm", {})
     provider = llm.get("provider", "none")
+    try:
+        assert_ai_video_prohibited(provider, "llm.provider")
+        assert_ai_video_prohibited(llm.get("model"), "llm.model")
+    except PolicyViolationError as exc:
+        raise ProviderError(str(exc)) from exc
     if provider in ("openai-compatible", "openai_compatible"):
         if not llm.get("base_url") or not llm.get("model"):
             raise ProviderError("llm.base_url and llm.model must be configured")
@@ -471,8 +477,14 @@ def build_provider(config: dict) -> LLMProvider:
 
 
 def build_image_provider(config: dict) -> ImageGenerationProvider:
+    from .video_policy import PolicyViolationError, assert_ai_video_prohibited
     image_config = config.get("image_generation", {})
     provider = image_config.get("provider", "none")
+    try:
+        assert_ai_video_prohibited(provider, "image_generation.provider")
+        assert_ai_video_prohibited(image_config.get("model"), "image_generation.model")
+    except PolicyViolationError as exc:
+        raise ProviderError(str(exc)) from exc
     if provider in ("openai-compatible", "openai_compatible", "openai-compatible-image-edit"):
         if not image_config.get("base_url") or not image_config.get("model"):
             raise ProviderError(
@@ -488,4 +500,12 @@ def build_image_provider(config: dict) -> ImageGenerationProvider:
     raise ProviderError(
         "No supported image provider configured. Set image_generation.provider to "
         "'openai-compatible'."
+    )
+
+
+def build_video_provider(_config: dict | None = None):
+    """Explicitly reject AI video-generation provider requests."""
+    raise ProviderError(
+        "AI video generation is prohibited by project policy. "
+        "No video-generation provider is supported or enabled."
     )

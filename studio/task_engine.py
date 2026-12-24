@@ -293,6 +293,8 @@ class ProductionTaskEngine:
             raise TaskEngineError("title is required")
         if not isinstance(task_type, str) or not task_type.strip():
             raise TaskEngineError("task_type is required")
+        from .video_policy import assert_ai_video_prohibited
+        assert_ai_video_prohibited(task_type, "task_type")
         if isinstance(max_attempts, bool) or not isinstance(max_attempts, int) or not 1 <= max_attempts <= 20:
             raise TaskEngineError("max_attempts must be between 1 and 20")
         if parent_task_id and not self.studio.db.one(

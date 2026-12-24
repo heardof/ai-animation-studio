@@ -20,6 +20,7 @@ from .providers import build_provider, build_image_provider, ProviderError
 from .director import DirectorRunner
 from .inbetween import (create_inbetween_job, run_inbetween_job, retry_inbetween_job, cancel_inbetween_job, get_inbetween_job, approve_inbetween_frame, reject_inbetween_frame)
 from .inbetween_bridge import create_inbetween_frame_batch
+from .blender import probe_blender, inspect_blend, render_blend_frames
 from .krita import create_ora_template, export_document, probe_krita
 from .opentoonz import probe_opentoonz
 from .opentoonz_scene import inspect_scene, create_mapping_plan
@@ -121,6 +122,13 @@ def build_parser():
     kt.add_argument("project_id"); kt.add_argument("--name",default="starter-canvas"); kt.add_argument("--width",type=int,default=1920); kt.add_argument("--height",type=int,default=1080)
     ke=sub.add_parser("krita-export",help="Export a safe project copy of a .kra/.ora document to PNG")
     ke.add_argument("project_id"); ke.add_argument("source"); ke.add_argument("--executable",default=None); ke.add_argument("--timeout",type=int,default=120); ke.add_argument("--overwrite",action="store_true")
+    bc=sub.add_parser("blender-check",help="Detect Blender and perform a non-destructive version probe")
+    bc.add_argument("--executable",default=None)
+    bi_bl=sub.add_parser("blender-inspect",help="Read-only headless inspection of a Blender .blend scene")
+    bi_bl.add_argument("blend_file"); bi_bl.add_argument("--executable",default=None); bi_bl.add_argument("--timeout",type=int,default=60)
+    br_bl=sub.add_parser("blender-render",help="Safely copy a .blend file and render PNG frames headlessly into project exports")
+    br_bl.add_argument("project_id"); br_bl.add_argument("blend_file"); br_bl.add_argument("--frame-start",type=int,default=None); br_bl.add_argument("--frame-end",type=int,default=None)
+    br_bl.add_argument("--executable",default=None); br_bl.add_argument("--timeout",type=int,default=600); br_bl.add_argument("--overwrite",action="store_true")
     dr=sub.add_parser("director-run",help="Run sequential AI expert handoff pipeline")
     dr.add_argument("project_id"); dr.add_argument("--goal",required=True); dr.add_argument("--max-tokens",type=int,default=1800)
     sub.add_parser("experts",help="List registered experts")
@@ -517,6 +525,13 @@ def main(argv=None):
         if not project: raise SystemExit("Project not found")
         folder=s.root/s.config["projects_dir"]/args.project_id
         out=export_document(args.source,folder,args.executable,args.timeout,args.overwrite)
+    elif cmd=="blender-check": out=probe_blender(args.executable)
+    elif cmd=="blender-inspect": out=inspect_blend(args.blend_file,args.executable,args.timeout)
+    elif cmd=="blender-render":
+        project=s.db.one("SELECT id FROM projects WHERE id=?",(args.project_id,))
+        if not project: raise SystemExit("Project not found")
+        folder=s.root/s.config["projects_dir"]/args.project_id
+        out=render_blend_frames(args.blend_file,folder,args.frame_start,args.frame_end,args.executable,args.timeout,args.overwrite)
     elif cmd=="provider-check":
         try: out=build_provider(s.config).health_check()
         except ProviderError as exc: out={"status":"NOT_CONFIGURED","reason":str(exc)}

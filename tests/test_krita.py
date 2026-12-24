@@ -9,10 +9,50 @@ from studio.krita import (KritaError, create_ora_template, export_document,
 def test_ora_template_has_three_layers_and_valid_png(tmp_path):
     result = create_ora_template(tmp_path / "starter.ora", 320, 240)
     assert result["status"] == "CREATED"
+    assert result["layers"] == ["Sketch", "Ink", "Color"]
     with zipfile.ZipFile(result["path"]) as z:
         assert z.read("mimetype") == b"image/openraster"
-        assert b'name="Sketch"' in z.read("stack.xml")
+        stack = z.read("stack.xml").decode("utf-8")
+        # OpenRaster renders top-to-bottom: Sketch and Ink must precede Color.
+        assert stack.index('name="Sketch"') < stack.index('name="Ink"') < stack.index('name="Color"')
         assert z.read("mergedimage.png").startswith(b"\x89PNG\r\n\x1a\n")
+
+
+def test_real_krita_ora_layer_compositing(tmp_path):
+    exe = find_krita()
+    if not exe:
+        pytest.skip("Krita executable not installed")
+    Image = pytest.importorskip("PIL.Image")
+    ImageDraw = pytest.importorskip("PIL.ImageDraw")
+    base_ora = tmp_path / "base.ora"
+    painted_ora = tmp_path / "painted.ora"
+    create_ora_template(base_ora, 160, 120)
+
+    color_png = tmp_path / "color.png"
+    ink_png = tmp_path / "ink.png"
+    Image.new("RGBA", (160, 120), (40, 90, 180, 255)).save(color_png)
+    ink = Image.new("RGBA", (160, 120), (0, 0, 0, 0))
+    ImageDraw.Draw(ink).rectangle([40, 30, 120, 90], outline=(255, 220, 60, 255), width=4)
+    ink.save(ink_png)
+
+    with zipfile.ZipFile(base_ora, "r") as zin, zipfile.ZipFile(painted_ora, "w") as zout:
+        for info in zin.infolist():
+            if info.filename == "data/layer000.png":
+                zout.writestr(info, color_png.read_bytes())
+            elif info.filename == "data/layer001.png":
+                zout.writestr(info, ink_png.read_bytes())
+            else:
+                zout.writestr(info, zin.read(info.filename))
+
+    result = export_document(painted_ora, tmp_path / "project", executable=exe, timeout=60)
+    assert result["status"] == "EXPORTED"
+    assert result["source_preserved"] is True
+    with Image.open(result["output"]) as rendered:
+        assert rendered.size == (160, 120)
+        bg = rendered.convert("RGB").getpixel((10, 10))
+        stroke = rendered.convert("RGB").getpixel((42, 32))
+        assert bg[2] > bg[0]
+        assert stroke[0] > 200 and stroke[1] > 180 and stroke[2] < 120
 
 
 def test_ora_template_refuses_overwrite(tmp_path):

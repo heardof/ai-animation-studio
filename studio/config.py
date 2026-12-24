@@ -1,6 +1,7 @@
 from __future__ import annotations
 import json
 from pathlib import Path
+from .video_policy import validate_studio_policy
 
 DEFAULT_CONFIG = {
     "studio_name": "AI Animation Studio",
@@ -8,6 +9,7 @@ DEFAULT_CONFIG = {
     "projects_dir": "projects",
     "logs_dir": "logs",
     "tool_detection_timeout_seconds": 5,
+    "policy": {"ai_video_generation": "PROHIBITED"},
     "llm": {"provider": "none", "base_url": "", "model": "", "api_key_env": "OPENAI_API_KEY", "timeout_seconds": 90, "max_retries": 0, "retry_backoff_seconds": 0.5},
     "image_generation": {"provider": "none", "base_url": "", "model": "", "api_key_env": "OPENAI_API_KEY", "timeout_seconds": 180, "image_field_name": "image[]", "allowed_download_hosts": [], "max_shot_references": 4},
     "default_canvas": {"width": 1920, "height": 1080, "fps": 24},
@@ -28,4 +30,5 @@ def load_config(root: Path) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     merged = dict(DEFAULT_CONFIG)
     merged.update(data)
+    validate_studio_policy(merged)
     return merged

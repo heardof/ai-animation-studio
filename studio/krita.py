@@ -80,7 +80,9 @@ def create_ora_template(destination: str | Path, width: int = 1920, height: int 
     transparent = _png_rgba(width, height)
     root = ET.Element("image", {"version": "0.0.1", "w": str(width), "h": str(height), "name": "AI Animation Studio Canvas"})
     stack = ET.SubElement(root, "stack")
-    for name, src in (("Color", "data/layer000.png"), ("Ink", "data/layer001.png"), ("Sketch", "data/layer002.png")):
+    # OpenRaster stacks are ordered top-to-bottom, so Sketch and Ink must sit
+    # above Color or an opaque Color layer completely hides the line art.
+    for name, src in (("Sketch", "data/layer002.png"), ("Ink", "data/layer001.png"), ("Color", "data/layer000.png")):
         ET.SubElement(stack, "layer", {"name": name, "src": src, "opacity": "1.0", "visibility": "visible", "composite-op": "svg:src-over", "x": "0", "y": "0"})
     xml = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     with zipfile.ZipFile(target, "w") as archive:
@@ -89,7 +91,7 @@ def create_ora_template(destination: str | Path, width: int = 1920, height: int 
         for name in ("data/layer000.png", "data/layer001.png", "data/layer002.png", "mergedimage.png"):
             archive.writestr(name, transparent, compress_type=zipfile.ZIP_DEFLATED)
     return {"status": "CREATED", "path": str(target), "width": width, "height": height,
-            "layers": ["Color", "Ink", "Sketch"], "format": "OpenRaster (.ora)",
+            "layers": ["Sketch", "Ink", "Color"], "format": "OpenRaster (.ora)",
             "sha256": sha256_file(target), "krita_import_verified": False}
 
 
