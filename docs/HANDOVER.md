@@ -1697,3 +1697,11 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - [x] 已接入 studio/cli.py（storyboard-create、storyboard-panel-add、nimatic-cut-plan、	ool-catalog-seed、	ool-catalog-list、creative-brief-create、creative-gate-check、online-asset-register）与 studio/core.py 能力报告。
 - [x] 本机 py_compile（10 文件）与真实 Studio 集成冒烟测试通过；已推送触发 GitHub Actions 全矩阵 CI。
 - [ ] 仍待完成：真实外部软件（OpenToonz/Three.js/商业 TTS/在线素材 Provider）接入及长片/多场景人工美术验收。
+
+### V2.0 真机端到端验收通过（2026-12-24，	ests/manual/acceptance_v2_pipeline.py）
+
+- [x] Ch 30 Deep Creative Direction：3 差异化方向 + 七大 Bible + 反仓促门禁通过。
+- [x] Ch 28 Scene Composition Intelligence：早高峰大堂缩减为 2 人被阻断并写入 QualityPipeline（1 条 finding），13 人差异化阵容通过，深夜独处 solo_office 负向对照通过。
+- [x] Ch 27.5 #8 Storyboard/Animatic + 真实 D:\360\Krita\bin\ffmpeg.exe（自动探测 libopenh264 编码器）：渲染 5.0 秒多镜头动态分镜 nimatic_5s.mp4（3,535 bytes，SHA-256 3c50866603ad529a0a33f244f3f3eee9897a98b67c4e600b1d11a619bfa38b38）。
+- [x] Ch 29 ToolCapabilityCatalog：12 款工具基线幂等播种，并使用上述真实渲染 SHA-256 证据将 fmpeg 晋升至 L3。
+- [x] Ch 31 Online Asset Intelligence：完整治理流转至 TEMP_IMPORT_VERIFIED。
