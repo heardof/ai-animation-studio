@@ -78,3 +78,35 @@ def test_render_shot_validates_audio_and_crf(tmp_path, monkeypatch):
     assert report["audio_codec"] == "aac"
     assert report["audio_sha256"]
     assert "-crf" in captured["cmd"] and "-shortest" in captured["cmd"]
+
+
+def test_render_shot_falls_back_when_libx264_missing(tmp_path, monkeypatch):
+    studio = Studio(tmp_path)
+    project = studio.create_project("Fallback render")
+    shot = studio.create_shot(project["id"], "Shot", 1, fps=12, frame_start=1, frame_end=1)
+    root = tmp_path / studio.config["projects_dir"] / project["id"]
+    frames = root / "frames"
+    frames.mkdir(parents=True)
+    frame_path = frames / "0001.png"
+    frame_path.write_bytes(b"frame1")
+    studio.add_frame(shot["id"], 1, str(frame_path), 64, 64)
+
+    commands = []
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        class Result:
+            returncode = 0
+            stderr = b""
+            stdout = b" V..... libopenh264 OpenH264 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10\n"
+        if "-encoders" not in command:
+            Path(command[-1]).write_bytes(b"openh264-rendered")
+            Result.stdout = b"{}"
+        return Result()
+    import studio.rendering as module
+    monkeypatch.setattr(module.subprocess, "run", fake_run)
+    monkeypatch.setattr(module.shutil, "which", lambda name: "ffmpeg.exe" if name == "ffmpeg" else None)
+    report = render_shot(studio, shot["id"], tmp_path / "fallback.mp4", crf=23)
+    assert report["codec"] == "libopenh264"
+    render_cmd = [c for c in commands if "-encoders" not in c][0]
+    assert "libopenh264" in render_cmd
+    assert "-crf" not in render_cmd

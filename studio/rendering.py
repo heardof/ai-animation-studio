@@ -54,6 +54,17 @@ def render_shot(studio,shot_id:str,output_path:str|Path,ffmpeg_path:str|None=Non
     fd,list_name=tempfile.mkstemp(prefix='aianim-frames-',suffix='.txt',dir=output.parent); os.close(fd); listing=Path(list_name)
     temp=output.with_name(output.stem+'.partial'+suffix)
     codec,pixfmt=_ALLOWED[suffix]
+    if codec=='libx264':
+        try:
+            enc_probe=run_text([str(executable),'-hide_banner','-encoders'],10,check=False)
+            enc_text=enc_probe.stdout or ''
+            if enc_probe.returncode==0 and 'libx264' not in enc_text:
+                for alt in ('libopenh264','h264_mf','mpeg4'):
+                    if alt in enc_text:
+                        codec=alt
+                        break
+        except (OSError, subprocess.SubprocessError):
+            pass
     audio_codec=_AUDIO_CODECS[suffix] if resolved_audio else None
     try:
         # concat demuxer escaping: quote the path and escape embedded apostrophes.
@@ -68,7 +79,7 @@ def render_shot(studio,shot_id:str,output_path:str|Path,ffmpeg_path:str|None=Non
         if resolved_audio:
             cmd.extend(['-i',str(resolved_audio)])
         cmd.extend(['-r',str(int(shot['fps'])),'-frames:v',str(len(frames)),'-c:v',codec,'-pix_fmt',pixfmt])
-        if crf is not None:
+        if crf is not None and codec in ('libx264','libvpx-vp9'):
             cmd.extend(['-crf',str(crf)])
         if resolved_audio:
             cmd.extend(['-c:a',audio_codec,'-shortest'])
