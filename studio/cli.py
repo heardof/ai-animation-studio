@@ -44,6 +44,10 @@ from .continuity_profiles import (
 )
 from .asset_library import UnifiedAssetLibrary
 from .scene_composition import SceneCompositionSystem
+from .storyboard_animatic import StoryboardAnimaticSystem
+from .tool_skills import ToolCapabilityCatalog
+from .creative_direction import DeepCreativeDirection
+from .online_assets import OnlineAssetIntelligence
 from .quality_pipeline import QualityPipeline
 from .visual_style import VisualStyleSystem
 from .review_model import evaluate_script_scores, list_review_perspectives
@@ -434,6 +438,26 @@ def build_parser():
     sca.add_argument("scene_context_id"); sca.add_argument("population_plan_id"); sca.add_argument("environment_layout_id")
     sca.add_argument("--actual-roster-json",default="[]"); sca.add_argument("--shot-id",default="")
     sca.add_argument("--reference-layout-id",default=None); sca.add_argument("--push-quality-pipeline",action="store_true")
+    sb_add=sub.add_parser("storyboard-create",help="Create a multi-shot Storyboard (Ch 27.5 #8)")
+    sb_add.add_argument("project_id"); sb_add.add_argument("title"); sb_add.add_argument("--fps",type=int,default=24); sb_add.add_argument("--aspect-ratio",default="16:9")
+    sb_pan=sub.add_parser("storyboard-panel-add",help="Add a panel to a Storyboard")
+    sb_pan.add_argument("storyboard_id"); sb_pan.add_argument("duration_frames",type=int); sb_pan.add_argument("action_summary")
+    sb_pan.add_argument("--shot-id",default=""); sb_pan.add_argument("--scene-code",default=""); sb_pan.add_argument("--framing",default="MEDIUM")
+    sb_pan.add_argument("--camera-move",default="STATIC"); sb_pan.add_argument("--image-path",default="")
+    sb_cut=sub.add_parser("animatic-cut-plan",help="Build a deterministic Animatic cut plan")
+    sb_cut.add_argument("storyboard_id")
+    sub.add_parser("tool-catalog-seed",help="Seed default Chapter 29 ToolCapabilityCatalog entries")
+    tc_ls=sub.add_parser("tool-catalog-list",help="List ToolSkillManifest entries")
+    tc_ls.add_argument("--category"); tc_ls.add_argument("--min-level"); tc_ls.add_argument("--exchange-format")
+    cb_add=sub.add_parser("creative-brief-create",help="Create a DEEP_CREATIVE brief (Ch 30)")
+    cb_add.add_argument("project_id"); cb_add.add_argument("title"); cb_add.add_argument("--core-intent",default="")
+    cb_gate=sub.add_parser("creative-gate-check",help="Evaluate anti-rush gate on a creative brief")
+    cb_gate.add_argument("brief_id")
+    oa_add=sub.add_parser("online-asset-register",help="Register an online asset discovery candidate (Ch 31)")
+    oa_add.add_argument("project_id"); oa_add.add_argument("provider"); oa_add.add_argument("source_url")
+    oa_add.add_argument("title"); oa_add.add_argument("asset_kind")
+    oa_add.add_argument("--author",default=""); oa_add.add_argument("--license",default="")
+    oa_add.add_argument("--commercial",action="store_true"); oa_add.add_argument("--paid",action="store_true")
     return p
 
 def main(argv=None):
@@ -764,6 +788,22 @@ def main(argv=None):
         out=SceneCompositionSystem(s).record_override(args.scene_context_id,args.override_type,args.reason,args.approved_by,shot_id=args.shot_id)
     elif cmd=="composition-audit":
         out=SceneCompositionSystem(s).audit_composition(args.scene_context_id,args.population_plan_id,args.environment_layout_id,json.loads(args.actual_roster_json),shot_id=args.shot_id,reference_layout_id=args.reference_layout_id,push_to_quality_pipeline=args.push_quality_pipeline)
+    elif cmd=="storyboard-create":
+        out=StoryboardAnimaticSystem(s).create_storyboard(args.project_id,args.title,fps=args.fps,aspect_ratio=args.aspect_ratio)
+    elif cmd=="storyboard-panel-add":
+        out=StoryboardAnimaticSystem(s).add_panel(args.storyboard_id,args.duration_frames,args.action_summary,shot_id=args.shot_id,scene_code=args.scene_code,framing=args.framing,camera_move=args.camera_move,image_path=args.image_path)
+    elif cmd=="animatic-cut-plan":
+        out=StoryboardAnimaticSystem(s).build_animatic_cut_plan(args.storyboard_id)
+    elif cmd=="tool-catalog-seed":
+        out=ToolCapabilityCatalog(s).seed_default_catalog()
+    elif cmd=="tool-catalog-list":
+        out=ToolCapabilityCatalog(s).list_manifests(category=args.category,min_level=args.min_level,exchange_format=args.exchange_format)
+    elif cmd=="creative-brief-create":
+        out=DeepCreativeDirection(s).create_brief(args.project_id,args.title,core_intent=args.core_intent)
+    elif cmd=="creative-gate-check":
+        out=DeepCreativeDirection(s).evaluate_anti_rush_gate(args.brief_id)
+    elif cmd=="online-asset-register":
+        out=OnlineAssetIntelligence(s).register_candidate(args.project_id,args.provider,args.source_url,args.title,args.asset_kind,author=args.author,license_name=args.license,commercial_use_allowed=args.commercial,paid_or_quota=args.paid)
     else: raise SystemExit("Unknown command")
     dump(out)
     if cmd == "frame-image-validate" and not out.get("passed", False):

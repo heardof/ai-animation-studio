@@ -1687,3 +1687,13 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - [x] 新增 CLI 命令：scene-context-create、population-plan-create、environment-layout-create、composition-override-record、composition-audit，并在 Studio.initialize() 能力报告中登记 scene_composition_intelligence。
 - [x] 新增 	ests/test_scene_composition.py（7 项测试，覆盖早高峰防简单化、独处负向测试、Override 例外、克隆检测、缺失层级/左右延展、锚点冲突与非法输入拒绝）；本机 py_compile 与无 pytest 冒烟断言通过，已推送分支触发 GitHub Actions 全矩阵 CI。
 - [ ] V2-1776 至 V2-1781 多场景真实样片与美术人工验收仍待完成。
+
+### 第二十七章 §27.5 #8 与第二十九–三十一章核心模块落地（2026-12-24，分支 eat/v2-ch29-31-storyboard-ecosystem）
+
+- [x] 新增 studio/storyboard_animatic.py 与 	ests/test_storyboard_animatic.py（Storyboard/Animatic 最小多镜头闭环：面板排序、精确帧/秒时间码累加、缺图检测与 eady_for_ffmpeg_animatic 状态）。
+- [x] 新增 studio/tool_skills.py 与 	ests/test_tool_skills.py（ToolCapabilityCatalog / ToolSkillManifest：12 款工具基线幂等播种并封顶 L2、L3/L4 基准工程与集成测试证据门禁、禁止降级、AI 视频禁用）。
+- [x] 新增 studio/creative_direction.py 与 	ests/test_creative_direction.py（DEEP_CREATIVE 默认模式、3–5 差异化方向防重复、七大 Bible、反仓促交付门禁）。
+- [x] 新增 studio/online_assets.py 与 	ests/test_online_assets.py（离线安全治理账本：发现 → 许可核验 → 付费/额度审批 → 隔离扫描 → 临时工程重开验证；强制 https:// 与禁用 AI 视频令牌）。
+- [x] 已接入 studio/cli.py（storyboard-create、storyboard-panel-add、nimatic-cut-plan、	ool-catalog-seed、	ool-catalog-list、creative-brief-create、creative-gate-check、online-asset-register）与 studio/core.py 能力报告。
+- [x] 本机 py_compile（10 文件）与真实 Studio 集成冒烟测试通过；已推送触发 GitHub Actions 全矩阵 CI。
+- [ ] 仍待完成：真实外部软件（OpenToonz/Three.js/商业 TTS/在线素材 Provider）接入及长片/多场景人工美术验收。
