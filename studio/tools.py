@@ -3,7 +3,6 @@ from __future__ import annotations
 import shutil
 import subprocess
 
-from .blender import probe_blender
 from .krita import probe_krita
 from .opentoonz import probe_opentoonz
 from .util import run_text
@@ -67,7 +66,7 @@ def detect_tools(timeout: int = 5) -> list[dict]:
     """Inventory creative tools using their existing safe probes where available."""
     krita = {"name": "krita", **probe_krita(timeout=timeout)}
     opentoonz = {"name": "opentoonz", **probe_opentoonz(timeout=timeout)}
-    blender = {"name": "blender", "capabilities": {"status": "NOT_PROBED"}, **probe_blender(timeout=timeout)}
+    blender = _probe_generic("blender", CANDIDATES["blender"], timeout)
     ffmpeg = _probe_generic("ffmpeg", CANDIDATES["ffmpeg"], timeout)
     ffprobe = _probe_generic("ffprobe", CANDIDATES["ffprobe"], timeout)
     return [krita, opentoonz, blender, ffmpeg, ffprobe]

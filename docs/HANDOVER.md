@@ -1660,3 +1660,14 @@ V2.0.0 开发计划：`docs/V2.0.0-DEVELOPMENT.md`
 - 本机另发现、不在本 PR 范围：Python UTF-8 模式下 `subprocess.run(text=True)` 解码 `cmd /c ver` 的 GBK 输出失败，shell 探测丢失版本号并在读取线程抛 `UnicodeDecodeError`。在独立分支 `fix/native-command-output-decoding` 修复。
 - V2-1735 结论：代码、CI、Windows 与 Linux 真机多进程、大批量升级迁移均已验收；多进程 lease 仅在本地卷上受支持，网络共享/虚拟机共享文件夹会被检测并告警，不支持并发 worker。
 - 下一步：V2-1736 Asset Library 基础元数据/版本/许可/锁定接口。
+
+## 2026-12-24 — PR #76/#77 合并、D:\360 真机软件验收（Krita 5.3.5 + Blender 5.3.1 + FFmpeg 9.1）与 V2 核心模块落地
+
+- [x] 已将 PR #77（Windows 非 UTF-8 解码与 FFmpeg `-version` 修复）与 PR #76（V2-1735 统一生产任务引擎）合并并推送至 `main`（commit `1332e19`）；合并后本机 `PYTHONUTF8=1` 全量测试 **545 passed, 6 skipped, 0 warnings**。
+- [x] 实机探测 `D:\360\`：发现并验收 **Krita 5.3.5**（`D:\360\Krita\bin\krita.exe`）、**Blender 5.3.1**（`D:\360\Blender\blender.exe`）与 **FFmpeg 9.1 / ffprobe 9.1**（`TEST_PASSED`，8 编码器可用）；未发现 OpenToonz（`NOT_FOUND`）。
+- [x] 修复真实 Krita 5.3.5 暴露的 OpenRaster 图层顺序 bug：`studio/krita.py` `create_ora_template` 改为自顶向下写入 `Sketch → Ink → Color`，实测黄色 Ink 描边正确显示在不透明蓝色 Color 图层上方。
+- [x] 新增 `studio/blender.py`（`blender-check` / `blender-inspect` 只读 `--disable-autoexec` / `blender-render` 工作副本无头渲染）并接入 `studio/cli.py`；真实 Blender 5.3.1 验收通过。
+- [x] 落地 AI 视频禁用硬策略（V2-1648/1649）：`studio/video_policy.py` 接入 `config.py`、`providers.py` 与 `task_engine.py`，显式阻断 `text_to_video`/`image_to_video`/`sora`/`runway`/`kling`/`veo` 等。
+- [x] 落地 V2 核心模块：`studio/asset_library.py`（V2-1736）、`studio/quality_pipeline.py`（V2-1737）、`studio/visual_style.py`（V2-1738）、`studio/review_model.py`（V2-1739）、`studio/voice_production.py`（V2-1740），均接入 CLI 并保留旧表兼容。
+- [x] 完成 `V2-1741` 真实 **10.0s 混合动画样片端到端验收**：真实 Krita 5.3.5（Shot 1，120 帧）+ 真实 Blender 5.3.1（Shot 2，120 帧，第 1 帧与第 60 帧哈希不同）+ 10.0s 离线 WAV 登记 + 真实 FFmpeg 9.1 / ffprobe 9.1 输出 `640×360` 24fps H.264/AAC MP4（`duration=10.0s`、`nb_frames=240`、321,144 字节、SHA-256 `20e45b8b56f8a2a0085a7aff58e4154b0249da6636bde419fbb6fe951ebf41f9`）+ `project-preflight` + 导出 379 文件 + 备份 381 文件与空目录恢复 379/379 SHA-256 一致。
+- [ ] 仍待用户环境完成：OpenToonz 安装与真实 `.tnz`/GUI 验收、真实人声/商业 TTS 与在线素材 Provider 接入、真实美术项目阈值校准；GitHub 网页端可手动关闭已合入的 PR #62/#76/#77。

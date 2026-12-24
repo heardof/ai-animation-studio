@@ -750,3 +750,13 @@ Added deterministic file inventory with per-file SHA-256, ZIP CRC verification, 
   - Shared-folder observation (database on WSL `/mnt/d`, 9p; 4 processes × 100 tasks): `storage_advisory` reported `network_filesystem: true`, the storage check and the run FAILED by design, and the functional checks passed on this loopback share at 32.6 claims/s with reopen 0.174 s. Physical NAS hardware was not tested; concurrent workers on shared volumes are unsupported.
 - Defects found by the workstation harness and fixed in this PR: silent 200-row truncation in `ProductionTaskEngine.list()` (only 200 of 240 claimed tasks were completed on the first run), one-transaction-per-row legacy migration (5,000 rows took 39.3 s before batching), and no detection of network/shared database volumes.
 - No installer, package manager, network service or AI video-generation capability was invoked by these tests.
+
+
+## V2 Core Architecture, Blender Adapter, Krita Fix & 10s Real Sample (2026-12-24)
+
+- Merged PR #77 (`fix/native-command-output-decoding`) and PR #76 (`v2/production-task-engine`) into `main` (`1332e19`); full Windows `PYTHONUTF8=1` suite passed **545 passed, 6 skipped, 0 warnings**.
+- Real Krita 5.3.5 testing caught reversed OpenRaster `<stack>` order in `studio/krita.py` (`Color` above `Ink`/`Sketch`); fixed to `Sketch → Ink → Color` and verified pixel compositing in `tests/test_krita.py::test_real_krita_ora_layer_compositing`.
+- Added `studio/blender.py` (`blender-check`/`blender-inspect`/`blender-render`) and `tests/test_blender.py` (including real Blender 5.3.1 headless inspect/render); added `studio/video_policy.py` and `tests/test_video_policy.py`.
+- Added `studio/asset_library.py`, `studio/quality_pipeline.py`, `studio/visual_style.py`, `studio/review_model.py`, `studio/voice_production.py`, and `tests/test_v2_architecture.py`.
+- Fixed CI failure in `51573492225` by keeping `studio/tools.py`'s generic `_probe_generic` call for Blender so `test_environment_bootstrap.py`'s monkeypatch of `tools.subprocess.run` remains honored.
+- 10-second end-to-end sample (`V2-1741`) on Windows 11 with Krita 5.3.5 + Blender 5.3.1 + FFmpeg 9.1 / ffprobe 9.1 passed: H.264/AAC `640×360` 24fps, 240 frames, 10.0s, 321,144 bytes, SHA-256 `20e45b8b56f8a2a0085a7aff58e4154b0249da6636bde419fbb6fe951ebf41f9`, backup/restore 379/379 SHA-256 verified.

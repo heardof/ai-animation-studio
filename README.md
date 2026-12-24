@@ -946,3 +946,16 @@ FrameOps job reads and Inbetween job snapshots lazily register/synchronize their
 Multi-process claiming and lease fences rely on SQLite file locks, so they are guaranteed only when the Studio database is on a local volume. A database on a network share, mapped network drive or virtual-machine shared folder is detected, reported as `multi_process_leases_guaranteed: false` and logged once as a `network_storage_warning` event; it is not blocked.
 
 `python tests/manual/acceptance_task_engine.py` runs the real-workstation acceptance that CI cannot: concurrent priority claiming across worker processes, lease ownership against a non-owner process, wall-clock lease expiry and recovery, and the one-time upgrade migration of a large legacy `tasks` table.
+
+
+### V2.0.0 Core Architecture & Real Windows Tool Integration (2026-12-24)
+
+- **Krita & Blender adapters**: `create_ora_template` now orders OpenRaster layers top-to-bottom (`Sketch` → `Ink` → `Color`), verified with Krita 5.3.5 CLI export. `studio/blender.py` adds `blender-check`, `blender-inspect` (read-only `--disable-autoexec`), and `blender-render` (isolated working-copy PNG rendering), verified with Blender 5.3.1.
+- **AI video prohibition**: `studio/video_policy.py` enforces `policy.ai_video_generation = "PROHIBITED"` across config loading, provider builders, and `ProductionTaskEngine`.
+- **Unified V2 modules**:
+  - `asset-library-*` (`studio/asset_library.py`): unified metadata, licensing/provenance, `USER_LOCKED` enforcement, append-only versions, and legacy sync.
+  - `quality-pipeline-*` (`studio/quality_pipeline.py`): `TECHNICAL` / `VISUAL` / `ARTISTIC` tiers, recheck loop, hard-gate summary, and legacy sync.
+  - `visual-style-*` (`studio/visual_style.py`): three-axis `style` / `technique` / `render_recipe` profiles.
+  - `review-perspectives` / `script-score` (`studio/review_model.py`): four perspectives and five-dimension subjective script rubric.
+  - `voice-*` (`studio/voice_production.py`): offline-first Voice Design, Import, Editing, and Sync integrated with `UnifiedAssetLibrary`.
+- **OpenToonz**: still requires installation on a user machine for real GUI/scene round-trip acceptance.

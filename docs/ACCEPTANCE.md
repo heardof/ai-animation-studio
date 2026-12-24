@@ -1087,3 +1087,15 @@ Verification never installs software or accesses the network. Temporary fixtures
 - [x] Network filesystem locking semantics: such volumes are reported as unsupported for multi-process leases rather than accepted. `storage_advisory` flags Windows remote drives and Linux nfs/cifs/9p/virtiofs mounts, sets `multi_process_leases_guaranteed: false` and logs one `network_storage_warning`. Verified against a real UNC path on Windows and real 9p mounts (`/mnt/c`, `/mnt/d`) in WSL2; the harness refuses to certify a shared folder.
 
 **Boundary:** multi-process claiming and lease fences are supported only when the Studio database is on a local volume. Concurrent workers on network shares or virtual-machine shared folders are not supported and were not tested on physical NAS hardware.
+
+
+## V2-1723, V2-1648/1649, V2-1736–V2-1741 — real Windows workstation acceptance (2026-12-24)
+
+- [x] PR #76 and PR #77 merged into `main` (`1332e19`); combined local suite passed (`545 passed, 6 skipped, 0 warnings` under `PYTHONUTF8=1`).
+- [x] Real Krita 5.3.5 (`D:\360\Krita\bin\krita.exe`): version probe `TEST_PASSED`, fixed OpenRaster top-to-bottom layer order (`Sketch → Ink → Color`), and verified yellow Ink strokes composite above opaque blue Color layers via CLI `--export`.
+- [x] Real Blender 5.3.1 (`D:\360\Blender\blender.exe`): `verify_installed_tool("blender")` `VERIFIED`, read-only `inspect_blend`, and isolated working-copy headless `render_blend_frames` (120 frames, animated frame hashes differ, source `.blend` preserved).
+- [x] Real FFmpeg 9.1 / ffprobe 9.1: `detect_tools` reports `TEST_PASSED` with 8 encoders probed; `verify_installed_tool` `VERIFIED`.
+- [x] Hard AI video prohibition policy enforced across config loading, provider builders, and `ProductionTaskEngine.create`.
+- [x] Unified Asset Library (`V2-1736`), three-tier Quality Pipeline (`V2-1737`), Visual Style System (`V2-1738`), four-perspective/five-dimension Review Model (`V2-1739`), and offline-first Voice Production (`V2-1740`) implemented with CLI and unit tests.
+- [x] 10.0-second end-to-end sample (`V2-1741`) rendered using real Krita 5.3.5 + Blender 5.3.1 + FFmpeg 9.1: `640×360`, 24 fps, 240 frames, H.264/AAC, `duration=10.0s`, 321,144 bytes, SHA-256 `20e45b8b56f8a2a0085a7aff58e4154b0249da6636bde419fbb6fe951ebf41f9`, preflight passed, export 379 files, backup 381 files, restored 379/379 SHA-256 match.
+- [ ] OpenToonz is not installed on this workstation; real `.tnz`/GUI workflow acceptance remains open.

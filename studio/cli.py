@@ -42,6 +42,11 @@ from .continuity_profiles import (
     list_continuity_profile_revisions, get_continuity_profile_revision,
     diff_continuity_profile_revisions, restore_continuity_profile_revision,
 )
+from .asset_library import UnifiedAssetLibrary
+from .quality_pipeline import QualityPipeline
+from .visual_style import VisualStyleSystem
+from .review_model import evaluate_script_scores, list_review_perspectives
+from .voice_production import VoiceProductionSystem
 from .visual_descriptors import HTTPVisualEmbeddingProvider
 
 def dump(obj): print(json.dumps(obj,ensure_ascii=False,indent=2,default=str))
@@ -360,6 +365,55 @@ def build_parser():
     q=sub.add_parser("quality"); q.add_argument("project_id")
     d=sub.add_parser("defect-add"); d.add_argument("project_id"); d.add_argument("severity"); d.add_argument("category"); d.add_argument("description"); d.add_argument("--shot-id"); d.add_argument("--frame-no",type=int)
     sub.add_parser("logs",help="Show recent audit events")
+    ua_add=sub.add_parser("asset-library-add",help="Register an asset in the unified V2 Asset Library")
+    ua_add.add_argument("project_id"); ua_add.add_argument("asset_type"); ua_add.add_argument("name"); ua_add.add_argument("path")
+    ua_add.add_argument("--shot-id"); ua_add.add_argument("--status",default="DRAFT"); ua_add.add_argument("--source-kind",default="LOCAL_ARTWORK")
+    ua_add.add_argument("--license",default=""); ua_add.add_argument("--notes",default="")
+    ua_ls=sub.add_parser("asset-library-list",help="List assets in the unified V2 Asset Library")
+    ua_ls.add_argument("--project-id"); ua_ls.add_argument("--asset-type"); ua_ls.add_argument("--status")
+    ua_ls.add_argument("--limit",type=int,default=200); ua_ls.add_argument("--offset",type=int,default=0)
+    ua_sync=sub.add_parser("asset-library-sync-legacy",help="Idempotently import legacy assets/reference_assets")
+    ua_sync.add_argument("--project-id")
+    ua_lk=sub.add_parser("asset-library-lock",help="Lock or unlock a unified asset")
+    ua_lk.add_argument("asset_id"); ua_lk.add_argument("--unlock",action="store_true")
+    qp_add=sub.add_parser("quality-pipeline-add",help="Create a three-tier quality finding (TECHNICAL/VISUAL/ARTISTIC)")
+    qp_add.add_argument("project_id"); qp_add.add_argument("tier",choices=["TECHNICAL","VISUAL","ARTISTIC"])
+    qp_add.add_argument("category"); qp_add.add_argument("severity",choices=["INFO","WARNING","MAJOR","CRITICAL"])
+    qp_add.add_argument("description"); qp_add.add_argument("--shot-id")
+    qp_ls=sub.add_parser("quality-pipeline-list",help="List unified quality findings")
+    qp_ls.add_argument("--project-id"); qp_ls.add_argument("--tier"); qp_ls.add_argument("--status")
+    qp_dec=sub.add_parser("quality-pipeline-decide",help="Record a human decision on a unified finding")
+    qp_dec.add_argument("finding_id"); qp_dec.add_argument("decision",choices=["ACCEPTED","REJECTED","RESOLVED","WAIVED"])
+    qp_dec.add_argument("--reviewer",required=True); qp_dec.add_argument("--note",default="")
+    qp_rc=sub.add_parser("quality-pipeline-recheck",help="Record recheck pass/fail on a resolved finding")
+    qp_rc.add_argument("finding_id"); qp_rc.add_argument("--actor",required=True); qp_rc.add_argument("--passed",action="store_true"); qp_rc.add_argument("--note",default="")
+    qp_gate=sub.add_parser("quality-pipeline-gate",help="Compute three-tier hard-gate summary")
+    qp_gate.add_argument("project_id")
+    qp_sync=sub.add_parser("quality-pipeline-sync-legacy",help="Idempotently import legacy defects and quality_review_findings")
+    qp_sync.add_argument("--project-id")
+    vs_add=sub.add_parser("visual-style-create",help="Create a three-axis Visual Style profile")
+    vs_add.add_argument("project_id"); vs_add.add_argument("name")
+    vs_add.add_argument("--style",default="{}"); vs_add.add_argument("--technique",default="{}"); vs_add.add_argument("--render-recipe",default="{}")
+    vs_ls=sub.add_parser("visual-style-list",help="List Visual Style profiles")
+    vs_ls.add_argument("--project-id"); vs_ls.add_argument("--status")
+    vs_ap=sub.add_parser("visual-style-approve",help="Approve a Visual Style profile")
+    vs_ap.add_argument("style_id")
+    sub.add_parser("review-perspectives",help="List the four canonical V2 review perspectives")
+    sc_ev=sub.add_parser("script-score",help="Evaluate five-dimension script scores (subjective rubric)")
+    sc_ev.add_argument("scores_json"); sc_ev.add_argument("--perspective",default="screenwriter")
+    vp_add=sub.add_parser("voice-profile-create",help="Design a character voice profile (Voice Design)")
+    vp_add.add_argument("project_id"); vp_add.add_argument("character_name")
+    vp_add.add_argument("--language",default="zh-CN"); vp_add.add_argument("--mode",default="HUMAN_RECORDING")
+    vp_add.add_argument("--license-notes",default="")
+    vp_ap=sub.add_parser("voice-profile-approve",help="Approve a character voice profile audition")
+    vp_ap.add_argument("profile_id"); vp_ap.add_argument("audition")
+    vc_imp=sub.add_parser("voice-clip-import",help="Import a project-scoped voice audio clip into Unified Asset Library")
+    vc_imp.add_argument("profile_id"); vc_imp.add_argument("audio_path"); vc_imp.add_argument("line_text")
+    vc_imp.add_argument("--shot-id"); vc_imp.add_argument("--duration-ms",type=int,default=None)
+    vc_sync=sub.add_parser("voice-clip-sync",help="Attach shot frame range and lip-sync cues to a voice clip")
+    vc_sync.add_argument("clip_id"); vc_sync.add_argument("start_frame",type=int); vc_sync.add_argument("end_frame",type=int)
+    vc_ls=sub.add_parser("voice-clip-list",help="List voice clips for a project")
+    vc_ls.add_argument("project_id"); vc_ls.add_argument("--shot-id")
     return p
 
 def main(argv=None):
@@ -636,6 +690,50 @@ def main(argv=None):
     elif cmd=="quality": out=s.quality_report(args.project_id)
     elif cmd=="defect-add": out=s.add_defect(args.project_id,args.severity,args.category,args.description,args.shot_id,args.frame_no)
     elif cmd=="logs": out=s.events()
+    elif cmd=="asset-library-add":
+        out=UnifiedAssetLibrary(s).register(
+            args.project_id,args.asset_type,args.name,args.path,
+            shot_id=args.shot_id,status=args.status,source_kind=args.source_kind,
+            license_info={"license_name":args.license} if args.license else None,notes=args.notes,
+        )
+    elif cmd=="asset-library-list":
+        out=UnifiedAssetLibrary(s).list(args.project_id,args.asset_type,args.status,args.limit,args.offset)
+    elif cmd=="asset-library-sync-legacy":
+        out=UnifiedAssetLibrary(s).sync_legacy_assets(args.project_id)
+    elif cmd=="asset-library-lock":
+        out=UnifiedAssetLibrary(s).set_lock(args.asset_id,not args.unlock)
+    elif cmd=="quality-pipeline-add":
+        out=QualityPipeline(s).create_finding(args.project_id,args.tier,args.category,args.severity,args.description,shot_id=args.shot_id)
+    elif cmd=="quality-pipeline-list":
+        out=QualityPipeline(s).list(args.project_id,args.tier,args.status)
+    elif cmd=="quality-pipeline-decide":
+        out=QualityPipeline(s).decide(args.finding_id,args.decision,args.reviewer,args.note)
+    elif cmd=="quality-pipeline-recheck":
+        out=QualityPipeline(s).recheck(args.finding_id,args.actor,args.passed,note=args.note)
+    elif cmd=="quality-pipeline-gate":
+        out=QualityPipeline(s).gate_summary(args.project_id)
+    elif cmd=="quality-pipeline-sync-legacy":
+        out=QualityPipeline(s).sync_legacy_findings(args.project_id)
+    elif cmd=="visual-style-create":
+        out=VisualStyleSystem(s).create(args.project_id,args.name,json.loads(args.style),json.loads(args.technique),json.loads(args.render_recipe))
+    elif cmd=="visual-style-list":
+        out=VisualStyleSystem(s).list(args.project_id,args.status)
+    elif cmd=="visual-style-approve":
+        out=VisualStyleSystem(s).approve(args.style_id)
+    elif cmd=="review-perspectives":
+        out=list_review_perspectives()
+    elif cmd=="script-score":
+        out=evaluate_script_scores(json.loads(args.scores_json),reviewer_perspective=args.perspective)
+    elif cmd=="voice-profile-create":
+        out=VoiceProductionSystem(s).design_profile(args.project_id,args.character_name,language=args.language,mode=args.mode,license_notes=args.license_notes)
+    elif cmd=="voice-profile-approve":
+        out=VoiceProductionSystem(s).approve_profile(args.profile_id,args.audition)
+    elif cmd=="voice-clip-import":
+        out=VoiceProductionSystem(s).import_clip(args.profile_id,args.audio_path,args.line_text,shot_id=args.shot_id,duration_ms=args.duration_ms)
+    elif cmd=="voice-clip-sync":
+        out=VoiceProductionSystem(s).set_sync(args.clip_id,args.start_frame,args.end_frame)
+    elif cmd=="voice-clip-list":
+        out=VoiceProductionSystem(s).list_clips(args.project_id,args.shot_id)
     else: raise SystemExit("Unknown command")
     dump(out)
     if cmd == "frame-image-validate" and not out.get("passed", False):

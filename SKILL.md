@@ -705,3 +705,15 @@ Use the canonical task lifecycle for new production work rather than creating an
 - FrameOps `get_job` and Inbetween `_snapshot` automatically link/synchronize their domain job status to canonical task records. Keep their specialized frame checkpoints; do not create a second generic queue or delete legacy stores during the compatibility period.
 - Keep the Studio database on a local volume. Worker leases and atomic claims depend on SQLite file locks that network shares and virtual-machine shared folders do not provide reliably; such a volume is reported with `multi_process_leases_guaranteed: false` and a single `network_storage_warning` event.
 - After changing the engine, run `python tests/manual/acceptance_task_engine.py` on a real workstation and record its results; CI unit tests do not exercise real multi-process contention or upgrade migrations.
+
+## Blender Adapter, AI Video Policy & V2 Core Architecture (V2-1648/1649, V2-1736–V2-1741)
+
+- **Hard AI Video Prohibition (`studio/video_policy.py`)**: `config.json` enforces `policy.ai_video_generation = "PROHIBITED"`; `build_provider`, `build_image_provider`, `build_video_provider`, and `ProductionTaskEngine.create` reject prohibited AI video tokens (`text_to_video`, `image_to_video`, `video_to_video`, `sora`, `runway`, `kling`, `veo`, etc.). Traditional frame rendering and FFmpeg compositing remain allowed.
+- **Krita 5.3.5 & Blender 5.3.1 Adapters**:
+  - `krita-template` writes OpenRaster `stack.xml` in top-to-bottom order (`Sketch` → `Ink` → `Color`) so opaque `Color` layers never hide line art.
+  - `blender-check [--executable PATH]`, `blender-inspect BLEND_FILE`, `blender-render PROJECT_ID BLEND_FILE [--frame-start N --frame-end M]` inspect read-only and render PNG frames from an isolated working copy without modifying source `.blend` files (`--disable-autoexec` + isolated temp env).
+- **Unified Asset Library (`asset-library-add|list|sync-legacy|lock`)**: manages `studio_assets` / append-only `studio_asset_versions` with `USER_LOCKED` enforcement, license/attribution/provenance fields, and idempotent import from legacy `assets` and `reference_assets`.
+- **Unified Quality Pipeline (`quality-pipeline-add|list|decide|recheck|gate|sync-legacy`)**: three-tier `TECHNICAL` / `VISUAL` / `ARTISTIC` findings, append-only event logs, recheck pass/fail loop, hard-gate summary, and idempotent import from `defects` and `quality_review_findings`.
+- **Visual Style System (`visual-style-create|list|approve`)**: three-axis profiles (`style` / `technique` / `render_recipe`) with legacy `reference_assets(category='style')` mapping.
+- **Review Model (`review-perspectives`, `script-score`)**: four canonical perspectives (`creative_director`, `screenwriter`, `animation_director`, `audience`) and five-dimension subjective script scoring.
+- **Voice Production (`voice-profile-create|approve`, `voice-clip-import|sync|list`)**: offline-first four modules (`Voice Design`, `Voice Production`, `Audio Editing`, `Voice Sync`), registering clips through `UnifiedAssetLibrary` with project-root containment and SHA-256 verification.
