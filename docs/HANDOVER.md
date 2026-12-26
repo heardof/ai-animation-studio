@@ -1,9 +1,9 @@
-# 当前权威状态摘要（2026-12-26 第 28–31 章离线核心全部完成）
+# 当前权威状态摘要（2026-12-26 Phase 0/1 & 第 28–31 章离线核心完成）
 
 > 本摘要优先于下方历史记录。以下内容均为实机执行与本地 `unittest` 核验结果；远端推送与 CI 状态以实际 GitHub Actions 记录为准。
 
-- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=151, todo=736, total=887`（较 `2639454` 基线 `done=29` 新增 `+122` 项）。
-- **章节里程碑**：第 28、29、30、31 章 **离线核心全部完成**（剩余仅实际样片验收、外部在线 API Provider / 商业工具实机集成）。
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=194, todo=693, total=887`（较 `2639454` 基线 `done=29` 新增 `+165` 项）。
+- **章节里程碑**：**Phase 0、Phase 1、第 28、29、30、31 章离线核心全部完成**（剩余仅实际样片验收、外部在线 API Provider / 商业工具实机集成及 Phase 2–13）。
 - **已核验本机 DCC / 媒体工具**：
   - `OpenToonz`：**已安装并实机探测通过**（`D:\360\OpenToonz\OpenToonz.exe`、`D:\360\OpenToonz\tcomposer.exe`）。
   - `Krita`（`D:\360\Krita\bin\krita.exe` 5.3.5）、`Blender`（`D:\360\Blender\blender.exe` 5.3.1）、`FFmpeg`（`D:\360\Krita\bin\ffmpeg.exe`，`libopenh264`/`h264_mf`/`mpeg4`）。
