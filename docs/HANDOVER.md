@@ -1,25 +1,29 @@
-# 当前权威状态摘要（2026-12-26 V2.0.0 免费公开路线收官冲刺：828 / 853 = 97.1%）
+# 当前权威状态摘要（2026-12-26 V2.0.0 免费公开路线收官冲刺：835 / 853 = 97.9%）
 
 > 本摘要优先于下方历史记录。以下内容均为实机执行、实网只读探测与本地 `unittest` / `ffprobe` 核验结果；远端推送与最新 CI 状态以实际 GitHub Actions 记录为准。
 
-- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`V2-` 编号任务 **`done=828, todo=25, total=853`（97.1%）**。
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`V2-` 编号任务 **`done=835, todo=18, total=853`（97.9%）**。
+- **默认输出目录**：**`D:\ai-animation-studio-output`**（`scripts/_output_dir.py`，可用 `AI_ANIMATION_OUTPUT_DIR` 覆盖；`D:\` 可用空间 `176.51 GB`）。
 - **今日新增并实测通过的真实证据**：
-  - **公开素材适配器（免 API Key）**：`studio/public_asset_adapters.py` + `tests/test_public_asset_adapters.py`（7/7 通过，`b548d62`）；实网只读探测 `scripts/probe_public_assets.py` → `output/public_assets_live_probe.json`（`poly_haven` / `ambientcg` / `openverse` 全部 **`TEST_PASSED`**，勾选 `V2-0315`、`V2-1473`、`V2-1856`、`V2-1857`、`V2-1859`）。
+  - **公开素材适配器（免 API Key）**：`studio/public_asset_adapters.py` + `tests/test_public_asset_adapters.py`（7/7 通过，`b548d62`）；实网只读探测 `scripts/probe_public_assets.py` → `public_assets_live_probe.json`（`poly_haven` / `ambientcg` / `openverse` 全部 **`TEST_PASSED`**，勾选 `V2-0315`、`V2-1473`、`V2-1856`、`V2-1857`、`V2-1859`）。
   - **范围收敛（免费公开 / GitHub 优先）**：按用户决策将需账号凭证或商业付费 API 标为 `N/A`（`V2-1700`、`V2-1858`、`V2-1860`、`V2-1861`、`V2-1862`），`V2-1855` 聚焦免费公开目录与 GitHub CC0 索引。
+  - **本机硬件与运行环境探测**：`scripts/probe_host_runtime.py` → `output/host_runtime_probe.json`（Windows 11 `10.0.26200`、16 线程、`NVIDIA GeForce RTX 2050 4096 MiB`、driver `621.24`、Python `3.12.10`、Git `2.55.0.windows.2`，勾选 `V2-1721`、`V2-1722`）。
   - **Blender 5.3.1 三渲二实机渲染**：`output/v2_local_acceptance_report.json`（核心 `unittest` 15/15、`cel_sample.blend`、`cel_recipe.json`、6 帧独特 PNG、`cel_preview.mp4`，勾选 `V2-1553`、`V2-1576`、`V2-1660`）。
-  - **30 秒多场景实机成片**：`scripts/blender_30s_multiscene_sample.py` + `scripts/mux_30s_sample.py` → `output/multiscene_30s/morning_office_30s.mp4`（`ffprobe`：`h264` `480×270` `24/1` fps `720` 帧 + `aac`，`duration=30.000000s`，`805,200` B；`bed_30s.wav` `1,440,044` B；勾选 `V2-1625`、`V2-1630`、`V2-1634`、`V2-1636`、`V2-1776`）。
-  - **非静态连续运动校验**：`scripts/check_30s_motion_stability.py` → `output/multiscene_30s/stability_report.json`（3 镜头各 `120/120` 帧 SHA-256 唯一、`identical_pairs=0`，勾选 `V2-1518`）。
-  - **端到端样片归档与复盘**：`scripts/generate_pilot_dossier.py` → `output/morning_office_pilot_dossier.json`（同步 `V2-1301`～`V2-1330`，其中真实观众测试明确标 `NOT_EXECUTED`，OpenToonz GUI 明确标 `PENDING_MANUAL_GUI`）。
+  - **30 秒多场景实机成片**：`scripts/blender_30s_multiscene_sample.py` + `scripts/mux_30s_sample.py` → `morning_office_30s.mp4`（`ffprobe`：`h264` `480×270` `24/1` fps `720` 帧 + `aac`，`duration=30.000000s`，`805,200` B；`bed_30s.wav` `1,440,044` B；勾选 `V2-1625`、`V2-1630`、`V2-1634`、`V2-1636`、`V2-1776`）。
+  - **非静态连续运动校验**：`scripts/check_30s_motion_stability.py` → `stability_report.json`（3 镜头各 `120/120` 帧 SHA-256 唯一、`identical_pairs=0`，勾选 `V2-1518`）。
+  - **10 秒 24FPS 2D 分层样片实测**：`scripts/generate_2d_10s_sample.py` → `D:\ai-animation-studio-output\sample_2d_10s\sample_2d_manifest.json`（`240/240` 独立 SHA-256 帧、`24fps`、`10s`、`320×180` 分层视差背景 + 角色摆臂跳跃、10s WAV 音轨、`ffmpeg_exit=0`、`sample_2d_10s.mp4` `203,702` B，勾选 `V2-1520`）。
+  - **3 路多风格对照实测**：`scripts/blender_multistyle_3ways.py` → `D:\ai-animation-studio-output\multistyle_3ways\multistyle_manifest.json`（Blender `5.3.1` 渲染 `cel_anime_blue` / `warm_pastel_storybook` / `noir_monochrome`，`all_hashes_unique=true`，勾选 `V2-1461`、`V2-1579`；`V2-1468` 因缺真实人工观众评估仍保持未完成并注明）。
+  - **端到端样片归档与复盘**：`scripts/generate_pilot_dossier.py` → `morning_office_pilot_dossier.json`（同步 `V2-1301`～`V2-1330`，勾选 `V2-1577`、`V2-1781`；其中真实观众测试明确标 `NOT_EXECUTED`，OpenToonz GUI 明确标 `PENDING_MANUAL_GUI`）。
 - **已核验本机 DCC / 媒体工具**：
   - `Blender`（`D:\360\Blender\blender.exe` 5.3.1，无头渲染实测 `TEST_PASSED`）
   - `Krita`（`D:\360\Krita\bin\krita.exe` 5.3.5）、`FFmpeg` / `ffprobe`（`D:\360\Krita\bin\ffmpeg.exe`，`libopenh264`/`h264_mf`/`mpeg4`）
   - `OpenToonz`（`D:\360\OpenToonz\OpenToonz.exe`、`D:\360\OpenToonz\tcomposer.exe` 已安装并探测通过；GUI 交互往返待人工验收）
-- **本地未跟踪辅助启动器（纯 ASCII，不入库）**：`push_to_github.bat`、`run_v2_acceptance.bat`、`run_v2_30s_sample.bat`、`run_public_assets_probe.bat`。
+- **本地未跟踪辅助启动器（纯 ASCII，不入库）**：`push_to_github.bat`、`run_v2_acceptance.bat`、`run_v2_30s_sample.bat`、`run_public_assets_probe.bat`、`migrate_output_to_d.bat`、`run_2d_10s_sample.bat`、`run_multistyle_3ways.bat`。
 - **硬约束**：严禁 AI 视频生成（`ai_video_generation = "PROHIBITED"`）；不支持 macOS；不接入商业/需凭证 API；绝不输出或回显 GitHub PAT。
-- **剩余 25 项未勾选任务**：
-  - 人工 GUI / 真实观众 / 盲评：`V2-1521`、`V2-1662`（OpenToonz GUI）、`V2-1674`、`V2-1717`、`V2-1851`
-  - 2D 手绘 / 多风格对比 / 进阶实机样片：`V2-1461`、`V2-1468`、`V2-1509`、`V2-1515`、`V2-1520`、`V2-1577`、`V2-1579`、`V2-1657`、`V2-1673`、`V2-1781`、`V2-1886`、`V2-1891`
-  - 跨平台 / 真实硬件 / 外部可信身份门禁（PARTIAL）：`V2-1721`、`V2-1722`、`V2-1726`、`V2-1728`、`V2-1731`～`V2-1734`
+- **剩余 18 项未勾选任务**：
+  - 人工 GUI / 真实观众 / 盲评（5）：`V2-1521`、`V2-1662`（OpenToonz GUI）、`V2-1674`、`V2-1717`、`V2-1851`
+  - 手绘原画 / 整片 E2E / 完整矩阵（7）：`V2-1468`（缺真实观众评估）、`V2-1509`、`V2-1515`、`V2-1657`、`V2-1673`、`V2-1886`、`V2-1891`
+  - 跨平台 / 外部可信身份门禁 PARTIAL（6）：`V2-1726`、`V2-1728`、`V2-1731`～`V2-1734`
 - **已知外部阻塞项**：
   - PR #62（`feat/v1.0-ffmpeg-platform-acceptance`）存在冲突待 GitHub 网页端手动关闭。
   - 本机需双击 `push_to_github.bat` 将最新 `main` 提交推送至远端 GitHub。
