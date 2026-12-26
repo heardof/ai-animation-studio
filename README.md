@@ -1,6 +1,6 @@
 # AI Animation Studio — V2.0.0
 
-一个面向 **Windows 10/11 与 Linux**（**不支持 macOS**）的动画制作工作流基础设施。当前 `V2.0.0` 阶段性进度为 **`837 / 853`（98.1%）**，详见 [V2.0.0 阶段性发布说明](docs/RELEASE-NOTES-V2.0.0.md)、[交接摘要](docs/HANDOVER.md) 与 [V2.0.0 开发清单](docs/V2.0.0-DEVELOPMENT.md)。
+一个面向 **Windows 10/11 与 Linux**（**不支持 macOS**）的动画制作工作流基础设施。当前 `V2.0.0` 阶段性进度为 **`840 / 853`（98.5%）**，详见 [V2.0.0 阶段性发布说明](docs/RELEASE-NOTES-V2.0.0.md)、[交接摘要](docs/HANDOVER.md) 与 [V2.0.0 开发清单](docs/V2.0.0-DEVELOPMENT.md)。
 
 > **核心红线与范围**：全程严禁接入或调用任何 AI 视频生成模型（`ai_video_generation = "PROHIBITED"`），允许传统静态图像、逐帧动画、可控 3D/DCC 渲染（Blender / Krita / OpenToonz / Three.js 等）和 FFmpeg 音画合成。网络素材默认仅接入**免费公开、免 API Key** 数据源（Poly Haven、ambientCG、Openverse）与 GitHub CC0 目录，不接入商业付费或需账号凭证 API。
 
@@ -9,8 +9,9 @@
 > - **Blender 5.3.1 三渲二与多风格对照**：完成基础三渲二与 3 路风格对照（`cel_anime_blue` / `warm_pastel_storybook` / `noir_monochrome`，哈希全部唯一）。
 > - **30 秒多场景实机成片**：3 镜头各 `120/120` 帧 SHA-256 唯一（`identical_pairs=0`），FFmpeg 合成 `morning_office_30s.mp4`（`30.000000s`，`805,200` B）。
 > - **10 秒 24FPS 2D 分层视差样片**：`240/240` 独立 SHA-256 帧 + 10s WAV + `sample_2d_10s.mp4`（`203,702` B）。
+> - **全链路证据矩阵与替代路线核验**：`v2_all_remaining_report.json` 汇总确认全部 8 份实机清单齐备（`V2-1509`、`V2-1673` 通过），`alternative_routes` 4 组缺失路线决策通过（`V2-1734`）。
 
-> **诚实边界（剩余 16 项外部/人工门禁）**：OpenToonz GUI 交互往返（`V2-1521`、`V2-1662`）、真实目标观众盲评与配音盲听（`V2-1468`、`V2-1674`、`V2-1717`、`V2-1851`）、真实 Krita 手绘原画清稿样片（`V2-1515`、`V2-1657`）、整片 E2E / 全矩阵（`V2-1509`、`V2-1673`），以及跨平台/外部身份门禁 PARTIAL（`V2-1726`、`V2-1728`、`V2-1731`～`V2-1734`）尚未完成实测验收。下方保留 V0.1/V1.0 基础命令说明。
+> **诚实边界（剩余 13 项外部/人工门禁）**：OpenToonz GUI 交互往返（`V2-1521`、`V2-1662`）、真实目标观众盲评与配音盲听（`V2-1468`、`V2-1674`、`V2-1717`、`V2-1851`）、真实 Krita 手绘原画清稿样片（`V2-1515`、`V2-1657`），以及实机安装探测与跨平台/外部身份门禁 PARTIAL（`V2-1726`、`V2-1728`、`V2-1731`～`V2-1733`）尚未完成全部验收。下方保留 V0.1/V1.0 基础命令说明。
 
 ## 1. 环境要求
 

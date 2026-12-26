@@ -1,7 +1,7 @@
 # AI Animation Studio V2.0.0 阶段性发布说明（Milestone Release Notes）
 
 - **发布日期**：2026-12-26
-- **进度状态**：`docs/V2.0.0-DEVELOPMENT.md` **`837 / 853`（98.1%）**，剩余 **16 项**外部/人工门禁待完成
+- **进度状态**：`docs/V2.0.0-DEVELOPMENT.md` **`840 / 853`（98.5%）**，剩余 **13 项**外部/人工门禁待完成
 - **适用平台**：Windows 11 / Linux（**不支持 macOS**）
 - **核心红线**：`ai_video_generation = "PROHIBITED"`（严禁接入或调用任何 AI 视频生成模型）；默认只接入**免费公开、免 API Key** 数据源与 GitHub CC0 目录，不接入商业付费或需账号凭证 API
 
