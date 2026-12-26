@@ -2,8 +2,10 @@
 
 > 本摘要优先于下方历史记录。以下内容均为实机执行与本地 `unittest` / 既有 CI 核验结果；远端推送与最新 CI 状态以实际 GitHub Actions 记录为准。
 
-- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`V2-` 编号任务 `done=744, todo=109, total=853`（**已完成 87.2%**；精确实测统计）。
-- **章节里程碑**：**Phase 0–12（`V2-0315` 除外）、第 22–26 章（含 26.7 配音离线核心）及第 28–31 章离线核心全部完成**（剩余 109 项主要为 Phase 13 整片 E2E 验收、第 27 章外部实机/身份提供方 `PARTIAL` 项，以及需真实样片/在线 API/商业 TTS/真人盲评的验收项）。
+- **已合入并推送至远端 `origin/main`（`2639454..4c667ba`）**：用户本机已成功执行 `git push origin main`，核心离线代码已上线 GitHub 远端。
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`V2-` 编号任务 `done=778, todo=75, total=853`（**已完成 91.2%**；精确实测统计）。
+- **剩余 75 项**：**全部为需要测试 / 外部实机 / 在线 API / 商业 TTS / 真人盲评的项目**（已遵照用户要求暂缓执行测试）。
+- **本机待补推提交**：`656a7e8..da2b221`（离线 E2E 测试 + Blender 三渲二脚本 + 本地验收脚本）及本次文档同步提交。
 - **已核验本机 DCC / 媒体工具**：
   - `OpenToonz`：**已安装并实机探测通过**（`D:\360\OpenToonz\OpenToonz.exe`、`D:\360\OpenToonz\tcomposer.exe`）。
   - `Krita`（`D:\360\Krita\bin\krita.exe` 5.3.5）、`Blender`（`D:\360\Blender\blender.exe` 5.3.1）、`FFmpeg`（`D:\360\Krita\bin\ffmpeg.exe`，`libopenh264`/`h264_mf`/`mpeg4`）。
