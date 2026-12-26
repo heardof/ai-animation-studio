@@ -1,4 +1,4 @@
-"""Unified V2.0.0 local acceptance runner (offline unit tests + optional live DCC probes).
+r"""Unified V2.0.0 local acceptance runner (offline unit tests + optional live DCC probes).
 
 Usage (Windows cmd.exe):
     D:\360\Python312\python.exe scripts/run_v2_local_acceptance.py
