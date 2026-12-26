@@ -7,8 +7,10 @@ import subprocess
 import wave
 from pathlib import Path
 
+from _output_dir import get_output_root
+
 ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / "output" / "multiscene_30s"
+OUT_DIR = get_output_root() / "multiscene_30s"
 FFMPEG = Path(r"D:\360\Krita\bin\ffmpeg.exe")
 
 

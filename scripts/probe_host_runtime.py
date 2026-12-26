@@ -56,7 +56,8 @@ def main() -> None:
             "tcomposer": Path(r"D:\360\OpenToonz\tcomposer.exe").exists(),
         },
     }
-    out_path = ROOT / "output" / "host_runtime_probe.json"
+    from _output_dir import get_output_root
+    out_path = get_output_root() / "host_runtime_probe.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Wrote: {out_path}")

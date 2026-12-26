@@ -71,8 +71,11 @@ def run_blender_cel_sample(out_dir: Path) -> dict:
     }
 
 
+from _output_dir import get_output_root
+
+
 def main() -> None:
-    out_root = ROOT / "output"
+    out_root = get_output_root()
     out_root.mkdir(parents=True, exist_ok=True)
     report = {
         "ai_video_generation": "PROHIBITED",

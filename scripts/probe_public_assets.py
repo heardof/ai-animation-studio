@@ -49,7 +49,8 @@ def main() -> None:
                 "error": f"{type(exc).__name__}: {exc}",
             }
 
-    out_path = ROOT / "output" / "public_assets_live_probe.json"
+    from _output_dir import get_output_root
+    out_path = get_output_root() / "public_assets_live_probe.json"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Wrote: {out_path}")

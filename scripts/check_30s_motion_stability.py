@@ -9,8 +9,10 @@ import hashlib
 import json
 from pathlib import Path
 
+from _output_dir import get_output_root
+
 ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = ROOT / "output" / "multiscene_30s"
+OUT_DIR = get_output_root() / "multiscene_30s"
 SHOTS = ("shot_01_entrance", "shot_02_lobby", "shot_03_office")
 
 

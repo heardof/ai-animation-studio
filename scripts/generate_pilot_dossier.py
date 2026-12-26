@@ -15,8 +15,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from _output_dir import get_output_root
+
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "output"
+OUT = get_output_root()
 
 
 def load_json(path: Path) -> dict:
