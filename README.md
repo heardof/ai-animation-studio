@@ -1,13 +1,16 @@
-# AI Animation Studio — V1.0.0
+# AI Animation Studio — V2.0.0
 
-一个面向 Windows / Linux 的动画制作工作流基础设施。V0.1.4 在 V0.1.3 基础上增加 JPEG/TIFF/WebP/BMP 等常见栅格格式支持（Pillow 可选依赖）、联系表与 GIF 预览、帧批次登记/幂等导入/归档回滚。V0.1 重点实现项目与任务数据、专家岗位注册、环境/工具探测、素材锁定与版本记录、镜头/帧清单、审计日志和质量门禁。核心业务使用 Python 标准库；图像预览及 PNG 以外的格式解码使用可选 Pillow 依赖。
+一个面向 **Windows 10/11 与 Linux**（**不支持 macOS**）的动画制作工作流基础设施。当前 `V2.0.0` 阶段性进度为 **`837 / 853`（98.1%）**，详见 [V2.0.0 阶段性发布说明](docs/RELEASE-NOTES-V2.0.0.md)、[交接摘要](docs/HANDOVER.md) 与 [V2.0.0 开发清单](docs/V2.0.0-DEVELOPMENT.md)。
 
-> 重要边界：V0.1 不是完整动画软件，也不会声称已经自动绘制人物或生成中间帧。完整原生绘画自动化、自动补间、多模型并行执行目前仍未实现；Krita 目前支持安全副本导出与 OpenRaster 测试画布生成；OpenToonz 支持程序探测、`.tnz` 只读检查/映射计划，以及向现有项目 +extras 暂存带哈希的栅格序列包；场景曝光表仍需在 OpenToonz GUI 中人工加载、保存和验收。Krita / OpenToonz / Blender / FFmpeg 的检测仅在当前机器能找到对应命令时执行。
+> **核心红线与范围**：全程严禁接入或调用任何 AI 视频生成模型（`ai_video_generation = "PROHIBITED"`），允许传统静态图像、逐帧动画、可控 3D/DCC 渲染（Blender / Krita / OpenToonz / Three.js 等）和 FFmpeg 音画合成。网络素材默认仅接入**免费公开、免 API Key** 数据源（Poly Haven、ambientCG、Openverse）与 GitHub CC0 目录，不接入商业付费或需账号凭证 API。
 
+> **本阶段实机已核验能力（2026-12-26，输出默认至 `D:\ai-animation-studio-output`）**：
+> - **公开素材适配器与 E2E 闭环**：`studio/public_asset_adapters.py`（7/7 通过），Poly Haven / ambientCG / Openverse 实网探测全部 `TEST_PASSED`；Poly Haven `aarfontein_broken_dam`（`CC0-1.0`）完成 HTTPS 白名单下载 → 隔离区文件头与 SHA-256 校验 → Blender `5.3.1` 导入保存 `.blend` 并渲染 PNG。
+> - **Blender 5.3.1 三渲二与多风格对照**：完成基础三渲二与 3 路风格对照（`cel_anime_blue` / `warm_pastel_storybook` / `noir_monochrome`，哈希全部唯一）。
+> - **30 秒多场景实机成片**：3 镜头各 `120/120` 帧 SHA-256 唯一（`identical_pairs=0`），FFmpeg 合成 `morning_office_30s.mp4`（`30.000000s`，`805,200` B）。
+> - **10 秒 24FPS 2D 分层视差样片**：`240/240` 独立 SHA-256 帧 + 10s WAV + `sample_2d_10s.mp4`（`203,702` B）。
 
-> 当前范围：AI Animation Studio Skill 已规划 Environment Bootstrap（环境盘点、依赖计划、安全安装和安装后验证），但 V1.0.0 产品代码目前仅提供基础环境/工具探测，尚未实现自动安装。自动安装必须在用户本机具备执行权限的环境运行，并遵守管理员权限、许可、费用和系统修改审批。当前及 V2.0.0 禁止接入或调用 AI 视频生成模型；静态图像、逐帧动画、传统 DCC 渲染和 FFmpeg 合成仍在范围内。
-
-> V2.0.0 规划进一步扩展专业制作软件生态，包括 Three.js/Babylon.js、Unreal/Unity/Godot、Houdini、专业 2D 动画、节点合成、剪辑调色和音频制作；每款纳入生产路线的软件必须有高级技能包和真实基准验收。V2 默认深度创作模式，要求多方向创意探索和阶段评审。AI 还将按创作需求主动检索网络上的 2D/3D 模型、动作、场景、贴图、HDRI、字体、音效、音乐和可合法使用的影像素材，并执行逐项授权核验、隔离安全检查和目标软件导入验收。以上均为规划，不代表当前产品代码或在线素材 Provider 已经集成。
+> **诚实边界（剩余 16 项外部/人工门禁）**：OpenToonz GUI 交互往返（`V2-1521`、`V2-1662`）、真实目标观众盲评与配音盲听（`V2-1468`、`V2-1674`、`V2-1717`、`V2-1851`）、真实 Krita 手绘原画清稿样片（`V2-1515`、`V2-1657`）、整片 E2E / 全矩阵（`V2-1509`、`V2-1673`），以及跨平台/外部身份门禁 PARTIAL（`V2-1726`、`V2-1728`、`V2-1731`～`V2-1734`）尚未完成实测验收。下方保留 V0.1/V1.0 基础命令说明。
 
 ## 1. 环境要求
 
