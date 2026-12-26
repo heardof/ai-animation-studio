@@ -1,8 +1,8 @@
-# 当前权威状态摘要（2026-12-26 V2.0.0 免费公开路线收官冲刺：837 / 853 = 98.1%）
+# 当前权威状态摘要（2026-12-26 V2.0.0 免费公开路线收官冲刺：840 / 853 = 98.5%）
 
 > 本摘要优先于下方历史记录。以下内容均为实机执行、实网只读探测与本地 `unittest` / `ffprobe` 核验结果；远端推送与最新 CI 状态以实际 GitHub Actions 记录为准。
 
-- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`V2-` 编号任务 **`done=837, todo=16, total=853`（98.1%）**。
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`V2-` 编号任务 **`done=840, todo=13, total=853`（98.5%）**。
 - **默认输出目录**：**`D:\ai-animation-studio-output`**（`scripts/_output_dir.py`，可用 `AI_ANIMATION_OUTPUT_DIR` 覆盖；`D:\` 可用空间 `176.51 GB`）。
 - **今日新增并实测通过的真实证据**：
   - **公开素材适配器（免 API Key）**：`studio/public_asset_adapters.py` + `tests/test_public_asset_adapters.py`（7/7 通过，`b548d62`）；实网只读探测 `scripts/probe_public_assets.py` → `public_assets_live_probe.json`（`poly_haven` / `ambientcg` / `openverse` 全部 **`TEST_PASSED`**，勾选 `V2-0315`、`V2-1473`、`V2-1856`、`V2-1857`、`V2-1859`）。
