@@ -1,20 +1,37 @@
-# 当前权威状态摘要（2026-12-24 第 29–31 章合并 main 与 CLI 补齐）
+# 当前权威状态摘要（2026-12-25 第 28–31 章离线核心推进中）
 
-> 本摘要优先于下方历史记录。以下内容均为实机执行与 GitHub Actions CI 核验结果。
+> 本摘要优先于下方历史记录。以下内容均为实机执行与本地 `unittest` 核验结果；远端推送与 CI 状态以实际 GitHub Actions 记录为准。
 
-- **已合入 `main`（`47e2f8e..7ff36c1`）**：
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=112, todo=775, total=887`（较 `2639454` 基线 `done=29` 新增 `+83` 项）。
+- **已合入远端 `origin/main`（`47e2f8e..2639454`）**：
   - `studio/storyboard_animatic.py`（Ch 27.5 #8 多镜头分镜/动态分镜时间线与切镜计划）
   - `studio/tool_skills.py`（Ch 29 `ToolCapabilityCatalog` / `ToolSkillManifest`，12 项默认工具起步上限 L2，L3/L4 证据门禁，严禁 AI 视频生成）
   - `studio/creative_direction.py`（Ch 30 `DEEP_CREATIVE` 模式、3–5 差异方向、7 核心 Bible 与反仓促门禁）
   - `studio/online_assets.py`（Ch 31 离线安全治理台账：`DISCOVERED -> LICENSE_CHECKED -> APPROVAL_GRANTED -> QUARANTINED_AND_SCANNED -> TEMP_IMPORT_VERIFIED`）
-  - `studio/rendering.py` + `tests/test_rendering.py`：当本机 FFmpeg 缺少 `libx264`（如 `D:\360\Krita\bin\ffmpeg.exe`）时自动按 `libopenh264` → `h264_mf` → `mpeg4` 回退，并仅在 `libx264`/`libvpx-vp9` 下传 `-crf`；已实机验证 `status: VERIFIED`、`codec: libopenh264`。
-  - `tests/manual/acceptance_v2_pipeline.py`：Windows 实机端到端验收通过（Ch 27/28/29/30/31 全部通过，5.0s MP4 `libopenh264` 输出校验完成）。
-- **CI 核验（`7ff36c1`）**：
-  - `Build installable packages`（`51582108054`）：`success`。
-  - `Python tests`（`51582108055`）：4/4 矩阵任务全部 `success`（`ubuntu-latest` 3.10/3.12 与 `windows-latest` 3.10/3.12）。
-- **本机 Skill 同步**：`user:ai-animation-studio` 已同步至 `main` @ `7ff36c1`。
-- **当前新分支（`feat/v2-ch29-31-cli-complete`）**：补齐第 29–31 章剩余 8 个 CLI 子命令（`tool-catalog-promote`、`creative-direction-add`、`creative-bible-update`、`creative-direction-select`、`online-asset-verify-license`、`online-asset-approve`、`online-asset-scan`、`online-asset-temp-import`）及端到端测试 `tests/test_cli_v2_ch29_31.py`。
-- **已知外部阻塞项**：`D:\360\OpenToonz` 未安装；PR #62（`feat/v1.0-ffmpeg-platform-acceptance`）存在冲突待 GitHub 网页端手动关闭；外部商业 TTS / 在线素材 API Provider 未配置。
+  - `studio/rendering.py` + `tests/test_rendering.py`：缺少 `libx264` 时自动按 `libopenh264` → `h264_mf` → `mpeg4` 回退。
+  - `tests/test_cli_v2_ch29_31.py`（Ch 29–31 CLI 补齐）及 `2639454`（勾选 15 项 Ch 28–30 基线任务）。
+  - **历史远端 CI（`7ff36c1`）**：`Build installable packages`（`51582108054`）`success`；`Python tests`（`51582108055`）4/4 `success`。
+- **已提交本地 `main`、待推送 `origin/main`（`[ahead 11]`：`2a7add6..HEAD`）**：
+  - `2a7add6`：`studio/asset_discovery.py` + `tests/test_asset_discovery.py`（Ch 31 发现契约：`V2-1852`–`1854`、`V2-1864`）
+  - `6444978`：`studio/scene_continuity.py`、`studio/creative_depth_review.py`、`studio/camera_blocking_planner.py`、`studio/v2_ch28_31_pipeline.py` 及对应测试
+  - `ce7ae90`：勾选 11 项 Ch 28/30/31 已合入任务（`done=40`）
+  - `ce44228`：`studio/asset_security_gate.py` + 测试（Ch 31 安全扫描与 DCC 格式矩阵，`done=48`）
+  - `0fb1885`：`studio/asset_license_governance.py` + 测试（Ch 31 授权矩阵、缓存与安全分类，`done=56`）
+  - `4b32338`：`studio/creative_bible.py` + 测试（Ch 30 离线核心全部完成，`done=69`）
+  - `35ad90f`：`studio/population_and_tool_matrix.py` + 测试（Ch 28/29 评审与规则校验，`done=77`）
+  - `95552fa`：`studio/tool_interchange_router.py` + 测试（Ch 29 交换标准与路由基准，`done=82`）
+  - `7cd9106`：`studio/asset_provenance_workflow.py` + 测试（Ch 31 溯源工作流，`done=88`）
+  - `06cfa29`：`studio/asset_credits_audit.py` + 测试（Ch 31 署名清单与交付审核，`done=92`）
+  - 本次提交：`studio/scene_composition_planner.py` + 测试（Ch 28 离线核心全部完成，`done=112`；仅余样片验收 `V2-1776`/`V2-1781`）
+- **本地验证（`D:\360\Python312\python.exe`）**：13 份 Ch 28–31 单元测试文件 **44/44 通过**（`0.017s`）。
+- **硬约束**：严禁 AI 视频生成（`ai_video_generation = "PROHIBITED"`）；不支持 macOS；绝不输出或回显 GitHub PAT。
+- **已知外部阻塞项**：
+  - 沙箱隔离无法读取个人 `C:\Users\10924\AppData\Roaming\GitHub CLI\config.yml`，需在用户本机 `cmd.exe` 执行 `git push origin main` 以推送并触发远端 CI；
+  - `D:\360\OpenToonz` 未安装；
+  - 外部在线素材 API Provider 与商业 TTS 未配置；
+  - PR #62（`feat/v1.0-ffmpeg-platform-acceptance`）存在冲突待 GitHub 网页端手动关闭；
+  - `user:ai-animation-studio` Skill 待同步至最新 `main`。
+
 
 ---
 
