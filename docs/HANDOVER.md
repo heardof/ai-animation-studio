@@ -1,8 +1,9 @@
-# 当前权威状态摘要（2026-12-26 OpenToonz 实机核验完成 & 第 29 章离线适配器推进）
+# 当前权威状态摘要（2026-12-26 第 28–31 章离线核心全部完成）
 
 > 本摘要优先于下方历史记录。以下内容均为实机执行与本地 `unittest` 核验结果；远端推送与 CI 状态以实际 GitHub Actions 记录为准。
 
-- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=134, todo=753, total=887`（较 `2639454` 基线 `done=29` 新增 `+105` 项）。
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=151, todo=736, total=887`（较 `2639454` 基线 `done=29` 新增 `+122` 项）。
+- **章节里程碑**：第 28、29、30、31 章 **离线核心全部完成**（剩余仅实际样片验收、外部在线 API Provider / 商业工具实机集成）。
 - **已核验本机 DCC / 媒体工具**：
   - `OpenToonz`：**已安装并实机探测通过**（`D:\360\OpenToonz\OpenToonz.exe`、`D:\360\OpenToonz\tcomposer.exe`）。
   - `Krita`（`D:\360\Krita\bin\krita.exe` 5.3.5）、`Blender`（`D:\360\Blender\blender.exe` 5.3.1）、`FFmpeg`（`D:\360\Krita\bin\ffmpeg.exe`，`libopenh264`/`h264_mf`/`mpeg4`）。
@@ -22,14 +23,16 @@
   - `06cfa29`：`studio/asset_credits_audit.py` + 测试（`done=92`）
   - `a269a47`：`studio/scene_composition_planner.py` + 测试（Ch 28 离线核心完成，`done=112`）
   - `88133d2`：`studio/ffmpeg_qc_pipeline.py` + `studio/threejs_frame_adapter.py` + 测试（`done=118`）
-  - 本次提交：`studio/opentoonz_native_adapter.py` + `studio/realtime_engine_adapters.py` + 测试（Ch 29 `V2-1793`–`V2-1807`、`V2-1816`，`done=134`）
-- **本地验证（`D:\360\Python312\python.exe`）**：Ch 28–31 全部 17 份单元测试文件 **55/55 通过**。
+  - `bdbf983`：`studio/opentoonz_native_adapter.py` + `studio/realtime_engine_adapters.py` + 测试（`done=134`）
+  - `40fd348`：`studio/dcc_post_skill_packs.py` + 测试（Ch 29 离线全部完成，`done=151`）
+  - 本次提交：勾选 `V2-1723`（OpenToonz 实机探测通过，`done=152`）
+- **本地验证（`D:\360\Python312\python.exe`）**：Ch 28–31 全部 18 份单元测试文件 **58/58 通过**。
+- **本机 Skill 同步**：`user:ai-animation-studio` 已更新（`status: updated`），同步第 28–31 章新模块清单及 OpenToonz 实机路径。
 - **硬约束**：严禁 AI 视频生成（`ai_video_generation = "PROHIBITED"`）；不支持 macOS；绝不输出或回显 GitHub PAT。
 - **已知外部阻塞项**：
   - 沙箱隔离无法读取个人 `C:\Users\10924\AppData\Roaming\GitHub CLI\config.yml`，需在用户本机 `cmd.exe` 执行 `git push origin main` 以推送并触发远端 CI；
   - 外部在线素材 API Provider 与商业 TTS 未配置；
-  - PR #62（`feat/v1.0-ffmpeg-platform-acceptance`）存在冲突待 GitHub 网页端手动关闭；
-  - `user:ai-animation-studio` Skill 待同步至最新 `main`。
+  - PR #62（`feat/v1.0-ffmpeg-platform-acceptance`）存在冲突待 GitHub 网页端手动关闭。
 
 
 ---
