@@ -1,9 +1,9 @@
-# 当前权威状态摘要（2026-12-26 Phase 0–12 & 第 28–31 章离线核心完成）
+# 当前权威状态摘要（2026-12-26 Phase 0–12 & 第 22–26 章 P0 & 第 28–31 章离线核心完成）
 
 > 本摘要优先于下方历史记录。以下内容均为实机执行与本地 `unittest` / 既有 CI 核验结果；远端推送与最新 CI 状态以实际 GitHub Actions 记录为准。
 
-- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=483, todo=404, total=887`（较 `2639454` 基线 `done=29` 新增 `+454` 项）。
-- **章节里程碑**：**Phase 0–12（`V2-0315` 除外）及第 28–31 章离线核心全部完成**（剩余待核销 Phase 13 整片验收、Ch 22–26、Ch 27 部分外部实机项）。
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`V2-` 编号任务 `done=611, todo=242, total=853`（精确实测统计，另含非编号汇总清单）。
+- **章节里程碑**：**Phase 0–12（`V2-0315` 除外）、第 22–26 章 P0 离线核心及第 28–31 章离线核心全部完成**（剩余待核销第 22–26 章 P1/P2 与实机样片验收、Phase 13 整片验收、Ch 27 部分外部实机项）。
 - **已核验本机 DCC / 媒体工具**：
   - `OpenToonz`：**已安装并实机探测通过**（`D:\360\OpenToonz\OpenToonz.exe`、`D:\360\OpenToonz\tcomposer.exe`）。
   - `Krita`（`D:\360\Krita\bin\krita.exe` 5.3.5）、`Blender`（`D:\360\Blender\blender.exe` 5.3.1）、`FFmpeg`（`D:\360\Krita\bin\ffmpeg.exe`，`libopenh264`/`h264_mf`/`mpeg4`）。
