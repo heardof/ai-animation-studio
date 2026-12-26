@@ -39,47 +39,72 @@ def write_png_rgb(path: Path, width: int, height: int, rgb_rows: bytes) -> None:
     path.write_bytes(png)
 
 
+def _build_base_bg() -> bytes:
+    buf = bytearray(WIDTH * HEIGHT * 3)
+    for y in range(HEIGHT):
+        if y < 130:
+            r = 160 + (y * 55) // 130
+            g = 205 + (y * 30) // 130
+            b = 242
+        else:
+            r, g, b = 98, 128, 102
+        row = bytes((r, g, b)) * WIDTH
+        off = y * WIDTH * 3
+        buf[off : off + WIDTH * 3] = row
+    return bytes(buf)
+
+
+BASE_BG = _build_base_bg()
+BLDG_DARK = bytes((112, 132, 160))
+BLDG_LIGHT = bytes((132, 148, 172))
+LANE_COLOR = bytes((230, 232, 224))
+BODY_COLOR = bytes((44, 108, 210))
+HEAD_COLOR = bytes((245, 206, 176))
+ARM_COLOR = bytes((34, 88, 180))
+
+
+def _fill_rect(buf: bytearray, x0: int, y0: int, x1: int, y1: int, color: bytes) -> None:
+    cx0 = max(0, x0)
+    cx1 = min(WIDTH, x1)
+    if cx1 <= cx0:
+        return
+    span = color * (cx1 - cx0)
+    for y in range(max(0, y0), min(HEIGHT, y1)):
+        off = (y * WIDTH + cx0) * 3
+        buf[off : off + len(span)] = span
+
+
 def render_frame(idx: int) -> bytes:
     t = idx / FPS
     cam_shift = int(t * 14.0)
     char_x = int(40 + t * 23.0)
     char_y = int(112 - abs(math.sin(t * 5.0)) * 18.0)
     arm_swing = int(math.sin(t * 8.0) * 10.0)
-    buf = bytearray(WIDTH * HEIGHT * 3)
-    for y in range(HEIGHT):
-        # Sky gradient background layer
-        if y < 130:
-            r = 160 + (y * 55) // 130
-            g = 205 + (y * 30) // 130
-            b = 242
-        else:
-            # Ground layer
-            r, g, b = 98, 128, 102
-        row_off = y * WIDTH * 3
-        for x in range(WIDTH):
-            px, py = x, y
-            cr, cg, cb = r, g, b
-            # Parallax building silhouettes
-            bx = (px + cam_shift) % 120
-            if 55 <= py < 130 and 15 <= bx <= 62:
-                cr, cg, cb = 112, 132, 160
-            elif 78 <= py < 130 and 72 <= bx <= 108:
-                cr, cg, cb = 132, 148, 172
-            # Moving ground lane dashes
-            if 148 <= py <= 152 and ((px + cam_shift * 2) % 36) < 18:
-                cr, cg, cb = 230, 232, 224
-            # 2D stylized character (body + head + swinging arm)
-            dx = px - char_x
-            dy = py - char_y
-            if abs(dx) <= 10 and 0 <= dy <= 28:
-                cr, cg, cb = 44, 108, 210
-            elif dx * dx + (py - (char_y - 11)) ** 2 <= 90:
-                cr, cg, cb = 245, 206, 176
-            elif abs(dx - (10 + arm_swing // 2)) <= 3 and 4 <= dy <= 20:
-                cr, cg, cb = 34, 88, 180
-            buf[row_off + x * 3] = cr
-            buf[row_off + x * 3 + 1] = cg
-            buf[row_off + x * 3 + 2] = cb
+    buf = bytearray(BASE_BG)
+
+    # Parallax building silhouettes (drawn as fast horizontal spans)
+    start_tile = -(cam_shift % 120)
+    for tile_x in range(start_tile - 120, WIDTH + 120, 120):
+        _fill_rect(buf, tile_x + 15, 55, tile_x + 63, 130, BLDG_DARK)
+        _fill_rect(buf, tile_x + 72, 78, tile_x + 109, 130, BLDG_LIGHT)
+
+    # Moving ground lane dashes
+    lane_start = -((cam_shift * 2) % 36)
+    for lx in range(lane_start - 36, WIDTH + 36, 36):
+        _fill_rect(buf, lx, 148, lx + 18, 153, LANE_COLOR)
+
+    # 2D stylized character (body + head + swinging arm)
+    _fill_rect(buf, char_x - 10, char_y, char_x + 11, char_y + 29, BODY_COLOR)
+    head_cy = char_y - 11
+    for dy in range(-9, 10):
+        rem = 90 - dy * dy
+        if rem >= 0:
+            half_w = int(math.isqrt(rem))
+            py = head_cy + dy
+            if 0 <= py < HEIGHT:
+                _fill_rect(buf, char_x - half_w, py, char_x + half_w + 1, py + 1, HEAD_COLOR)
+    arm_x = char_x + 10 + arm_swing // 2
+    _fill_rect(buf, arm_x - 3, char_y + 4, arm_x + 4, char_y + 21, ARM_COLOR)
     return bytes(buf)
 
 
@@ -102,10 +127,14 @@ def main() -> None:
     frames_dir = out_dir / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
     hashes: set[str] = set()
+    print(f"Generating {TOTAL_FRAMES} frames -> {frames_dir}", flush=True)
     for i in range(TOTAL_FRAMES):
         p = frames_dir / f"frame_{i + 1:04d}.png"
         write_png_rgb(p, WIDTH, HEIGHT, render_frame(i))
         hashes.add(hashlib.sha256(p.read_bytes()).hexdigest())
+        if (i + 1) % 24 == 0 or i + 1 == TOTAL_FRAMES:
+            print(f"  [{i + 1:3d}/{TOTAL_FRAMES}] frames rendered ({(i + 1) // 24}s)", flush=True)
+    print("Generating 10s WAV audio...", flush=True)
     wav_path = out_dir / "audio_10s.wav"
     write_wav(wav_path)
     mp4_path = out_dir / "sample_2d_10s.mp4"
