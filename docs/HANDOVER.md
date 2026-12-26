@@ -1,8 +1,8 @@
-# 当前权威状态摘要（2026-12-25 第 28–31 章离线核心推进中）
+# 当前权威状态摘要（2026-12-26 第 28–31 章离线核心推进中）
 
 > 本摘要优先于下方历史记录。以下内容均为实机执行与本地 `unittest` 核验结果；远端推送与 CI 状态以实际 GitHub Actions 记录为准。
 
-- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=112, todo=775, total=887`（较 `2639454` 基线 `done=29` 新增 `+83` 项）。
+- **当前进度（`docs/V2.0.0-DEVELOPMENT.md`）**：`done=118, todo=769, total=887`（较 `2639454` 基线 `done=29` 新增 `+89` 项）。
 - **已合入远端 `origin/main`（`47e2f8e..2639454`）**：
   - `studio/storyboard_animatic.py`（Ch 27.5 #8 多镜头分镜/动态分镜时间线与切镜计划）
   - `studio/tool_skills.py`（Ch 29 `ToolCapabilityCatalog` / `ToolSkillManifest`，12 项默认工具起步上限 L2，L3/L4 证据门禁，严禁 AI 视频生成）
@@ -11,7 +11,7 @@
   - `studio/rendering.py` + `tests/test_rendering.py`：缺少 `libx264` 时自动按 `libopenh264` → `h264_mf` → `mpeg4` 回退。
   - `tests/test_cli_v2_ch29_31.py`（Ch 29–31 CLI 补齐）及 `2639454`（勾选 15 项 Ch 28–30 基线任务）。
   - **历史远端 CI（`7ff36c1`）**：`Build installable packages`（`51582108054`）`success`；`Python tests`（`51582108055`）4/4 `success`。
-- **已提交本地 `main`、待推送 `origin/main`（`[ahead 11]`：`2a7add6..HEAD`）**：
+- **已提交本地 `main`、待推送 `origin/main`（`[ahead 12]`：`2a7add6..HEAD`）**：
   - `2a7add6`：`studio/asset_discovery.py` + `tests/test_asset_discovery.py`（Ch 31 发现契约：`V2-1852`–`1854`、`V2-1864`）
   - `6444978`：`studio/scene_continuity.py`、`studio/creative_depth_review.py`、`studio/camera_blocking_planner.py`、`studio/v2_ch28_31_pipeline.py` 及对应测试
   - `ce7ae90`：勾选 11 项 Ch 28/30/31 已合入任务（`done=40`）
@@ -22,12 +22,13 @@
   - `95552fa`：`studio/tool_interchange_router.py` + 测试（Ch 29 交换标准与路由基准，`done=82`）
   - `7cd9106`：`studio/asset_provenance_workflow.py` + 测试（Ch 31 溯源工作流，`done=88`）
   - `06cfa29`：`studio/asset_credits_audit.py` + 测试（Ch 31 署名清单与交付审核，`done=92`）
-  - 本次提交：`studio/scene_composition_planner.py` + 测试（Ch 28 离线核心全部完成，`done=112`；仅余样片验收 `V2-1776`/`V2-1781`）
-- **本地验证（`D:\360\Python312\python.exe`）**：13 份 Ch 28–31 单元测试文件 **44/44 通过**（`0.017s`）。
+  - `a269a47`：`studio/scene_composition_planner.py` + 测试（Ch 28 离线核心全部完成，`done=112`；仅余样片验收 `V2-1776`/`V2-1781`）
+  - 本次提交：`studio/ffmpeg_qc_pipeline.py` + `studio/threejs_frame_adapter.py` + 对应测试（Ch 29 `V2-1788`–`V2-1792`、`V2-1826`，`done=118`）
+- **本地验证（`D:\360\Python312\python.exe`）**：Ch 28–31 全部 15 份单元测试文件 **50/50 通过**。
 - **硬约束**：严禁 AI 视频生成（`ai_video_generation = "PROHIBITED"`）；不支持 macOS；绝不输出或回显 GitHub PAT。
 - **已知外部阻塞项**：
   - 沙箱隔离无法读取个人 `C:\Users\10924\AppData\Roaming\GitHub CLI\config.yml`，需在用户本机 `cmd.exe` 执行 `git push origin main` 以推送并触发远端 CI；
-  - `D:\360\OpenToonz` 未安装；
+  - `D:\360\OpenToonz` 用户反馈已安装完成，待实机命令行核验（此前 `dir`/`Get-ChildItem` 受策略解析影响）；
   - 外部在线素材 API Provider 与商业 TTS 未配置；
   - PR #62（`feat/v1.0-ffmpeg-platform-acceptance`）存在冲突待 GitHub 网页端手动关闭；
   - `user:ai-animation-studio` Skill 待同步至最新 `main`。
